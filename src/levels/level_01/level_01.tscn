@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/levels/level_01/level_01_environment.scn" id="2"]
+[ext_resource type="Shader" path="res://src/levels/environment/shaders/overcast_sky.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="4"]
+[ext_resource type="Script" path="res://src/levels/environment/rain.gd" id="5"]
+[ext_resource type="Script" path="res://src/levels/environment/hologram_map.gd" id="6"]
+
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("3")
+shader_parameter/noise_map = ExtResource("4")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+process_mode = 1
+radiance_size = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 1.5
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.05
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.40, 0.455, 0.51, 1)
+fog_density = 0.0045
+fog_sky_affect = 0.0
+fog_height = 1.0
+fog_height_density = 0.03
+
+[node name="Level01" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
+script = ExtResource("1")
+world_environment = NodePath("WorldEnvironment")
+sun = NodePath("Sun")
+spawn_point = NodePath("SpawnPoint")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.321, 0, 0.643, 0.766, 0.5, -0.663, 0.557, 0, 30, 0)
+light_color = Color(0.8, 0.88, 1, 1)
+light_energy = 0.55
+shadow_enabled = true
+shadow_opacity = 0.55
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.05, 0)
+
+[node name="Environment" parent="." instance=ExtResource("2")]
+
+[node name="Rain" type="MeshInstance3D" parent="." node_paths=PackedStringArray("environment")]
+script = ExtResource("5")
+environment = NodePath("../Environment")
+
+[node name="Hologram" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -146)
+script = ExtResource("6")

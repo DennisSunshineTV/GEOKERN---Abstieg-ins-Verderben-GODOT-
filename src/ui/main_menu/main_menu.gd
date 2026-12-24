@@ -105,16 +105,15 @@ func _select_chapter(index: int) -> void:
 
 func _create_level_button(level: LevelData) -> Button:
 	var button := Button.new()
-	var state := ""
+	var suffix := ""
 	if not GameSession.progress.is_level_unlocked(level.number):
-		state = "   (gesperrt)"
 		button.disabled = true
 		button.focus_mode = Control.FOCUS_NONE
 	elif not level.is_built():
-		state = "   (Testgelände)"
+		suffix = "  (Test)"
 	elif GameSession.progress.is_level_completed(level.number):
-		state = "   (abgeschlossen)"
-	button.text = level.get_display_name() + state
+		suffix = "  (fertig)"
+	button.text = level.get_display_name() + suffix
 	button.pressed.connect(GameSession.play_level.bind(level.number))
 	return button
 

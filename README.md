@@ -29,13 +29,13 @@ Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien und Effekte 
 
 F3 zeigt Leistungswerte, Alt+Eingabe wechselt den Vollbildmodus.
 
-Die Belegung ist vollständig angelegt. Springen, Rollen, Kampf und Fähigkeiten bekommen ihre Funktion erst in den Phasen 2 und 5.
+Die Belegung ist vollständig angelegt. Kampf, Fähigkeiten und Interaktion bekommen ihre Funktion in Phase 5. Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten.
 
 ## Stand
 
 - [x] Phase 1 – Projektgrundlage
-- [ ] Phase 2 – Player Controller
-- [ ] Phase 3 – Kamera
+- [x] Phase 2 – Player Controller
+- [x] Phase 3 – Kamera
 - [ ] Phase 4 – Grafik und Umgebung
 - [ ] Phase 5 – Gameplay
 - [ ] Phase 6 – Polish und Optimierung

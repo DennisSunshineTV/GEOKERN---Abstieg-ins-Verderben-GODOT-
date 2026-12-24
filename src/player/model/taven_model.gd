@@ -1,0 +1,126 @@
+class_name TavenModel
+extends Skeleton3D
+## Zeigt Taven und setzt eine [TavenPose] auf das Skelett um. Beine per Zwei-Knochen-IK.
+
+const MESH := preload("res://src/player/model/taven_mesh.res")
+const MATERIAL := preload("res://src/player/model/taven_material.tres")
+const Bone := TavenRig.Bone
+
+## Höhe des Punkts, um den sich die Figur beim Rollen überschlägt.
+const TUMBLE_CENTER := 0.78
+const TUMBLE_LOW := 0.42
+## Außenpunkte des Körpers, die beim Rollen den Boden berühren können.
+const CONTACT_POINTS: Array[Array] = [
+	[Bone.HEAD, Vector3(0, 0.24, 0.02)], [Bone.HEAD, Vector3(0, 0.14, 0.11)],
+	[Bone.CHEST, Vector3(0, 0.19, 0.2)], [Bone.CHEST, Vector3(0, -0.02, 0.21)],
+	[Bone.HIPS, Vector3(0, 0.0, 0.16)], [Bone.HIPS, Vector3(0, -0.13, 0.1)],
+	[Bone.UPPER_ARM_L, Vector3(-0.08, 0.05, 0.08)], [Bone.UPPER_ARM_R, Vector3(0.08, 0.05, 0.08)],
+	[Bone.HAND_L, Vector3(0, -0.14, 0)], [Bone.HAND_R, Vector3(0, -0.14, 0)],
+	[Bone.SHIN_L, Vector3(0, 0.02, -0.09)], [Bone.SHIN_R, Vector3(0, 0.02, -0.09)],
+	[Bone.FOOT_L, Vector3(0, -0.1, -0.18)], [Bone.FOOT_R, Vector3(0, -0.1, -0.18)],
+	[Bone.FOOT_L, Vector3(0, -0.1, 0.09)], [Bone.FOOT_R, Vector3(0, -0.1, 0.09)],
+]
+
+
+func _init() -> void:
+	TavenRig.build(self)
+	var body := MeshInstance3D.new()
+	# Ebene für alles Bewegliche: Nur hier wirken die Lampen der Level (siehe LevelBaker).
+	body.layers = 2
+	body.name = "Body"
+	body.mesh = MESH
+	body.material_override = MATERIAL
+	body.skin = create_skin_from_rest_transforms()
+	add_child(body)
+	body.skeleton = ^".."
+
+
+## 1 = ganz sichtbar, 0 = ausgeblendet. Der Schatten bleibt immer erhalten.
+func set_visibility(amount: float) -> void:
+	MATERIAL.set_shader_parameter(&"visibility", amount)
+
+
+## Platziert die ganze Figur. [param tumble] ist der Überschlagwinkel,
+## [param tuck] sagt, wie stark sie dafür zusammengerollt ist.
+func set_root(yaw: float, height: float, tumble: float, tuck: float) -> void:
+	var rotation_basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tumble)
+	var center := Vector3.UP * TUMBLE_LOW - rotation_basis * (Vector3.UP * TUMBLE_CENTER)
+	set_bone_pose_position(Bone.ROOT, center * tuck + Vector3.UP * height)
+	set_bone_pose_rotation(Bone.ROOT, rotation_basis.get_rotation_quaternion())
+
+
+## [param ground_normal] neigt die Füße passend zum Untergrund (im Raum der Figur).
+func apply_pose(pose: TavenPose, ground_normal: Vector3) -> void:
+	var hips := Transform3D(Basis.from_euler(pose.hips),
+			TavenRig.get_offset(Bone.HIPS) + pose.hips_offset)
+	set_bone_pose_position(Bone.HIPS, hips.origin)
+	set_bone_pose_rotation(Bone.HIPS, hips.basis.get_rotation_quaternion())
+	_rotate(Bone.SPINE, pose.spine)
+	_rotate(Bone.CHEST, pose.chest)
+	_rotate(Bone.NECK, pose.head * 0.4)
+	_rotate(Bone.HEAD, pose.head * 0.6)
+	_rotate(Bone.UPPER_ARM_L, Vector3(pose.arm_left.x, -pose.arm_left.y, -pose.arm_left.z))
+	_rotate(Bone.UPPER_ARM_R, pose.arm_right)
+	_rotate(Bone.FOREARM_L, Vector3(pose.elbow_left, 0, 0))
+	_rotate(Bone.FOREARM_R, Vector3(pose.elbow_right, 0, 0))
+
+	var ground := Basis(Quaternion(Vector3.UP, ground_normal))
+	_solve_leg(hips, Bone.THIGH_L, pose.foot_left,
+			ground * Basis(Vector3.RIGHT, pose.foot_pitch_left))
+	_solve_leg(hips, Bone.THIGH_R, pose.foot_right,
+			ground * Basis(Vector3.RIGHT, pose.foot_pitch_right))
+
+
+## Legt die zusammengerollte Figur mit ihrem tiefsten Punkt auf den Boden.
+## Nach [method apply_pose] aufrufen, [param weight] blendet die Korrektur ein.
+func rest_on_ground(weight: float) -> void:
+	var lowest := INF
+	for contact in CONTACT_POINTS:
+		lowest = minf(lowest, (get_bone_global_pose(contact[0]) * (contact[1] as Vector3)).y)
+	var root := get_bone_pose_position(Bone.ROOT)
+	set_bone_pose_position(Bone.ROOT, root + Vector3.UP * (0.01 - lowest) * weight)
+
+
+## Mantelbahnen: positive Winkel schwingen nach hinten beziehungsweise außen.
+func set_coat(left: float, right: float, back: float, bend: float, spread: float) -> void:
+	_rotate(Bone.COAT_L, Vector3(-left, 0, -spread))
+	_rotate(Bone.COAT_L_END, Vector3(-bend, 0, -spread * 0.4))
+	_rotate(Bone.COAT_R, Vector3(-right, 0, spread))
+	_rotate(Bone.COAT_R_END, Vector3(-bend, 0, spread * 0.4))
+	_rotate(Bone.COAT_BACK, Vector3(-back, 0, 0))
+	_rotate(Bone.COAT_BACK_END, Vector3(-bend, 0, 0))
+
+
+func set_helmet(swing: float, side: float) -> void:
+	_rotate(Bone.HELMET, Vector3(-swing, 0, -side))
+
+
+## Vorwärtswinkel des Oberschenkels. Der Mantel weicht ihm aus.
+func get_thigh_pitch(bone: Bone) -> float:
+	var direction := -Basis(get_bone_pose_rotation(bone)).y
+	return atan2(-direction.z, -direction.y)
+
+
+func _rotate(bone: Bone, euler: Vector3) -> void:
+	set_bone_pose_rotation(bone, Quaternion.from_euler(euler))
+
+
+## Richtet Ober- und Unterschenkel so aus, dass der Knöchel [param ankle] erreicht.
+func _solve_leg(hips: Transform3D, thigh: Bone, ankle: Vector3, foot_basis: Basis) -> void:
+	const A := TavenRig.THIGH_LENGTH
+	const B := TavenRig.SHIN_LENGTH
+	var pivot := hips * TavenRig.get_offset(thigh)
+	var offset := ankle - pivot
+	var length := clampf(offset.length(), 0.2, A + B - 0.004)
+	var direction := offset.normalized()
+	# Das Knie zeigt nach vorn und folgt dabei der Drehung des Beckens.
+	var hinge := direction.cross(-hips.basis.z)
+	hinge = hinge.normalized() if hinge.length_squared() > 0.0001 else hips.basis.x
+	var lift := acos(clampf((A * A + length * length - B * B) / (2.0 * A * length), -1.0, 1.0))
+	var bend := PI - acos(clampf((A * A + B * B - length * length) / (2.0 * A * B), -1.0, 1.0))
+	var up := -direction.rotated(hinge, lift)
+	var thigh_basis := Basis(hinge, up, hinge.cross(up))
+	var shin_basis := thigh_basis * Basis(Vector3.RIGHT, -bend)
+	set_bone_pose_rotation(thigh, (hips.basis.inverse() * thigh_basis).get_rotation_quaternion())
+	set_bone_pose_rotation(thigh + 1, Quaternion(Vector3.RIGHT, -bend))
+	set_bone_pose_rotation(thigh + 2, (shin_basis.inverse() * foot_basis).get_rotation_quaternion())

@@ -1,9 +1,9 @@
 extends Node
-## Misst jede Qualitätsstufe im Testgelände und gibt eine Tabelle aus (rund 25 Sekunden).
+## Misst jede Qualitätsstufe am Start von Level 1 und gibt eine Tabelle aus (rund 25 Sekunden).
 ##
 ## Aufruf: godot --path . res://tests/benchmark.tscn
 
-const LEVEL := preload("res://src/levels/sandbox/sandbox.tscn")
+const LEVEL := preload("res://src/levels/level_01/level_01.tscn")
 const WARMUP := 2.0
 const DURATION := 4.0
 

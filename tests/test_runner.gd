@@ -5,7 +5,8 @@ extends Node
 ## Nur eine Gruppe: ... res://tests/test_runner.tscn -- unit
 
 const TEST_ROOT := "res://tests"
-const TIME_LIMIT := 60.0
+## Spielzeit. Mit --fixed-fps vergeht sie schneller als die echte Zeit.
+const TIME_LIMIT := 300.0
 
 
 func _ready() -> void:
@@ -29,7 +30,7 @@ func _run() -> void:
 	get_tree().current_scene = null
 	var groups := OS.get_cmdline_user_args()
 	if groups.is_empty():
-		groups = ["unit", "integration"]
+		groups = ["unit", "integration", "player", "levels"]
 	var total := 0
 	var failed := 0
 	for group in groups:

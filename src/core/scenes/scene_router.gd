@@ -40,6 +40,10 @@ func go_to(path: String, title := "") -> void:
 		return
 	get_tree().paused = false
 	await get_tree().scene_changed
+	# Szenen können sich verdeckt vorbereiten, bevor aufgeblendet wird.
+	var current := get_tree().current_scene
+	if current.has_method(&"prepare"):
+		await current.call(&"prepare")
 	# Der erste Frame übersetzt Shader. Das passiert verdeckt, damit nichts ruckelt.
 	# Zwei Prozessframes statt frame_post_draw, denn das Signal fehlt ohne Bildausgabe.
 	for i in 2:

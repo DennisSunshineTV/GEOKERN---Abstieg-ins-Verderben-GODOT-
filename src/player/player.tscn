@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/player/player.gd" id="1"]
+[ext_resource type="Resource" path="res://src/player/player_movement.tres" id="2"]
+[ext_resource type="Script" path="res://src/player/model/taven_model.gd" id="3"]
+[ext_resource type="Script" path="res://src/player/player_animator.gd" id="4"]
+
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 1.8
+radius = 0.3
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+floor_max_angle = 0.8203047
+floor_constant_speed = true
+script = ExtResource("1")
+movement = ExtResource("2")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("shape")
+
+[node name="Model" type="Skeleton3D" parent="."]
+script = ExtResource("3")
+
+[node name="Animator" type="Node" parent="." node_paths=PackedStringArray("player", "model")]
+script = ExtResource("4")
+player = NodePath("..")
+model = NodePath("../Model")

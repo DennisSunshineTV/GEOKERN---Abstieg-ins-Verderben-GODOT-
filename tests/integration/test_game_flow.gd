@@ -22,12 +22,12 @@ func test_full_flow_with_gamepad() -> void:
 	check_equal(_focus_name(), "Hard", "Navigation nach unten")
 	await _screenshot("02_schwierigkeit")
 	await _press(JOY_BUTTON_A)
-	await _until(_is_in_scene.bind("Sandbox"), "Testgelände lädt")
+	await _until(_is_in_scene.bind("Level01"), "Level 1 lädt")
 	check(SaveService.has_save(), "Kampagnenstart speichert automatisch")
 	check_equal(GameSession.progress.difficulty, SaveData.Difficulty.HARD, "Schwierigkeitsgrad")
 	check(GameInput.gameplay_active, "Spielmodus aktiv")
 	await _frames(20)
-	await _screenshot("03_testgelaende")
+	await _screenshot("03_level_01")
 
 	await _check_camera_movement()
 
@@ -60,7 +60,7 @@ func test_full_flow_with_gamepad() -> void:
 	await _press(JOY_BUTTON_A)
 	check(_focus_name() != "", "Level 1 ist wählbar")
 	await _press(JOY_BUTTON_A)
-	await _until(_is_in_scene.bind("Sandbox"), "Level aus der Kapitelwahl startet")
+	await _until(_is_in_scene.bind("Level01"), "Level aus der Kapitelwahl startet")
 
 
 func test_lost_gamepad_pauses_level() -> void:
@@ -75,14 +75,15 @@ func test_lost_gamepad_pauses_level() -> void:
 
 func _check_camera_movement() -> void:
 	var camera := get_viewport().get_camera_3d()
-	var start := camera.position
+	var player := (get_tree().current_scene as Level).player
+	var start := player.position
 	var yaw := camera.rotation.y
 	_axis(JOY_AXIS_LEFT_Y, -1.0)
 	_axis(JOY_AXIS_RIGHT_X, 1.0)
 	await get_tree().create_timer(0.4).timeout
 	_axis(JOY_AXIS_LEFT_Y, 0.0)
 	_axis(JOY_AXIS_RIGHT_X, 0.0)
-	check(camera.position.z < start.z - 0.5, "Linker Stick bewegt nach vorn")
+	check(player.position.z < start.z - 0.5, "Linker Stick bewegt nach vorn")
 	check(camera.rotation.y < yaw - 0.3, "Rechter Stick dreht nach rechts")
 
 

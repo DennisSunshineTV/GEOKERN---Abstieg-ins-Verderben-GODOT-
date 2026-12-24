@@ -1,0 +1,26 @@
+GEOKERN – ABSTIEG INS VERDERBEN
+60 eigenständige KI-Konzeptbilder (20 Level × 3 Motive)
+Dateiformat: WebP, 1024 × 500 Pixel.
+
+Die Bilder wurden neu für dein Projekt mit einem Bildgenerierungsmodell erzeugt.
+Als Referenz wurde die bereits für dich generierte Originalfigur Taven Rhyl benutzt.
+Keine absichtliche Übernahme von bestehenden Spielgrafiken, Fotos, Logos oder Charakterbildern.
+Keine hinzugekauften Stock-Assets.
+
+Verwendung: Level-Vorlagen, Webseitenbilder, Hintergrundbilder oder Konzeptmaterial.
+Nach den Nutzungsbedingungen von OpenAI für Europa stehen die Rechte am Output
+im Verhältnis zwischen dir und OpenAI, soweit gesetzlich zulässig, dir zu.
+https://openai.com/de-DE/policies/eu-terms-of-use/
+
+Eine Garantie einer vollständigen Rechtefreiheit gegenüber Dritten, Exklusivität oder einer
+bestimmten rechtlichen Einordnung (z.B. als gemeinfreies Werk/CC0) ist damit nicht verbunden.
+Vor Veröffentlichung ggf. Namens- und Markenrechte sowie erkennbare Drittinhalte prüfen.
+Es handelt sich um KI-generierte Konzeptbilder, nicht um fertige 3D-Modelle oder Gameplay-Screenshots.
+
+ÖFFNEN:
+1. ZIP-Datei vollständig entpacken.
+2. Galerie.html im Browser öffnen.
+3. Je Level sind drei einzeln gespeicherte Bilder im Ordner bilder.
+4. Bild 1 = Levelbeginn, Bild 2 = Hauptbereich, Bild 3 = Bossarena.
+
+Dieses Paket enthält bewusst keine Musik und Soundeffekte; diese sind für später vorgesehen.

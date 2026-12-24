@@ -18,7 +18,7 @@ const VENDOR_NINTENDO := 0x057e
 const STICK_OUTER_LIMIT := 0.95
 ## Exponent > 1: feine Kamerakorrekturen in Stickmitte, volles Tempo am Rand.
 const LOOK_CURVE := 1.7
-const LOOK_SPEED := Vector2(3.6, 2.4) # rad/s bei vollem Ausschlag
+const LOOK_SPEED := Vector2(3.0, 2.0) # rad/s bei vollem Ausschlag
 const MOUSE_RADIANS_PER_PIXEL := 0.0022
 ## Verhindert Gerätewechsel durch Stickdrift.
 const SWITCH_THRESHOLD := 0.5
@@ -159,7 +159,10 @@ static func detect_device(joy_name: String, vendor_id: int) -> Device:
 func _get_key_label(event: InputEventKey) -> String:
 	var key := event.keycode
 	if key == KEY_NONE:
-		key = DisplayServer.keyboard_get_label_from_physical(event.physical_keycode)
+		key = event.physical_keycode
+		# Ohne Fenster (Tests) kennt der DisplayServer kein Tastaturlayout.
+		if DisplayServer.get_name() != "headless":
+			key = DisplayServer.keyboard_get_label_from_physical(event.physical_keycode)
 	match key:
 		KEY_SPACE:
 			return "Leertaste"

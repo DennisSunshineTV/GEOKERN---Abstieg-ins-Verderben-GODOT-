@@ -21,6 +21,8 @@ const MOUSE_SENSITIVITY := &"input/mouse_sensitivity"
 const INVERT_LOOK_Y := &"input/invert_look_y"
 const STICK_DEADZONE := &"input/stick_deadzone"
 const VIBRATION := &"input/vibration"
+const CAMERA_ASSIST := &"camera/assist"
+const CAMERA_SHAKE := &"camera/shake"
 
 const DEFAULTS: Dictionary[StringName, Variant] = {
 	WINDOW_MODE: WindowMode.WINDOWED,
@@ -36,6 +38,8 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	INVERT_LOOK_Y: false,
 	STICK_DEADZONE: 0.15,
 	VIBRATION: 1.0,
+	CAMERA_ASSIST: true,
+	CAMERA_SHAKE: 1.0,
 }
 
 ## Erlaubte Bereiche. Schützt vor beschädigten oder von Hand geänderten Dateien.
@@ -51,6 +55,7 @@ const RANGES: Dictionary[StringName, Vector2] = {
 	MOUSE_SENSITIVITY: Vector2(0.2, 3.0),
 	STICK_DEADZONE: Vector2(0.05, 0.4),
 	VIBRATION: Vector2(0, 1),
+	CAMERA_SHAKE: Vector2(0, 1),
 }
 
 const BUSES: Dictionary[StringName, StringName] = {

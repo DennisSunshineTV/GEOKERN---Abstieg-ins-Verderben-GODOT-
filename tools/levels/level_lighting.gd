@@ -1,0 +1,133 @@
+class_name LevelLighting
+extends RefCounted
+## Berechnet je Vertex, was zur Laufzeit zu teuer wäre: Licht aller Lampen mit
+## Schatten, sichtbaren Himmel und Nässe. Das Format steht in baked_light.gdshaderinc.
+
+const SKY_RAYS := 14
+const SKY_DISTANCE := 45.0
+const LAMP_CELL := 10.0
+const WORLD_LAYER := 1
+
+## Nässe unter einem Dach.
+var damp := 0.3
+## Nässe unter offenem Himmel.
+var wet := 1.0
+## Rest an Umgebungslicht, damit kein Winkel ganz schwarz wird.
+var min_sky := 0.13
+var lamp_scale := 1.0
+
+var _space: PhysicsDirectSpaceState3D
+var _ray := PhysicsRayQueryParameters3D.new()
+var _lamps: Dictionary[Vector3i, Array] = {}
+var _directions := PackedVector3Array()
+
+
+func _init(space: PhysicsDirectSpaceState3D, lamps: Array[LevelGeometry.Lamp]) -> void:
+	_space = space
+	_ray.collision_mask = WORLD_LAYER
+	_ray.hit_from_inside = true
+	for lamp in lamps:
+		var low := Vector3i(((lamp.position - Vector3.ONE * lamp.reach) / LAMP_CELL).floor())
+		var high := Vector3i(((lamp.position + Vector3.ONE * lamp.reach) / LAMP_CELL).floor())
+		for x in range(low.x, high.x + 1):
+			for y in range(low.y, high.y + 1):
+				for z in range(low.z, high.z + 1):
+					_lamps.get_or_add(Vector3i(x, y, z), []).append(lamp)
+	# Gleichmäßig verteilte Richtungen über einer Fläche, nach Lambert gewichtet
+	for k in SKY_RAYS:
+		var radius := sqrt((k + 0.5) / SKY_RAYS)
+		var angle := k * 2.399963
+		_directions.append(Vector3(cos(angle) * radius, sin(angle) * radius,
+				sqrt(1.0 - radius * radius)))
+
+
+## Liefert CUSTOM0 und CUSTOM1 als halbgenaue Werte.
+func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
+	var count := chunk.positions.size()
+	var light_data := PackedByteArray()
+	var direction_data := PackedByteArray()
+	light_data.resize(count * 8)
+	direction_data.resize(count * 8)
+	for k in count:
+		var normal := chunk.normals[k]
+		var origin := chunk.positions[k] + normal * 0.07
+		var toward := Vector3.ZERO
+		var light := Vector3.ZERO
+		var weight := 0.0
+		for lamp: LevelGeometry.Lamp in _lamps.get(Vector3i((origin / LAMP_CELL).floor()), []):
+			var offset := lamp.position - origin
+			var distance := offset.length()
+			if distance >= lamp.reach:
+				continue
+			var ray := offset / maxf(distance, 0.01)
+			var window := 1.0 - pow(distance / lamp.reach, 2.0)
+			var strength := lamp.energy * lamp_scale * window * window \
+					/ (maxf(0.6, (lamp.energy - 40.0) * 0.25) + distance * distance)
+			if lamp.direction:
+				strength *= 0.2 + 0.8 * maxf(-ray.dot(lamp.direction), 0.0)
+			var color := Vector3(lamp.color.r, lamp.color.g, lamp.color.b)
+			# Ein kleiner Anteil streut im Raum und erreicht auch abgewandte Flächen.
+			var received := strength * 0.10
+			var facing := normal.dot(ray)
+			if facing > 0.0 and strength * facing > 0.004 \
+					and not _is_blocked(origin, lamp.position - ray * 0.2):
+				received += strength * facing
+				toward += ray * strength * facing
+				weight += strength * facing
+			light += color * received
+		if weight > 0.0:
+			toward /= weight
+		var values: Array[float] = [light.x, light.y, light.z, _get_sky(origin, normal),
+				toward.x, toward.y, toward.z, _get_wetness(origin, normal)]
+		for v in 4:
+			light_data.encode_half(k * 8 + v * 2, values[v])
+			direction_data.encode_half(k * 8 + v * 2, values[v + 4])
+	return [light_data, direction_data]
+
+
+## Höhe der obersten Fläche je Quadratmeter. Regen endet dort.
+func bake_cover(area: Rect2i, lowest: float) -> Image:
+	var image := Image.create_empty(area.size.x, area.size.y, false, Image.FORMAT_RF)
+	_ray.hit_from_inside = false
+	for z in area.size.y:
+		for x in area.size.x:
+			var point := Vector3(area.position.x + x + 0.5, 90.0, area.position.y + z + 0.5)
+			_ray.from = point
+			_ray.to = Vector3(point.x, lowest, point.z)
+			var hit := _space.intersect_ray(_ray)
+			image.set_pixel(x, z, Color(hit.position.y if hit else lowest, 0.0, 0.0))
+	_ray.hit_from_inside = true
+	return image
+
+
+func _is_blocked(from: Vector3, to: Vector3) -> bool:
+	_ray.from = from
+	_ray.to = to
+	return not _space.intersect_ray(_ray).is_empty()
+
+
+func _get_sky(origin: Vector3, normal: Vector3) -> float:
+	var side := normal.cross(Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT).normalized()
+	var up := side.cross(normal)
+	var sum := 0.0
+	_ray.from = origin
+	for d in _directions:
+		var direction := side * d.x + up * d.y + normal * d.z
+		_ray.to = origin + direction * SKY_DISTANCE
+		var hit := _space.intersect_ray(_ray)
+		if hit.is_empty():
+			sum += 1.0
+		else:
+			# Getroffene Flächen werfen etwas Licht zurück, nahe weniger als ferne.
+			sum += 0.34 * minf(origin.distance_to(hit.position) / 7.0, 1.0)
+	return lerpf(min_sky, 1.0, sum / SKY_RAYS)
+
+
+func _get_wetness(origin: Vector3, normal: Vector3) -> float:
+	if normal.y < -0.3:
+		return damp
+	var open := 0.0
+	for offset: Vector3 in [Vector3(0, 40, 0), Vector3(7, 40, 3), Vector3(-5, 40, 6), Vector3(-2, 40, -8)]:
+		if not _is_blocked(origin, origin + offset):
+			open += 0.25
+	return lerpf(damp, wet, open)
