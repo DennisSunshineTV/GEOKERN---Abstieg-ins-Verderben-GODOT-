@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3]
+
+[ext_resource type="Script" path="res://src/core/graphics/graphics_preset.gd" id="1_yxfev"]
+
+[resource]
+script = ExtResource("1_yxfev")
+display_name = "Hoch"
+msaa = 2
+directional_shadow_size = 4096
+positional_shadow_size = 4096
+shadow_mode = 2
+shadow_distance = 110.0
+ssao = true
+volumetric_fog = true

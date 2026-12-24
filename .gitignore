@@ -1,0 +1,11 @@
+# Godot
+.godot/
+/android/
+*.translation
+
+# Lokale Einstellungen je Rechner (z. B. Forward+ auf dem starken PC)
+/override.cfg
+
+# Export-Ergebnisse und Testausgaben
+/build/
+/tests/output/

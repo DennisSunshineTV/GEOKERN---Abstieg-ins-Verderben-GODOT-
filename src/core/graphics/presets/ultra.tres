@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3]
+
+[ext_resource type="Script" path="res://src/core/graphics/graphics_preset.gd" id="1_0r3hk"]
+
+[resource]
+script = ExtResource("1_0r3hk")
+display_name = "Ultra"
+msaa = 2
+lod_threshold = 0.5
+directional_shadow_size = 8192
+positional_shadow_size = 8192
+shadow_filter = 4
+shadow_mode = 2
+shadow_distance = 180.0
+ssao = true
+ssil = true
+volumetric_fog = true

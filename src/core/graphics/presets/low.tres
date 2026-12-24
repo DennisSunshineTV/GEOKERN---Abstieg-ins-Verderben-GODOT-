@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3]
+
+[ext_resource type="Script" path="res://src/core/graphics/graphics_preset.gd" id="1_sjj64"]
+
+[resource]
+script = ExtResource("1_sjj64")
+display_name = "Niedrig"
+lod_threshold = 2.0
+directional_shadow_size = 1024
+positional_shadow_size = 1024
+shadow_filter = 0
+shadow_mode = 0
+shadow_distance = 45.0
+glow = false

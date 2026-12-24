@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/main_menu/main_menu.gd" id="1"]
+[ext_resource type="Shader" path="res://src/ui/main_menu/earth_core.gdshader" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/settings_menu/settings_menu.tscn" id="3"]
+[ext_resource type="Script" path="res://src/ui/components/button_hint.gd" id="4"]
+
+[sub_resource type="FastNoiseLite" id="noise"]
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="texture"]
+seamless = true
+generate_mipmaps = true
+noise = SubResource("noise")
+
+[sub_resource type="ShaderMaterial" id="earth"]
+shader = ExtResource("2")
+shader_parameter/noise = SubResource("texture")
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("earth")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 90.0
+offset_right = 900.0
+offset_bottom = 230.0
+theme_type_variation = &"TitleLabel"
+text = "GEOKERN"
+
+[node name="Subtitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 116.0
+offset_top = 228.0
+offset_right = 900.0
+offset_bottom = 270.0
+theme_type_variation = &"SubtitleLabel"
+text = "ABSTIEG INS VERDERBEN"
+
+[node name="Pages" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 110.0
+offset_top = 340.0
+mouse_filter = 2
+
+[node name="MainPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 0
+offset_right = 480.0
+offset_bottom = 400.0
+theme_override_constants/separation = 12
+
+[node name="Continue" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fortsetzen"
+
+[node name="NewCampaign" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Neue Kampagne"
+
+[node name="Chapters" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kapitel"
+
+[node name="SettingsButton" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Einstellungen"
+
+[node name="Sandbox" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Testgelände"
+
+[node name="Quit" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Beenden"
+
+[node name="DifficultyPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 0
+offset_right = 620.0
+offset_bottom = 400.0
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Pages/DifficultyPage"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Schwierigkeitsgrad"
+
+[node name="Easy" type="Button" parent="Pages/DifficultyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Leicht"
+
+[node name="Normal" type="Button" parent="Pages/DifficultyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Normal"
+
+[node name="Hard" type="Button" parent="Pages/DifficultyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Schwer"
+
+[node name="OverwriteWarning" type="Label" parent="Pages/DifficultyPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"WarningLabel"
+text = "Der bisherige Spielstand wird überschrieben."
+
+[node name="ChapterPage" type="VBoxContainer" parent="Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(800, 0)
+layout_mode = 0
+offset_right = 800.0
+offset_bottom = 400.0
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Pages/ChapterPage"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Kapitel"
+
+[node name="Columns" type="HBoxContainer" parent="Pages/ChapterPage"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ChapterList" type="VBoxContainer" parent="Pages/ChapterPage/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Details" type="VBoxContainer" parent="Pages/ChapterPage/Columns"]
+custom_minimum_size = Vector2(350, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Region" type="Label" parent="Pages/ChapterPage/Columns/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = ""
+
+[node name="LevelList" type="VBoxContainer" parent="Pages/ChapterPage/Columns/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SettingsPage" parent="Pages" instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_top = -40.0
+offset_right = 980.0
+offset_bottom = -110.0
+custom_minimum_size = Vector2(980, 0)
+
+[node name="Hints" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 110.0
+offset_top = -84.0
+offset_right = 600.0
+offset_bottom = -40.0
+theme_override_constants/separation = 36
+
+[node name="Accept" type="HBoxContainer" parent="Hints"]
+layout_mode = 2
+script = ExtResource("4")
+action = &"ui_accept"
+text = "Auswählen"
+
+[node name="Cancel" type="HBoxContainer" parent="Hints"]
+layout_mode = 2
+script = ExtResource("4")
+action = &"ui_cancel"
+text = "Zurück"

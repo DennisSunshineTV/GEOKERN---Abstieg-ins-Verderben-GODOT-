@@ -1,0 +1,7 @@
+; Nur für den starken PC: Diese Datei als "override.cfg" ins Projektverzeichnis kopieren.
+; Das Spiel startet dann mit dem Forward+-Renderer (Vulkan). override.cfg ist in .gitignore
+; eingetragen, damit der Laptop weiterhin den Compatibility-Renderer verwendet.
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

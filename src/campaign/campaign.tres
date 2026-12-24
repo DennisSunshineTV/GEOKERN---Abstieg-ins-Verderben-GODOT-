@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="CampaignData" format=3]
+
+[ext_resource type="Script" path="res://src/campaign/chapter_data.gd" id="1_vqkoc"]
+[ext_resource type="Script" path="res://src/campaign/level_data.gd" id="2_p1h3r"]
+[ext_resource type="Script" path="res://src/campaign/campaign_data.gd" id="3_0xb5w"]
+
+[sub_resource type="Resource" id="Resource_uqrml"]
+script = ExtResource("2_p1h3r")
+
+[sub_resource type="Resource" id="Resource_nv3a4"]
+script = ExtResource("2_p1h3r")
+number = 2
+
+[sub_resource type="Resource" id="Resource_xdday"]
+script = ExtResource("2_p1h3r")
+number = 3
+
+[sub_resource type="Resource" id="Resource_7w8ku"]
+script = ExtResource("2_p1h3r")
+number = 4
+
+[sub_resource type="Resource" id="Resource_kar0v"]
+script = ExtResource("1_vqkoc")
+numeral = "I"
+title = "Der Abstieg"
+region = "Erdoberfläche"
+levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_uqrml"), SubResource("Resource_nv3a4"), SubResource("Resource_xdday"), SubResource("Resource_7w8ku")])
+
+[sub_resource type="Resource" id="Resource_2kf2h"]
+script = ExtResource("2_p1h3r")
+number = 5
+
+[sub_resource type="Resource" id="Resource_8flwx"]
+script = ExtResource("2_p1h3r")
+number = 6
+
+[sub_resource type="Resource" id="Resource_6acco"]
+script = ExtResource("2_p1h3r")
+number = 7
+
+[sub_resource type="Resource" id="Resource_02qj7"]
+script = ExtResource("2_p1h3r")
+number = 8
+
+[sub_resource type="Resource" id="Resource_rnx5b"]
+script = ExtResource("1_vqkoc")
+numeral = "II"
+title = "Die vergessene Tiefe"
+region = "Erdkruste"
+levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_2kf2h"), SubResource("Resource_8flwx"), SubResource("Resource_6acco"), SubResource("Resource_02qj7")])
+
+[sub_resource type="Resource" id="Resource_38d04"]
+script = ExtResource("2_p1h3r")
+number = 9
+
+[sub_resource type="Resource" id="Resource_new6s"]
+script = ExtResource("2_p1h3r")
+number = 10
+
+[sub_resource type="Resource" id="Resource_0bj1w"]
+script = ExtResource("2_p1h3r")
+number = 11
+
+[sub_resource type="Resource" id="Resource_fr1b6"]
+script = ExtResource("2_p1h3r")
+number = 12
+
+[sub_resource type="Resource" id="Resource_i6ssp"]
+script = ExtResource("1_vqkoc")
+numeral = "III"
+title = "Das glühende Reich"
+region = "Oberer Erdmantel"
+levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_38d04"), SubResource("Resource_new6s"), SubResource("Resource_0bj1w"), SubResource("Resource_fr1b6")])
+
+[sub_resource type="Resource" id="Resource_v5dv6"]
+script = ExtResource("2_p1h3r")
+number = 13
+
+[sub_resource type="Resource" id="Resource_70w8i"]
+script = ExtResource("2_p1h3r")
+number = 14
+
+[sub_resource type="Resource" id="Resource_dcj0p"]
+script = ExtResource("2_p1h3r")
+number = 15
+
+[sub_resource type="Resource" id="Resource_vff4b"]
+script = ExtResource("2_p1h3r")
+number = 16
+
+[sub_resource type="Resource" id="Resource_t4w8o"]
+script = ExtResource("1_vqkoc")
+numeral = "IV"
+title = "Jenseits der Finsternis"
+region = "Unterer Erdmantel"
+levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_v5dv6"), SubResource("Resource_70w8i"), SubResource("Resource_dcj0p"), SubResource("Resource_vff4b")])
+
+[sub_resource type="Resource" id="Resource_d355h"]
+script = ExtResource("2_p1h3r")
+number = 17
+
+[sub_resource type="Resource" id="Resource_qhwqu"]
+script = ExtResource("2_p1h3r")
+number = 18
+
+[sub_resource type="Resource" id="Resource_37t64"]
+script = ExtResource("2_p1h3r")
+number = 19
+
+[sub_resource type="Resource" id="Resource_bu6c7"]
+script = ExtResource("2_p1h3r")
+number = 20
+
+[sub_resource type="Resource" id="Resource_rkskj"]
+script = ExtResource("1_vqkoc")
+numeral = "V"
+title = "Das Herz der Erde"
+region = "Kernregion"
+levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_d355h"), SubResource("Resource_qhwqu"), SubResource("Resource_37t64"), SubResource("Resource_bu6c7")])
+
+[resource]
+script = ExtResource("3_0xb5w")
+chapters = Array[ExtResource("1_vqkoc")]([SubResource("Resource_kar0v"), SubResource("Resource_rnx5b"), SubResource("Resource_i6ssp"), SubResource("Resource_t4w8o"), SubResource("Resource_rkskj")])
