@@ -15,6 +15,8 @@ var wet := 1.0
 ## Rest an Umgebungslicht, damit kein Winkel ganz schwarz wird.
 var min_sky := 0.13
 var lamp_scale := 1.0
+## Weiche Obergrenze für das Lampenlicht, 0 = keine.
+var lamp_limit := 0.0
 
 var _space: PhysicsDirectSpaceState3D
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -77,6 +79,9 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 			light += color * received
 		if weight > 0.0:
 			toward /= weight
+		var peak := maxf(light.x, maxf(light.y, light.z))
+		if lamp_limit > 0.0 and peak > lamp_limit:
+			light *= lamp_limit * (2.0 - exp(1.0 - peak / lamp_limit)) / peak
 		var values: Array[float] = [light.x, light.y, light.z, _get_sky(origin, normal),
 				toward.x, toward.y, toward.z, _get_wetness(origin, normal)]
 		for v in 4:

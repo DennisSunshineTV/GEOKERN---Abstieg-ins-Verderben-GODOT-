@@ -22,17 +22,33 @@ const CONTACT_POINTS: Array[Array] = [
 ]
 
 
+var _modules: MeshInstance3D
+
+
 func _init() -> void:
 	TavenRig.build(self)
+	_add_body(MESH)
+
+
+## Zeigt die Schutzmodule des Anzugs. [param stage] 0 = keine, 1 bis 4 = Kapitel II bis V.
+func set_modules(stage: int) -> void:
+	if _modules:
+		_modules.queue_free()
+		_modules = null
+	if stage > 0:
+		_modules = _add_body(load("res://src/player/model/taven_modules_%d.res" % mini(stage, 4)))
+
+
+func _add_body(mesh: Mesh) -> MeshInstance3D:
 	var body := MeshInstance3D.new()
 	# Ebene für alles Bewegliche: Nur hier wirken die Lampen der Level (siehe LevelBaker).
 	body.layers = 2
-	body.name = "Body"
-	body.mesh = MESH
+	body.mesh = mesh
 	body.material_override = MATERIAL
 	body.skin = create_skin_from_rest_transforms()
 	add_child(body)
 	body.skeleton = ^".."
+	return body
 
 
 ## 1 = ganz sichtbar, 0 = ausgeblendet. Der Schatten bleibt immer erhalten.
@@ -63,6 +79,9 @@ func apply_pose(pose: TavenPose, ground_normal: Vector3) -> void:
 	_rotate(Bone.UPPER_ARM_R, pose.arm_right)
 	_rotate(Bone.FOREARM_L, Vector3(pose.elbow_left, 0, 0))
 	_rotate(Bone.FOREARM_R, Vector3(pose.elbow_right, 0, 0))
+
+	_rotate(Bone.HAND_L, Vector3.ZERO)
+	_rotate(Bone.HAND_R, Vector3.ZERO)
 
 	var ground := Basis(Quaternion(Vector3.UP, ground_normal))
 	_solve_leg(hips, Bone.THIGH_L, pose.foot_left,
@@ -124,3 +143,29 @@ func _solve_leg(hips: Transform3D, thigh: Bone, ankle: Vector3, foot_basis: Basi
 	set_bone_pose_rotation(thigh, (hips.basis.inverse() * thigh_basis).get_rotation_quaternion())
 	set_bone_pose_rotation(thigh + 1, Quaternion(Vector3.RIGHT, -bend))
 	set_bone_pose_rotation(thigh + 2, (shin_basis.inverse() * foot_basis).get_rotation_quaternion())
+
+
+## Führt eine Hand per Zwei-Knochen-IK zu [param hand] (Raum des Skeletts).
+## [param pole] sagt, wohin der Ellbogen zeigt.
+func solve_arm(upper: Bone, hand: Transform3D, pole: Vector3, weight: float) -> void:
+	const A := TavenRig.UPPER_ARM_LENGTH
+	const B := TavenRig.FOREARM_LENGTH
+	var chest := get_bone_global_pose(Bone.CHEST)
+	var shoulder := chest * TavenRig.get_offset(upper)
+	var offset := hand.origin - shoulder
+	var length := clampf(offset.length(), 0.12, A + B - 0.003)
+	var direction := offset.normalized()
+	var hinge := pole.cross(direction).normalized()
+	var lift := acos(clampf((A * A + length * length - B * B) / (2.0 * A * length), -1.0, 1.0))
+	var bend := PI - acos(clampf((A * A + B * B - length * length) / (2.0 * A * B), -1.0, 1.0))
+	var up := -direction.rotated(hinge, -lift)
+	var upper_basis := Basis(hinge, up, hinge.cross(up))
+	var lower_basis := upper_basis * Basis(Vector3.RIGHT, bend)
+	_blend_rotation(upper, chest.basis.inverse() * upper_basis, weight)
+	_blend_rotation(upper + 1, Basis(Vector3.RIGHT, bend), weight)
+	_blend_rotation(upper + 2, lower_basis.inverse() * hand.basis, weight)
+
+
+func _blend_rotation(bone: int, target: Basis, weight: float) -> void:
+	var goal := target.orthonormalized().get_rotation_quaternion()
+	set_bone_pose_rotation(bone, get_bone_pose_rotation(bone).slerp(goal, weight))

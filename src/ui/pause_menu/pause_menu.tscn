@@ -15,6 +15,7 @@ anchor_bottom = 1.0
 color = Color(0.02, 0.027, 0.035, 0.72)
 
 [node name="Center" type="CenterContainer" parent="."]
+unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -47,6 +48,11 @@ text = "Level neu starten"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Einstellungen"
+
+[node name="WorkshopButton" type="Button" parent="Center/Menu/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Werkstatt"
 
 [node name="Quit" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true

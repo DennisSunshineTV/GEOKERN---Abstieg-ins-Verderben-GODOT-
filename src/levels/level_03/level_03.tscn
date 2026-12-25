@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/levels/level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/levels/level_03/level_03_environment.scn" id="2"]
 [ext_resource type="Script" path="res://src/levels/environment/motes.gd" id="3"]
+[ext_resource type="Resource" path="res://src/levels/level_03/level_03_path.tres" id="4"]
 
 [sub_resource type="Environment" id="environment"]
 background_mode = 1
@@ -31,6 +32,7 @@ script = ExtResource("1")
 world_environment = NodePath("WorldEnvironment")
 sun = NodePath("Sun")
 spawn_point = NodePath("SpawnPoint")
+path = ExtResource("4")
 fall_limit = -50
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]

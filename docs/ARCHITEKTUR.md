@@ -5,14 +5,22 @@
 | Pfad | Inhalt |
 | --- | --- |
 | `src/core/` | Systeme, die in jeder Szene verfügbar sind (Autoloads) |
-| `src/campaign/` | Kapitel- und Leveldaten |
+| `src/core/sound/` | Klänge, Musik und Umgebungsgeräusche abspielen |
+| `src/campaign/` | Kapitel- und Leveldaten, Texte der Geschichte, Verbesserungen |
 | `src/player/` | Spielfigur, Kamera, Modell und Animation |
+| `src/combat/` | Treffer, Leben, Geschosse und Waffen |
+| `src/enemies/`, `src/bosses/` | Gegner und Endgegner |
+| `src/world/` | Sammelstücke, Fallen, Terminals, Plattformen |
+| `src/effects/` | Funken, Trümmer, Rauch, Strahlen |
+| `src/audio/` | Fertig erzeugte Klänge und Musik |
 | `src/levels/` | Levelbasis, Level, Testgelände und Rohbau-Bausteine |
+| `src/levels/director/` | Ablauf eines Levels: Kampfzonen, Finale, Zwischensequenzen |
 | `src/levels/environment/` | Texturen, Materialien, Shader, Regen und Himmel für alle Level |
 | `src/ui/` | Theme, Menüs und wiederverwendbare UI-Bausteine |
-| `tests/` | Unit-Tests, Ablauftest und Benchmark |
+| `tests/` | Tests, Bot für ganze Level und Benchmark |
 | `tools/` | Werkzeuge, die Ressourcen erzeugen |
 | `tools/levels/` | Baukasten und Bauplan je Level |
+| `tools/models/` | Formen von Gegnern, Bossen, Waffen und Objekten |
 | `docs/referenz/` | Bildvorlagen. Sie werden nicht ins Spiel importiert. |
 
 ## Autoloads
@@ -26,6 +34,7 @@ Die Reihenfolge in `project.godot` ist wichtig: Jedes System nutzt nur die über
 | `GameInput` | Sticks aufbereiten, Gerät erkennen, Vibration, Mauszeiger |
 | `SaveService` | Spielstand mit Sicherungskopie schreiben und lesen |
 | `GameSession` | Aktueller Durchgang: Kampagne, Level, Zeit, Fortschritt |
+| `Sound` | Klänge, Musik und Umgebungsgeräusche, Töne der Menüs |
 | `SceneRouter` | Szenenwechsel mit Blende und Laden im Hintergrund |
 | `DebugOverlay` | Leistungsanzeige (F3) |
 
@@ -35,7 +44,7 @@ Die Reihenfolge in `project.godot` ist wichtig: Jedes System nutzt nur die über
 - Tasten fragt man direkt mit `Input` ab. Sticks kommen immer aus `GameInput.get_move_vector()` und `GameInput.consume_look_delta()`. Dort liegen Totzone, Außengrenze und Antwortkurve.
 - `consume_look_delta()` verbraucht die Mausbewegung und darf nur von der aktiven Kamera aufgerufen werden.
 - `ui_accept` und `ui_cancel` haben in Godot 4.8 ab Werk keine Gamepad-Tasten. Das Projekt ergänzt A und B.
-- Nachladen und Interagieren teilen sich auf dem Gamepad eine Taste. In Reichweite eines Objekts hat Interagieren Vorrang (Umsetzung in Phase 5).
+- Nachladen und Interagieren teilen sich auf dem Gamepad eine Taste. In Reichweite eines Objekts (`Interactable`) hat Interagieren Vorrang.
 
 ## Rendering
 
@@ -64,10 +73,13 @@ Physik läuft mit Jolt bei 120 Schritten pro Sekunde und Interpolation. Das halb
 | `player_movement.tres` | Alle Werte für das Laufgefühl, im Inspektor änderbar |
 | `PlayerAnimator` | Berechnet in jedem Bild die Haltung aus Tempo, Richtung und Untergrund |
 | `TavenModel` | Setzt die Haltung auf das Skelett um, Beine per IK |
+| `PlayerCombat` | Waffen, Munition, Energie, Druckwelle und Energieschild |
+| `WeaponRig` | Zeigt die Waffe und legt die Hände an |
 | `PlayerCamera` | Verfolgerkamera, alle Werte in `player_camera.tscn` im Inspektor änderbar |
 | `CameraProbe` | Tastet die Umgebung ab und bestimmt die erlaubte Entfernung |
 
 - **Eingabehilfen:** Ein Sprung zählt noch 0,11 s nach einer Kante. Springen und Rollen dürfen 0,14 s zu früh gedrückt werden. Stufen bis 35 cm steigt die Figur von selbst hinauf.
+- **Bodenkontakt** immer mit `player.is_grounded()` prüfen. `is_on_floor()` ist im Lauf oft `false`, weil die Figur eine eigene Bodenerkennung hat.
 - **Kollision** ist ein Zylinder. Mit flachem Boden rutscht die Figur nicht von Kanten ab.
 - **Der Körper dreht sich nie.** Die Blickrichtung steht in `Player.facing`, gedreht wird nur das Skelett.
 - **Nach Teleports** immer `Player.teleport()` verwenden, sonst zieht die Interpolation eine Schliere.
@@ -88,7 +100,7 @@ Tavens Mesh entsteht in `taven_sculpture.gd` und liegt fertig gebacken in `taven
 godot --headless --path . --script res://tools/bake_taven.gd
 ```
 
-Die ganze Figur ist ein Mesh mit einem Material. Farbe, Metall, Rauheit und Leuchtkraft stecken in den Vertexdaten.
+Die ganze Figur ist ein Mesh mit einem Material. Farbe, Metall, Rauheit und Leuchtkraft stecken in den Vertexdaten. Ab Kapitel II kommen Schutzmodule hinzu (`taven_modules_1.res` bis `_4.res`, gesetzt mit `TavenModel.set_modules()`). Dasselbe Werkzeug erzeugt sie.
 
 ## Levelumgebung
 
@@ -96,31 +108,98 @@ Umgebungen entstehen aus Code und werden fertig gebacken, wie das Mesh der Figur
 
 | Teil | Aufgabe |
 | --- | --- |
-| `tools/levels/level_01.gd` | Bauplan: was steht wo |
+| `tools/levels/level_01.gd` und folgende | Bauplan je Level: was steht wo |
 | `LevelKit` | Bausteine: Geländer, Lampen, Kisten, Treppen, Fassaden, Trümmer |
 | `LevelLandmarks` | Große Bauwerke: Kuppel, Türme, Radarkugel, Viadukt |
+| `LevelIndustry` | Bergbau: Stege, Tunnel, Höhlen, Gleise, Maschinen, Lichtschächte |
+| `LevelStation` | Innenräume: Wände mit Öffnungen, Glasfronten, Labor, Rundhallen, Roboterfabrik |
+| `LevelDepths` | Natur unter der Erde: Kristalle, Felssäulen, Felsbrücken, Wasser, Wasserfälle |
+| `LevelMantle` | Erdmantel und Kern: Lava, Panzertore, Öfen, Festungswerke, Energiesäulen |
+| `LevelPlan`, `LevelRoute` | Ab Level 9: bauen die Strecke Stück für Stück und zeichnen den Laufweg mit auf |
 | `LevelGeometry` | Sammelt Flächen, Kollision und Lampen |
 | `LevelLighting` | Berechnet Lampenlicht, sichtbaren Himmel und Nässe je Vertex |
 | `LevelOverlaps` | Gibt aufeinander liegenden Flächen einen Vorrang, damit nichts flackert |
 | `LevelBaker` | Macht daraus `level_01_environment.scn` |
 
-Nach Änderungen am Bauplan neu backen (rund 45 Sekunden):
+Nach Änderungen am Bauplan neu backen (rund 90 Sekunden, mehrere Level gleichzeitig in eigenen Prozessen):
 
 ```
 godot --headless --path . --script res://tools/bake_level.gd -- 1
+godot --headless --path . --script res://tools/bake_layout.gd -- 1
 ```
 
-- **Die gebackene Szene nie von Hand ändern.** Gegner, Auslöser und Effekte gehören in `level_01.tscn`.
+Der zweite Aufruf verteilt Gegner und Gegenstände neu (siehe „Levelablauf“). Bei Level 1 bis 8 davor `bake_paths.gd` ausführen, falls sich der Laufweg geändert hat.
+
+- **Die gebackene Szene nie von Hand ändern.** Zusätzliche Knoten gehören in `level_01.tscn`.
 - **Texturen** werden beim Import auf dem Prozessor komprimiert (`compress_with_gpu=false` in den Projekteinstellungen). Auf der Grafikkarte erzeugt der alte Treiber des Laptops dabei Datenmüll. `test_textures.gd` prüft das Ergebnis.
 - **Lampen:** Ihr Licht steckt in den Vertexdaten, die Anzahl ist deshalb egal. Zusätzlich entstehen wenige echte Lichter, die nur Render-Ebene 2 beleuchten. Alles Bewegliche (Figur, Gegner) gehört auf Ebene 2. So taucht es auch nicht in den einmalig aufgenommenen Spiegelungen auf.
 - **Aufeinander liegende Flächen** aus Beton, Stahl, Platten, Fels, Asphalt oder Gitter sind erlaubt. Der Backvorgang regelt, welche vorn ist. Leuchtflächen und Glas brauchen mindestens 1 cm Abstand zum Untergrund, sonst warnt er.
 - **Stärke der Spiegelung** auf nassem Boden: `mirror` in `surface.gdshader`, je Material änderbar.
 - **Spiegelungen:** `baker.probes` legt Bereiche fest, die beim Laden einmal aufgenommen werden. Das geschieht in `Level.prepare()` hinter der Ladeblende, damit sie beim Aufblenden schon fertig sind.
+- **Rücksetzpunkte:** `baker.checkpoints` legt fest, wo es nach einem Sturz weitergeht. Berührt die Figur einen Punkt im Umkreis von 5 m, gilt er als erreicht.
+- **Helligkeit unter der Erde:** `ambient_light_source = 2` (feste Farbe) in der Levelszene, dazu `baker.min_sky` und `baker.lamp_scale` im Bauplan. Licht vom Himmel wäre in Höhlen fast schwarz. Räume mit vielen Lampen bekommen zusätzlich `baker.lamp_limit`, das begrenzt das Lampenlicht weich, damit nichts überstrahlt.
+- **Leuchtende Flächen:** Kristall, Wasser, Glas und Wasserfall haben eigene Shader ohne vorberechnetes Licht. Ihr Schein auf die Umgebung kommt aus den Lampen, die die Bausteine in `LevelDepths` und `LevelStation` selbst setzen.
+- **Große Metallwände:** `Surface.ARMOR` statt `STEEL` nehmen. Die Platten sind größer und fast ohne Flecken, Rost würde sich auf hohen Wänden sichtbar wiederholen.
 - **Regen** endet an der Höhenkarte (`cover_map`). Unter Dächern bleibt es ohne weiteres Zutun trocken.
 - **Leistung:** Große Wände verdecken, was dahinter liegt. Kleinteile verschwinden nach 62 m.
 - **Texturen** berechnet `tools/textures/surfaces.gdshader`. Neu erzeugen mit `godot --path . --script res://tools/bake_textures.gd` (braucht ein Fenster), danach `--import`.
 
-Maße für Sprungstrecken: Lücken bis 2,6 m und Stufen bis 1 m sind aus dem normalen Lauf gut zu schaffen. `tests/levels/` läuft jedes Level vollständig ab.
+Maße für Sprungstrecken: Lücken bis 2,6 m und Stufen bis 1 m sind aus dem normalen Lauf gut zu schaffen. `tests/levels/` läuft jedes Level vom Start bis in die Arena ab (Basis: `LevelTestCase`). Der Testläufer springt an Kanten und über Hindernisse von 0,5 bis 1,3 m Höhe.
+
+## Levelablauf
+
+Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von Hand ändern.
+
+| Ressource | Inhalt | Erzeugt von |
+| --- | --- | --- |
+| `level_XX_path.tres` (`LevelPath`) | Laufweg, freie Flächen, Arena | `bake_paths.gd` (Level 1–8), `bake_level.gd` (ab 9) |
+| `level_XX_layout.tres` (`LevelLayout`) | Kampfzonen, Finale, Sammelstücke, Fallen, Plattformen, Kisten | `bake_layout.gd` |
+
+`Level` startet damit den `LevelDirector`. Er führt durch die Abschnitte `INTRO`, `EXPLORE`, `BOSS_INTRO`, `BOSS` und `VICTORY`.
+
+- **Kampfzonen** (`Encounter`) schließen ein Kraftfeld und schicken Gegnerwellen. Es gibt vier Aufgaben: alle besiegen, Terminal hacken, Generatoren zerstören, durchhalten. Wer 9 s außer Sicht feststeckt, taucht an einer freien Stelle neu auf. So kann keine Zone hängen bleiben.
+- **Finale:** Sind alle Zonen geschafft, öffnet sich das Tor zur Arena. Im letzten Level eines Kapitels (`CampaignData.is_chapter_end()`) wartet dort der Boss. Alle anderen Level enden mit einer letzten, größeren Kampfzone. Ihre Aufgabe steht in `FINALE_KINDS`.
+- **Gegnerauswahl:** `_roster` im `LevelDirector` nennt je Gegner Punkte und erstes Level.
+- **Niederlage:** weiter am letzten Rücksetzpunkt. Er zählt erst, wenn die Kampfzonen davor geschafft sind (`allows_checkpoint()`). Der Boss gibt bei jedem Phasenwechsel Heilung frei. Ab der dritten Niederlage im selben Level sinkt der erlittene Schaden um je 10 %, höchstens um 40 %, und der Bosskampf beginnt in der bereits erreichten Phase (`HELP_AFTER`).
+- **Zwischensequenzen** laufen über `Cinematic` und lassen sich immer überspringen.
+- **Vorwärmen:** `Prewarm` zeigt hinter der Ladeblende einmal alle Shader, Modelle und Effekte. Sonst übersetzt Godot sie mitten im Kampf, und das Bild stockt. Neue Shader in `src/combat/shaders` und `src/world/shaders` nimmt es von selbst auf, andere Ordner dort eintragen.
+- **Texte** (Aufträge, Funksprüche, Datenkerne, Abspann) stehen in `story.gd`.
+
+## Kampf
+
+`Battle.current` ist der Treffpunkt aller Kampfsysteme eines Levels und in Menüs `null`.
+
+- **Treffer:** Ziele nehmen `take_hit(hit: Hit) -> bool` entgegen. `HitZone` leitet Treffer an einem Bauteil weiter, zum Beispiel an einer Schwachstelle.
+- **Geschosse, Effekte und Sammelstücke** haben keine eigenen Knoten. `Projectiles`, `Effects` und `Pickups` zeichnen sie gesammelt.
+- **Waffen** sind Ressourcen in `src/combat/weapons/` (`WeaponData`), dazu ein Modell aus `tools/models/weapon_models.gd` und ein Eintrag in `PlayerCombat.WEAPONS`.
+- **Schwierigkeitsgrade:** `Battle.DIFFICULTY` legt erlittenen Schaden, Leben und Tempo der Gegner fest.
+- **Verbesserungen** stehen in `upgrades.gd`. `Upgrades.apply()` überträgt sie auf die Figur.
+
+### Gegner und Bosse
+
+- Verhalten ist ein Ablauf mit `await` in `_behave()`. Er wartet auf `ticked`. Bei Betäubung oder Zerstörung bleibt der Takt aus, und der Ablauf steht von selbst still.
+- Neuer Gegner: Klasse in `src/enemies/types/` von `Enemy` ableiten, Modell in `tools/models/enemy_models.gd` formen, in `_roster` eintragen.
+- Bosse liegen in `src/bosses/types/boss_XX_name.gd`. Die Nummer ordnet sie dem Level zu, gespielt werden nur 04, 08, 12, 16 und 20. Die übrigen sind fertig, aber ohne Einsatz. `Boss` bringt drei Phasen, Schwachstellen und fertige Angriffe mit. `MechBoss`, `SpiderBoss` und `FloatBoss` sind Grundlagen für Zweibeiner, Mehrbeiner und Flieger.
+- Modelle neu erzeugen: `godot --headless --path . --script res://tools/bake_models.gd`
+
+### Physikebenen
+
+1 Welt, 2 Figur, 3 Gegner, 6 Interaktion, 7 Sammelstücke, 8 Auslöser.
+
+## Klang
+
+Alle Klänge und Musikstücke sind berechnet und liegen fertig in `src/audio/`. Neu erzeugen:
+
+```
+godot --headless --path . --script res://tools/bake_sounds.gd -- shot_pulse
+godot --headless --path . --script res://tools/bake_music.gd -- 1 2 3 4 5 menu
+```
+
+Ohne Namen erzeugt `bake_sounds.gd` alle Klänge. Je Kapitel laufen `explore_N` und `combat_N` gleichzeitig, im Kampf wird die zweite Spur eingeblendet. Deshalb müssen beide gleich lang bleiben. Schaltflächen bekommen ihre Töne von selbst.
+
+## Anzeige
+
+`Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet Leben, Waffe, Fadenkreuz, Bossleiste und Zielmarke direkt.
 
 ## Szenen laden
 
@@ -128,16 +207,20 @@ Szenen wechselt nur `SceneRouter.go_to()`. Er kompiliert zuerst alle Skripte der
 
 ## Ein Level hinzufügen
 
-1. Bauplan `tools/levels/level_XX.gd` schreiben und backen.
+1. Bauplan `tools/levels/level_XX.gd` schreiben (Basis: `LevelPlan`) und backen, danach `bake_layout.gd` ausführen.
 2. Neue Szene mit `Level` (`src/levels/level.gd`) an der Wurzel anlegen und `world_environment`, `sun` und `spawn_point` zuweisen.
 3. In `src/campaign/campaign.tres` beim passenden Level `title` und `scene_path` eintragen.
-4. Am Levelende `GameSession.complete_level()` aufrufen. Das speichert und schaltet das nächste Level frei.
+4. Am Kapitelende einen Boss in `src/bosses/types/`, sonst bei Bedarf eine Aufgabe in `FINALE_KINDS` und immer Texte in `story.gd` ergänzen. `test_content.gd` meldet, was fehlt.
+
+Auswertung, Speichern und Freischalten übernimmt der `LevelDirector`.
 
 Level ohne `scene_path` öffnen das Testgelände. `GrayboxBlock` liefert Quader mit Kollision und Meterraster für Rohbauten.
 
 ## Spielstand
 
-`user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
+Zum Testen sind alle Level wählbar: `UNLOCK_ALL_LEVELS` in `game_session.gd`. Für die normale Freischaltung auf `false` setzen. Im exportierten Spiel ist der Schalter immer wirkungslos.
+
+Gespeichert wird automatisch an Rücksetzpunkten, nach Käufen und am Levelende: `user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
 
 ## Tests
 
@@ -149,4 +232,12 @@ godot --path . res://tests/test_runner.tscn -- integration
 godot --path . res://tests/benchmark.tscn
 ```
 
-Der erste Aufruf führt alles ohne Fenster aus. Der zweite spielt den Menüablauf mit simuliertem Gamepad sichtbar durch und legt Bildschirmfotos in `tests/output/` ab. Der dritte misst alle Qualitätsstufen. Nur die Bewegungs- und Kameratests, schneller als Echtzeit: `godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- player`. Tests verwenden eigene Verzeichnisse und ändern keine echten Spielstände. Den Durchlauf der Level startet die Gruppe `levels` auf dieselbe Weise.
+Der erste Aufruf führt alles ohne Fenster aus. Der zweite spielt den Menüablauf mit simuliertem Gamepad sichtbar durch und legt Bildschirmfotos in `tests/output/` ab. Der dritte misst alle Qualitätsstufen. Nur die Bewegungs- und Kameratests, schneller als Echtzeit: `godot --headless --fixed-fps 60 --path . res://tests/test_runner.tscn -- player`. Tests verwenden eigene Verzeichnisse und ändern keine echten Spielstände. Den Durchlauf der Level startet die Gruppe `levels` auf dieselbe Weise, ein einzelnes Level `levels/test_level_02.gd`. Die Kampfregeln prüft `gameplay`.
+
+Ein Bot spielt ganze Level mit Kampfzonen, Terminals und Finale:
+
+```
+godot --headless --fixed-fps 60 --path . res://tests/playthrough.tscn -- 1 2 3
+```
+
+Er ist unverwundbar und findet Stellen, an denen ein Level hängen bleibt. Mit dem Zusatz `mortal` kann er verlieren. Das hilft beim Einschätzen der Schwierigkeit, ersetzt aber keinen Menschen: Der Bot weicht kaum aus.

@@ -7,7 +7,7 @@ extends RefCounted
 ## (siehe [method push]), Texturen liegen ebenfalls in Metern an.
 
 enum Surface { CONCRETE, STEEL, PLATES, GRATE, ROCK, ASPHALT, PAINT, FOLIAGE, GLOW, GLASS,
-		BEAM, ENERGY }
+		BEAM, ENERGY, CRYSTAL, WATER, PANE, FALL, ARMOR, MAGMA }
 
 ## Kantenlänge der Teilstücke. Was außerhalb des Bildes liegt, wird nicht gezeichnet.
 const CHUNK := 28.0

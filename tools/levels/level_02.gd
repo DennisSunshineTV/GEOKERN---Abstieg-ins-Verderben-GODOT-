@@ -30,7 +30,7 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	land = LevelLandmarks.new(g, kit)
 	works = LevelIndustry.new(g, kit)
 	baker.cover_area = Rect2i(-80, -385, 140, 410)
-	baker.lamp_scale = 2.1
+	baker.lamp_scale = 3.0
 	baker.min_sky = 0.42
 	baker.damp = 0.55
 	baker.probes = [
@@ -218,7 +218,7 @@ func _hall() -> void:
 		kit.boulder(Vector3(g.random.randf_range(-40, 40), -28, g.random.randf_range(-250, -145)), Vector3(g.random.randf_range(8, 16), g.random.randf_range(5, 10), g.random.randf_range(8, 14)), Color(0.6, 0.55, 0.55))
 	# Tageslicht durch die Öffnung in der Decke
 	works.light_shaft(Vector3(-6, -4, -196), 48.0, 26.0, Color(0.04, 0.05, 0.06), Color(0.20, 0.235, 0.27))
-	g.add_lamp(Vector3(-6, 34, -196), Color(0.7, 0.84, 1.0), 1600.0, 90.0)
+	g.add_lamp(Vector3(-6, 34, -196), Color(0.7, 0.84, 1.0), 1150.0, 90.0)
 	g.add_lamp(Vector3(6, 24, -232), Color(1.0, 0.75, 0.5), 420.0, 46.0)
 	g.add_lamp(Vector3(-24, 13, -164), Color(1.0, 0.72, 0.45), 160.0, 30.0)
 	g.add_lamp(Vector3(12, 14, -146), Color(1.0, 0.72, 0.45), 160.0, 30.0)
@@ -391,5 +391,5 @@ func _arena() -> void:
 		else:
 			kit.barrier(LevelGeometry.polar(20.0, a), -a + PI * 0.5, 4.0, 1.3)
 	works.light_shaft(Vector3(4, 0, -6), 40.0, 26.0, Color(0.03, 0.035, 0.04), Color(0.18, 0.21, 0.24))
-	g.add_lamp(Vector3(0, 30, 0), Color(0.65, 0.8, 1.0), 1100.0, 66.0)
+	g.add_lamp(Vector3(0, 30, 0), Color(0.65, 0.8, 1.0), 800.0, 66.0)
 	g.pop()

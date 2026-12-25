@@ -1,0 +1,31 @@
+class_name LevelPath
+extends Resource
+## Verlauf eines Levels: Laufweg, freie Flächen und Arena. Daraus entstehen Gegner,
+## Sammelobjekte und der automatische Durchlauf in den Tests.
+
+## Wegpunkte auf Bodenhöhe, vom Start bis in die Arena.
+@export var points := PackedVector3Array()
+## Freie Flächen am Weg: x, y, z und Radius.
+@export var fields := PackedVector4Array()
+## Mitte der Arena auf Bodenhöhe.
+@export var arena := Vector3.ZERO
+@export var arena_radius := 30.0
+## Drehung der Arena, der Eingang liegt bei lokal +Z.
+@export var arena_yaw := 0.0
+
+
+func get_length() -> float:
+	var sum := 0.0
+	for k in points.size() - 1:
+		sum += points[k].distance_to(points[k + 1])
+	return sum
+
+
+## Punkt nach [param distance] Metern auf dem Weg.
+func sample(distance: float) -> Vector3:
+	for k in points.size() - 1:
+		var length := points[k].distance_to(points[k + 1])
+		if distance <= length:
+			return points[k].lerp(points[k + 1], distance / maxf(length, 0.001))
+		distance -= length
+	return points[-1]

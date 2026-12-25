@@ -25,6 +25,7 @@ Graphics="*res://src/core/graphics/graphics.gd"
 GameInput="*res://src/core/input/game_input.gd"
 SaveService="*res://src/core/save/save_service.gd"
 GameSession="*res://src/core/session/game_session.gd"
+Sound="*res://src/core/sound/sound.gd"
 SceneRouter="*res://src/core/scenes/scene_router.tscn"
 DebugOverlay="*res://src/core/debug/debug_overlay.gd"
 
@@ -875,8 +876,8 @@ common/physics_interpolation=true
 
 [rendering]
 
-textures/vram_compression/compress_with_gpu=false
-occlusion_culling/use_occlusion_culling=true
 renderer/rendering_method="gl_compatibility"
+textures/vram_compression/compress_with_gpu=false
 lights_and_shadows/directional_shadow/size=2048
 anti_aliasing/quality/use_debanding=true
+occlusion_culling/use_occlusion_culling=true

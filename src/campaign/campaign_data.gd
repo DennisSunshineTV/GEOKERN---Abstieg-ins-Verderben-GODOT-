@@ -13,6 +13,11 @@ func get_level(number: int) -> LevelData:
 	return null
 
 
+## Das letzte Level eines Kapitels endet mit einem Bosskampf.
+func is_chapter_end(level_number: int) -> bool:
+	return chapters.any(func(chapter: ChapterData) -> bool: return chapter.levels[-1].number == level_number)
+
+
 ## Index des Kapitels, zu dem das Level gehört, oder -1.
 func get_chapter_index(level_number: int) -> int:
 	for index in chapters.size():

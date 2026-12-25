@@ -30,6 +30,8 @@ func _bake(arguments: PackedStringArray) -> void:
 	var path := "%s/%s_environment.scn" % [folder, id]
 	var error := ResourceSaver.save(scene, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %s" % [path, error_string(error)])
+	if baker.path:
+		ResourceSaver.save(baker.path, "%s/%s_path.tres" % [folder, id])
 	print("%d Vertices, %d Teilstücke, %d Kollisionskörper, %d Lampen" % [
 			geometry.get_vertex_count(), geometry.chunks.size(), geometry.solids.size(),
 			geometry.lamps.size()])

@@ -1,10 +1,8 @@
-extends TestCase
+extends LevelTestCase
 ## Läuft Level 1 mit simuliertem Controller vom Start bis in die Bossarena. Beweist,
 ## dass jede Lücke und Treppe mit den abgenommenen Bewegungswerten zu schaffen ist.
 
 const LEVEL := preload("res://src/levels/level_01/level_01.tscn")
-## So weit voraus sucht der Testläufer nach Boden, bevor er springt.
-const LOOK_AHEAD := 0.45
 
 const TO_GALLERY: Array[Vector2] = [
 	Vector2(-2, -20), Vector2(-3.5, -36), Vector2(-2.5, -54), Vector2(1, -75), Vector2(0, -90),
@@ -20,29 +18,9 @@ const ACROSS_YARD: Array[Vector2] = [
 ]
 const TO_ARENA: Array[Vector2] = [Vector2(0, -266), Vector2(0, -290), Vector2(0, -322)]
 
-var _level: Level
-var _player: Player
 
-
-func before_each() -> void:
-	if get_tree().current_scene:
-		get_tree().unload_current_scene()
-	_level = LEVEL.instantiate()
-	add_child(_level)
-	_player = _level.player
-	Settings.set_value(Settings.CAMERA_ASSIST, false)
-	GameInput.device = GameInput.Device.XBOX
-	await _frames(20)
-
-
-func after_each() -> void:
-	Input.action_release(InputActions.MOVE_FORWARD)
-	Input.action_release(InputActions.JUMP)
-	Settings.reset_to_defaults()
-	GameInput.device = GameInput.Device.KEYBOARD
-	GameInput.gameplay_active = false
-	_level.queue_free()
-	await _frames(2)
+func get_level() -> PackedScene:
+	return LEVEL
 
 
 func test_level_can_be_completed() -> void:
@@ -92,47 +70,5 @@ func _get_half_width(z: int) -> int:
 	return int(sqrt(maxf(33.0 * 33.0 - pow(z + 322.0, 2.0), 1.0)))
 
 
-## Liefert false, wenn der Weg versperrt ist oder die Figur unter [param lowest] fällt.
-func _walk(points: Array[Vector2], lowest := -1.0) -> bool:
-	Input.action_press(InputActions.MOVE_FORWARD)
-	for point in points:
-		var budget := int(_flat().distance_to(point) / 5.0 * 60.0) + 90
-		while _flat().distance_to(point) > 0.6:
-			budget -= 1
-			if budget < 0 or _player.position.y < lowest:
-				check(false, "Hängt bei %s auf dem Weg nach %s" % [_player.position, point])
-				Input.action_release(InputActions.MOVE_FORWARD)
-				return false
-			var way := point - _flat()
-			_level.camera._yaw = atan2(-way.x, -way.y)
-			_jump_at_edges(Vector3(way.x, 0.0, way.y).normalized())
-			await get_tree().process_frame
-	Input.action_release(InputActions.MOVE_FORWARD)
-	await _frames(20)
-	return true
-
-
-func _jump_at_edges(direction: Vector3) -> void:
-	if _player.state != Player.State.GROUND:
-		if _player.velocity.y < 0.0:
-			Input.action_release(InputActions.JUMP)
-		return
-	var ahead := _player.position + direction * LOOK_AHEAD
-	var ray := PhysicsRayQueryParameters3D.create(ahead + Vector3.UP, ahead + Vector3.DOWN * 1.2, 1)
-	if _level.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-		Input.action_press(InputActions.JUMP)
-		var event := InputEventAction.new()
-		event.action = InputActions.JUMP
-		event.pressed = true
-		Input.parse_input_event(event)
-	else:
-		Input.action_release(InputActions.JUMP)
-
-
-func _flat() -> Vector2:
-	return Vector2(_player.position.x, _player.position.z)
-
-
-func _frames(count: int) -> void:
-	for i in count:
-		await get_tree().process_frame
+func test_checkpoints_are_safe() -> void:
+	await _check_checkpoints(3)

@@ -1,0 +1,110 @@
+class_name Cinematic
+extends Node3D
+## Kamera für Zwischensequenzen. Jede Fahrt lässt sich überspringen.
+
+signal skipped
+
+var is_playing := false
+
+var _camera := Camera3D.new()
+var _is_skipped := false
+var _hold := 0.0
+
+
+func _ready() -> void:
+	_camera.fov = 58.0
+	_camera.far = 600.0
+	_camera.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(_camera)
+
+
+func begin() -> void:
+	is_playing = true
+	_is_skipped = false
+	_hold = 0.25
+	var player := Battle.current.player
+	player.is_controllable = false
+	player.velocity = Vector3(0, player.velocity.y, 0)
+	var previous := get_viewport().get_camera_3d()
+	if previous:
+		_camera.global_transform = previous.global_transform
+	_camera.make_current()
+
+
+## Gibt Kamera und Steuerung an die Figur zurück.
+func end() -> void:
+	is_playing = false
+	var battle := Battle.current
+	battle.camera.make_current()
+	if not battle.player.is_down:
+		battle.player.is_controllable = true
+
+
+## Fährt in [param seconds] entlang der Punkte und blickt dabei auf [param look].
+## [param look] liefert je Fortschritt von 0 bis 1 einen Blickpunkt.
+func fly(points: PackedVector3Array, look: Callable, seconds: float) -> void:
+	var time := 0.0
+	while time < seconds and not _is_skipped:
+		var t := smoothstep(0.0, 1.0, time / seconds)
+		_place(_sample(points, t), look.call(t))
+		await get_tree().process_frame
+		time += get_process_delta_time()
+	if not _is_skipped:
+		_place(points[-1], look.call(1.0))
+
+
+## Weicher Übergang zur Kamera der Figur.
+func blend_back(seconds := 0.9) -> void:
+	var from := _camera.global_transform
+	var from_fov := _camera.fov
+	var goal := Battle.current.camera
+	var time := 0.0
+	while time < seconds and not _is_skipped:
+		var t := smoothstep(0.0, 1.0, time / seconds)
+		_camera.global_transform = from.interpolate_with(goal.global_transform, t)
+		_camera.fov = lerpf(from_fov, goal.fov, t)
+		await get_tree().process_frame
+		time += get_process_delta_time()
+	_camera.fov = 58.0
+
+
+func wait(seconds: float) -> void:
+	var time := 0.0
+	while time < seconds and not _is_skipped:
+		await get_tree().process_frame
+		time += get_process_delta_time()
+
+
+func is_skipped() -> bool:
+	return _is_skipped
+
+
+func _process(delta: float) -> void:
+	_hold -= delta
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_playing and _hold <= 0.0 and (event.is_action_pressed(InputActions.JUMP) or event.is_action_pressed(&"ui_accept")):
+		get_viewport().set_input_as_handled()
+		_is_skipped = true
+		skipped.emit()
+
+
+func _place(at: Vector3, look: Vector3) -> void:
+	# Kameras fahren nicht durch Wände: Vom Blickpunkt aus vor dem Hindernis bleiben.
+	var ray := PhysicsRayQueryParameters3D.create(look, at, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and look.distance_to(hit.position) > 3.0:
+		at = hit.position + (look - at).normalized() * 0.4
+	if at.distance_to(look) > 0.1:
+		_camera.look_at_from_position(at, look, Vector3.UP)
+
+
+static func _sample(points: PackedVector3Array, t: float) -> Vector3:
+	if points.size() == 1:
+		return points[0]
+	var at := t * (points.size() - 1)
+	var k := mini(int(at), points.size() - 2)
+	var before := points[maxi(k - 1, 0)]
+	var after := points[mini(k + 2, points.size() - 1)]
+	return points[k].cubic_interpolate(points[k + 1], before, after, at - k)

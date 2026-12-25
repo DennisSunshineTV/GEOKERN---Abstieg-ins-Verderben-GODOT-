@@ -29,6 +29,11 @@ var _pose := TavenPose.new()
 var _gait := TavenPose.new()
 var _air := TavenPose.new()
 var _tucked := TavenPose.new()
+var _special := TavenPose.new()
+var _special_weight := 0.0
+var _down_time := 0.0
+var _action_time := 0.0
+var _rig: WeaponRig
 
 var _landing := Spring.new(2.6, 0.5)
 var _lean_forward := Spring.new(2.2, 0.75)
@@ -39,12 +44,19 @@ var _coat_right := Spring.new(1.9, 0.5)
 var _coat_spread := Spring.new(1.6, 0.5)
 var _helmet_swing := Spring.new(1.5, 0.22)
 var _helmet_side := Spring.new(1.7, 0.25)
+## Zucken bei Treffern: Neigen und Drehen des Oberkörpers.
+var _flinch_pitch := Spring.new(3.4, 0.5)
+var _flinch_yaw := Spring.new(3.4, 0.5)
 
 
 func _ready() -> void:
 	player.jumped.connect(_on_jumped)
 	player.landed.connect(_on_landed)
+	player.hurt.connect(_on_hurt)
 	_build_tucked_pose()
+	_rig = WeaponRig.new(player.combat, model)
+	model.add_child(_rig)
+	player.combat.rig = _rig
 
 
 func _process(delta: float) -> void:
@@ -64,6 +76,9 @@ func _process(delta: float) -> void:
 	_pose.blend(_air, _air_weight)
 	_fit_to_ground()
 	_pose.blend(_tucked, _tuck)
+	_blend_special(delta)
+	_rig.prepare(_pose, delta)
+	_apply_flinch(delta)
 
 	var progress := player.get_dodge_progress()
 	var tumble := 0.0
@@ -76,6 +91,7 @@ func _process(delta: float) -> void:
 			Vector3.UP.lerp(_ground_normal, grounded * (1.0 - _tuck)).normalized())
 	if player.state == Player.State.DODGE:
 		model.rest_on_ground(smoothstep(0.0, 0.12, progress))
+	_rig.apply()
 	_apply_cloth()
 
 
@@ -87,9 +103,13 @@ func _update_motion(horizontal: Vector3, delta: float) -> void:
 				atan2(horizontal.x, horizontal.z), 1.0 - exp(-14.0 * delta))
 		_direction = Vector3(sin(angle), 0.0, cos(angle))
 	if player.state == Player.State.GROUND:
+		var before := _phase
 		_phase = fposmod(_phase + horizontal.length() * delta / _get_stride(_speed), 1.0)
+		# Ein Fuß setzt am Anfang des Zyklus auf, der andere in der Mitte.
+		if horizontal.length() > 0.8 and (_phase < before or (before < 0.5 and _phase >= 0.5)):
+			Sound.play_ui(&"step", remap(clampf(_speed, 1.0, 7.0), 1.0, 7.0, -26.0, -15.0), 0.12)
 	var normal := Vector3.UP
-	if player.is_on_floor():
+	if player.is_grounded() and player.is_on_floor():
 		normal = player.get_floor_normal().rotated(Vector3.UP, -player.get_visual_facing())
 	_ground_normal = _ground_normal.lerp(normal, 1.0 - exp(-12.0 * delta)).normalized()
 
@@ -258,6 +278,98 @@ func _build_tucked_pose() -> void:
 	_tucked.foot_right = Vector3(0.1, 0.66, -0.17)
 	_tucked.foot_pitch_left = -0.5
 	_tucked.foot_pitch_right = -0.5
+
+
+## Bedienen, Siegesgeste und Niederlage überlagern die normale Haltung.
+func _blend_special(delta: float) -> void:
+	_down_time = _down_time + delta if player.is_down else 0.0
+	var is_acting := player.action != Player.Action.NONE
+	_action_time = _action_time + delta if is_acting else 0.0
+	if player.is_down:
+		_build_down_pose(_down_time)
+		_special_weight = 1.0 if _down_time > 0.2 else maxf(_special_weight, _down_time * 5.0)
+	elif is_acting:
+		if player.action == Player.Action.INTERACT:
+			_build_interact_pose()
+		else:
+			_build_victory_pose(_action_time)
+		_special_weight = lerpf(_special_weight, 1.0, 1.0 - exp(-12.0 * delta))
+	else:
+		_special_weight = lerpf(_special_weight, 0.0, 1.0 - exp(-10.0 * delta))
+	if _special_weight > 0.002:
+		_pose.blend(_special, _special_weight)
+
+
+## Der linke Unterarmcomputer verbindet sich, die rechte Hand tippt.
+func _build_interact_pose() -> void:
+	var tap := sin(_time * 17.0) * 0.05 + sin(_time * 9.3) * 0.04
+	_special.hips_offset = Vector3(0.0, -0.05, -0.02)
+	_special.hips = Vector3(-0.06, 0.1, 0.0)
+	_special.spine = Vector3(-0.12, 0.0, 0.0)
+	_special.chest = Vector3(-0.08, -0.05, 0.0)
+	_special.head = Vector3(-0.22, sin(_time * 1.9) * 0.08, 0.0)
+	_special.arm_left = Vector3(0.75, 0.35, 0.1)
+	_special.arm_right = Vector3(0.7 + tap, 0.3, 0.05)
+	_special.elbow_left = 1.0
+	_special.elbow_right = 0.95 - tap * 2.0
+	_special.foot_left = Vector3(-0.14, ANKLE, -0.12)
+	_special.foot_right = Vector3(0.14, ANKLE, 0.12)
+	_special.foot_pitch_left = 0.0
+	_special.foot_pitch_right = 0.0
+
+
+## Faust nach oben, danach eine lässige Haltung mit Hand an der Hüfte.
+func _build_victory_pose(time: float) -> void:
+	var up := smoothstep(0.1, 0.45, time) * (1.0 - smoothstep(1.7, 2.4, time))
+	var rest := smoothstep(1.7, 2.4, time)
+	var pump := sin(minf(time * 9.0, PI * 2.0)) * 0.12 * up
+	var breath := sin(_time * 1.8) * 0.012
+	_special.hips_offset = Vector3(0.03 * rest, -0.02 - pump * 0.2, 0.0)
+	_special.hips = Vector3(0.05 * up, 0.12 * rest, -0.05 * rest)
+	_special.spine = Vector3(0.12 * up + breath, -0.05, 0.03 * rest)
+	_special.chest = Vector3(0.12 * up + breath, -0.1 * up, 0.03 * rest)
+	_special.head = Vector3(0.2 * up, 0.12 * rest, 0.05 * rest)
+	_special.arm_right = Vector3(2.75 * up + pump - 0.35 * rest, 0.2 * up, 0.18 + 0.4 * rest)
+	_special.elbow_right = 0.5 * up + 1.35 * rest + 0.2
+	_special.arm_left = Vector3(-0.15 * up, 0.0, 0.25)
+	_special.elbow_left = 0.6 + 0.7 * up
+	_special.foot_left = Vector3(-0.15, ANKLE, -0.04)
+	_special.foot_right = Vector3(0.17, ANKLE, 0.07)
+	_special.foot_pitch_left = 0.0
+	_special.foot_pitch_right = 0.0
+
+
+## Erst auf die Knie, dann nach vorn auf die Hände gestützt.
+func _build_down_pose(time: float) -> void:
+	var knees := smoothstep(0.0, 0.45, time)
+	var fall := smoothstep(0.4, 0.95, time)
+	var breath := sin(_time * 2.6) * 0.02
+	_special.hips_offset = Vector3(0.0, -0.5 * knees - 0.06 * fall, 0.08 * fall)
+	_special.hips = Vector3(-0.15 * knees - 0.75 * fall, 0.0, 0.0)
+	_special.spine = Vector3(-0.25 * knees - 0.15 * fall + breath, 0.0, 0.0)
+	_special.chest = Vector3(-0.2 * knees + breath, 0.0, 0.0)
+	_special.head = Vector3(-0.5 * knees - 0.1 * fall, 0.0, 0.1 * fall)
+	_special.arm_left = Vector3(0.2 + 1.25 * fall, 0.0, 0.25)
+	_special.arm_right = Vector3(0.1 + 1.35 * fall, 0.0, 0.3)
+	_special.elbow_left = 0.5 - 0.15 * fall
+	_special.elbow_right = 0.7 - 0.4 * fall
+	_special.foot_left = Vector3(-0.14, lerpf(ANKLE, 0.09, knees), 0.42 * knees)
+	_special.foot_right = Vector3(0.14, lerpf(ANKLE, 0.09, knees), 0.46 * knees)
+	_special.foot_pitch_left = -1.35 * knees
+	_special.foot_pitch_right = -1.35 * knees
+
+
+func _apply_flinch(delta: float) -> void:
+	var pitch := _flinch_pitch.update(0.0, delta)
+	var yaw := _flinch_yaw.update(0.0, delta)
+	_pose.spine += Vector3(pitch * 0.5, yaw * 0.5, 0.0)
+	_pose.chest += Vector3(pitch * 0.6, yaw * 0.6, 0.0)
+	_pose.head += Vector3(pitch * -0.5, yaw * -0.4, 0.0)
+
+
+func _on_hurt(local: Vector3, strength: float) -> void:
+	_flinch_pitch.velocity += -signf(local.z) * -5.0 * strength * absf(local.z)
+	_flinch_yaw.velocity += local.x * 5.0 * strength
 
 
 ## Hebt oder senkt jeden Fuß auf die geneigte Bodenebene.

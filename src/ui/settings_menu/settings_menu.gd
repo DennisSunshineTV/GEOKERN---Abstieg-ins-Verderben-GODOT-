@@ -31,6 +31,7 @@ func _ready() -> void:
 	_rows.add_child(SettingRow.slider(Settings.CAMERA_SHAKE, "Erschütterung"))
 	_add_heading("Steuerung")
 	_rows.add_child(SettingRow.slider(Settings.STICK_DEADZONE, "Stick-Totzone"))
+	_rows.add_child(SettingRow.toggle(Settings.AIM_ASSIST, "Zielhilfe (Gamepad)"))
 	_rows.add_child(SettingRow.slider(Settings.VIBRATION, "Vibration"))
 	_reset.pressed.connect(Settings.reset_to_defaults)
 	_back.pressed.connect(closed.emit)

@@ -20,6 +20,7 @@ const LOOK_SENSITIVITY := &"input/look_sensitivity"
 const MOUSE_SENSITIVITY := &"input/mouse_sensitivity"
 const INVERT_LOOK_Y := &"input/invert_look_y"
 const STICK_DEADZONE := &"input/stick_deadzone"
+const AIM_ASSIST := &"input/aim_assist"
 const VIBRATION := &"input/vibration"
 const CAMERA_ASSIST := &"camera/assist"
 const CAMERA_SHAKE := &"camera/shake"
@@ -37,6 +38,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	MOUSE_SENSITIVITY: 1.0,
 	INVERT_LOOK_Y: false,
 	STICK_DEADZONE: 0.15,
+	AIM_ASSIST: true,
 	VIBRATION: 1.0,
 	CAMERA_ASSIST: true,
 	CAMERA_SHAKE: 1.0,

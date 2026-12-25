@@ -9,15 +9,19 @@ const MATERIALS: Dictionary[Surface, String] = {
 	Surface.GRATE: "grate", Surface.ROCK: "rock", Surface.ASPHALT: "asphalt",
 	Surface.PAINT: "paint", Surface.FOLIAGE: "foliage", Surface.GLOW: "glow",
 	Surface.GLASS: "glass", Surface.BEAM: "beam", Surface.ENERGY: "energy",
+	Surface.CRYSTAL: "crystal", Surface.WATER: "water", Surface.PANE: "pane",
+	Surface.FALL: "fall", Surface.ARMOR: "armor", Surface.MAGMA: "magma",
 }
 ## Hier darf die Farbe bis 2 reichen. Gespeichert wird die Hälfte, im Alpha steht der
 ## Vorrang aus LevelOverlaps (siehe surface.gdshader).
 const TINTED: Array[Surface] = [Surface.CONCRETE, Surface.STEEL, Surface.PLATES,
-		Surface.GRATE, Surface.ROCK, Surface.ASPHALT]
+		Surface.GRATE, Surface.ROCK, Surface.ASPHALT, Surface.ARMOR, Surface.MAGMA]
 const NO_SHADOW: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.GLOW,
-		Surface.BEAM, Surface.ENERGY]
+		Surface.BEAM, Surface.ENERGY, Surface.CRYSTAL, Surface.WATER, Surface.PANE,
+		Surface.FALL]
 ## Leuchten selbst und brauchen kein vorberechnetes Licht.
-const UNLIT: Array[Surface] = [Surface.GLOW, Surface.BEAM, Surface.ENERGY]
+const UNLIT: Array[Surface] = [Surface.GLOW, Surface.BEAM, Surface.ENERGY,
+		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL]
 ## Render-Ebene für alles Bewegliche. Echte Lampen wirken nur dort, weil ihr Licht in
 ## der Umgebung schon enthalten ist.
 const CHARACTER_LAYER := 2
@@ -31,11 +35,16 @@ var cover_area := Rect2i()
 var probes: Array[Array] = []
 ## Rücksetzpunkte: [Position, Blickziel] in der Reihenfolge des Weges.
 var checkpoints: Array[Array] = []
+## Verlauf des Levels, wird neben der Umgebung gespeichert.
+var path: LevelPath
 var damp := 0.3
 var wet := 1.0
 ## Umgebungslicht, das auch in geschlossene Räume dringt.
 var min_sky := 0.13
 var lamp_scale := 1.0
+## Ab diesem Wert wird Lampenlicht weich begrenzt, damit helle Räume nicht überstrahlen.
+## 0 = keine Grenze.
+var lamp_limit := 0.0
 
 
 ## [param host] muss im Baum hängen, weil die Lichtberechnung die Physik benutzt.
@@ -54,6 +63,7 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 	lighting.wet = wet
 	lighting.min_sky = min_sky
 	lighting.lamp_scale = lamp_scale
+	lighting.lamp_limit = lamp_limit
 	var visuals := _add_group(root, root, "Visuals")
 	for key: Vector3i in geometry.chunks:
 		_add_mesh(root, visuals, key, geometry.chunks[key], lighting)
@@ -100,7 +110,7 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 		instance.visibility_range_end = DETAIL_DISTANCE
 	if chunk.surface in NO_SHADOW or chunk.is_detail:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	elif chunk.surface == Surface.ROCK:
+	elif chunk.surface in [Surface.ROCK, Surface.MAGMA]:
 		# Höhlenwände zeigen nach innen und müssen trotzdem Licht von außen abhalten.
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	_add_child(root, parent, instance)

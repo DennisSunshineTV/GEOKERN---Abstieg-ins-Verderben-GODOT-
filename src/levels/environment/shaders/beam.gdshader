@@ -5,6 +5,9 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform sampler2D noise_map : hint_default_white, filter_linear_mipmap, repeat_enable;
 
+// 1 = feine senkrechte Strähnen, für Wasserfälle.
+uniform float streaks : hint_range(0.0, 1.0) = 0.0;
+
 varying vec3 world_position;
 
 void vertex() {
@@ -18,11 +21,13 @@ void vertex() {
 void fragment() {
 	float flow = COLOR.a - 0.5;
 	vec2 p = vec2((world_position.x + world_position.z) * 0.11, world_position.y * mix(0.014, 0.03, abs(flow) * 2.0));
+	p.x *= mix(1.0, 5.0, streaks);
 	float slow = texture(noise_map, p + vec2(TIME * 0.006, TIME * flow * 0.5)).r;
 	float fine = texture(noise_map, p * vec2(3.1, 1.7) + vec2(0.3, TIME * flow * 0.9)).a;
 	float density = smoothstep(0.1, 0.9, slow * 0.7 + fine * 0.3);
+	density = mix(density, density * density * 2.2 - 0.35, streaks);
 	// Beim Durchlaufen weich ausblenden, von der Seite betrachtet ebenso.
 	float near = smoothstep(1.0, 7.0, -VERTEX.z);
 	float facing = smoothstep(0.05, 0.45, abs(dot(normalize(NORMAL), VIEW)));
-	ALBEDO = COLOR.rgb * (0.45 + density * 0.75) * near * facing;
+	ALBEDO = COLOR.rgb * max(0.45 + density * 0.75, 0.04) * near * facing;
 }

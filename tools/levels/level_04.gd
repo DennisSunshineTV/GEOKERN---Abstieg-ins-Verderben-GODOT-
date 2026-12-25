@@ -32,7 +32,7 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	_noise.seed = 4
 	_noise.frequency = 0.09
 	baker.cover_area = Rect2i(-70, -390, 140, 420)
-	baker.lamp_scale = 2.3
+	baker.lamp_scale = 3.6
 	baker.min_sky = 0.45
 	baker.damp = 0.8
 	baker.probes = [
@@ -114,7 +114,7 @@ func _yard() -> void:
 		kit.pipe([Vector3(31 - k * 0.3, 7 + k * 1.7, 8), Vector3(29 - k * 0.4, 7.5 + k * 1.7, -30), Vector3(26 - k, 8 + k * 1.7, -58)], 0.7 - k * 0.12)
 	# Licht von oben
 	works.light_shaft(Vector3(-13, 0, -26), 36.0, 28.0, Color(0.035, 0.045, 0.055), Color(0.20, 0.25, 0.29))
-	g.add_lamp(Vector3(-8, 29, -26), Color(0.62, 0.8, 1.0), 1500.0, 72.0)
+	g.add_lamp(Vector3(-8, 29, -26), Color(0.62, 0.8, 1.0), 950.0, 72.0)
 	# Verschütteter Zugang hinter dem Start
 	kit.rubble(Vector3(5, 0, 15), 7.0, 30, 2.4)
 	for k in 5:
@@ -202,8 +202,8 @@ func _pit() -> void:
 	g.pop()
 	works.light_shaft(Vector3(-8, -9, -190), 62.0, 40.0, Color(0.03, 0.04, 0.05), Color(0.17, 0.21, 0.25))
 	works.light_shaft(Vector3(18, -9, -220), 60.0, 28.0, Color(0.02, 0.03, 0.035), Color(0.13, 0.165, 0.20))
-	g.add_lamp(Vector3(-4, 40, -186), Color(0.62, 0.8, 1.0), 3200.0, 115.0)
-	g.add_lamp(Vector3(20, 30, -226), Color(0.62, 0.8, 1.0), 1500.0, 90.0)
+	g.add_lamp(Vector3(-4, 40, -186), Color(0.62, 0.8, 1.0), 2000.0, 115.0)
+	g.add_lamp(Vector3(20, 30, -226), Color(0.62, 0.8, 1.0), 950.0, 90.0)
 	# Gleise und Züge auf der Sohle
 	works.track([Vector3(-16, -8.9, -140), Vector3(-9, -8.9, -165), Vector3(-7, -8.9, -190), Vector3(-10, -8.9, -222), Vector3(-16, -8.9, -246)])
 	works.track([Vector3(-20, -8.9, -140), Vector3(-13.5, -8.9, -165), Vector3(-11.5, -8.9, -190), Vector3(-15, -8.9, -222), Vector3(-22, -8.9, -246)])
@@ -260,7 +260,10 @@ func _walkway() -> void:
 	kit.railing([Vector3(-1.8, 0.25, -123.8), Vector3(15.8, 0.25, -123.8), Vector3(15.8, 0.25, -114)], YELLOW, true)
 	works.deck(Vector3(-1.5, 0.3, -118.5), Vector3(-25, 0.3, -127), 4.2, LevelIndustry.LEFT, 0.0)
 	works.deck(Vector3(-26.8, 0.3, -125.5), Vector3(-30, 0.3, -144), 4.2, LevelIndustry.LEFT, 0.0)
-	works.deck(Vector3(-30, 0.3, -144), Vector3(-30, 0.3, -163), 4.2, LevelIndustry.RIGHT, 0.0)
+	works.deck(Vector3(-30, 0.3, -144), Vector3(-30, 0.3, -157.6), 4.2, LevelIndustry.RIGHT, 0.0)
+	# Hier zweigt die Brücke ab, deshalb nur am Ende ein Geländer
+	works.deck(Vector3(-30, 0.3, -157.6), Vector3(-30, 0.3, -163), 4.2, 0, 0.0)
+	kit.railing([Vector3(-32, 0.3, -162.8), Vector3(-28, 0.3, -162.8)], YELLOW, true)
 	kit.crate_stack(Vector3(12, 0.25, -120), 0.2)
 	# Schutzdach am Fels
 	for z: float in [-134.0, -140.0]:
@@ -371,5 +374,5 @@ func _arena() -> void:
 		if k % 3 == 0:
 			works.trestle(LevelGeometry.polar(42.0, a, 12), 13.0, Vector2(2.4, 2.4), -a)
 	works.light_shaft(Vector3(-6, 0, -8), 42.0, 28.0, Color(0.03, 0.04, 0.05), Color(0.18, 0.22, 0.26))
-	g.add_lamp(Vector3(0, 32, 0), Color(0.62, 0.8, 1.0), 1500.0, 74.0)
+	g.add_lamp(Vector3(0, 32, 0), Color(0.62, 0.8, 1.0), 950.0, 74.0)
 	g.pop()

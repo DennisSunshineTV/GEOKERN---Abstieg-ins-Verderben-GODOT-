@@ -45,6 +45,85 @@ func sculpt() -> MeshSculptor:
 	return _sculptor
 
 
+## Schutzmodule, die der Anzug mit der Tiefe erhält. [param stage] 1 bis 4 steht für die
+## Kapitel II bis V, jede Stufe enthält die vorigen.
+func sculpt_modules(stage: int) -> MeshSculptor:
+	_module_light()
+	if stage >= 2:
+		_module_heat()
+	if stage >= 3:
+		_module_pressure()
+	if stage >= 4:
+		_module_core()
+	return _sculptor
+
+
+## Kapitel II: Schulterlampe, Atemflaschen und Knieplatten.
+func _module_light() -> void:
+	var chest := {Bone.CHEST: 1.0}
+	_sculptor.plate(Vector3(0.128, 1.545, -0.012), Vector3(0.05, 0.04, 0.085), armor_dark, chest, Vector3(0.05, 0, -0.2))
+	_sculptor.ellipsoid(Vector3(0.128, 1.546, -0.058), Vector3(0.018, 0.016, 0.01), amber, chest)
+	for side: float in [-1.0, 1.0]:
+		_sculptor.loft([
+			Ring.new(Vector3(side * 0.06, 1.17, 0.19), Vector2(0.012, 0.012), chest),
+			Ring.new(Vector3(side * 0.06, 1.185, 0.19), Vector2(0.03, 0.03), chest),
+			Ring.new(Vector3(side * 0.06, 1.255, 0.196), Vector2(0.03, 0.03), chest),
+		], bronze, 12)
+		var shin := Bone.SHIN_L if side < 0.0 else Bone.SHIN_R
+		_sculptor.plate(Vector3(side * 0.1, 0.5, -0.083), Vector3(0.1, 0.12, 0.03), armor, {shin: 1.0}, Vector3(-0.12, 0, 0), Vector2(0.8, 0.8), 0.01)
+		_sculptor.plate(Vector3(side * 0.1, 0.505, -0.101), Vector3(0.05, 0.014, 0.01), teal, {shin: 1.0})
+
+
+## Kapitel III: Hitzeschild am Kragen und Kühlrippen an den Unterarmen.
+func _module_heat() -> void:
+	var chest := {Bone.CHEST: 1.0}
+	for index in 5:
+		var angle := lerpf(1.35, TAU - 1.35, index / 4.0)
+		var direction := Vector3(sin(angle), 0, -cos(angle))
+		_sculptor.plate(Vector3(0, 1.575, 0.02) + direction * 0.142, Vector3(0.115, 0.115, 0.016), bronze,
+				chest, Vector3(0.28, PI - angle, 0), Vector2(1.1, 1.0), 0.006)
+	for side: float in [-1.0, 1.0]:
+		var forearm := Bone.FOREARM_L if side < 0.0 else Bone.FOREARM_R
+		for rib in 4:
+			_sculptor.plate(Vector3(side * 0.292, 1.12 - rib * 0.035, 0.012), Vector3(0.026, 0.016, 0.085), armor,
+					{forearm: 1.0}, Vector3(0, 0, side * 0.12), Vector2(1, 0.9), 0.004)
+		_sculptor.plate(Vector3(side * 0.288, 1.067, 0.012), Vector3(0.014, 0.14, 0.022), teal, {forearm: 1.0}, Vector3.ZERO, Vector2.ONE, 0.004)
+		var thigh := Bone.THIGH_L if side < 0.0 else Bone.THIGH_R
+		_sculptor.plate(Vector3(side * 0.105, 0.77, -0.098), Vector3(0.11, 0.17, 0.028), armor_dark, {thigh: 1.0}, Vector3(0.04, -side * 0.15, 0), Vector2(1.12, 1), 0.01)
+
+
+## Kapitel IV: Druckklammern an Rücken und Schienbeinen.
+func _module_pressure() -> void:
+	for k in 5:
+		var y := 1.03 + k * 0.045
+		_sculptor.plate(Vector3(0, y, 0.135), Vector3(0.085 - k * 0.006, 0.034, 0.045), bronze if k % 2 == 0 else armor,
+				_torso_weights(y), Vector3(-0.05, 0, 0), Vector2(0.9, 0.8), 0.008)
+	for side: float in [-1.0, 1.0]:
+		var chest := {Bone.CHEST: 1.0}
+		_sculptor.plate(Vector3(side * 0.172, 1.42, 0.125), Vector3(0.05, 0.17, 0.06), armor, chest, Vector3(-0.1, side * 0.4, side * 0.12), Vector2(0.8, 0.8), 0.012)
+		_sculptor.plate(Vector3(side * 0.18, 1.42, 0.158), Vector3(0.016, 0.1, 0.012), teal, chest, Vector3(-0.1, side * 0.4, side * 0.12), Vector2.ONE, 0.003)
+		var shin := Bone.SHIN_L if side < 0.0 else Bone.SHIN_R
+		for band in 2:
+			_sculptor.loft([
+				Ring.new(Vector3(side * 0.1, 0.24 + band * 0.12, 0.005), Vector2(0.072, 0.078), {shin: 1.0}),
+				Ring.new(Vector3(side * 0.1, 0.25 + band * 0.12, 0.005), Vector2(0.08, 0.086), {shin: 1.0}),
+				Ring.new(Vector3(side * 0.1, 0.272 + band * 0.12, 0.005), Vector2(0.08, 0.086), {shin: 1.0}),
+				Ring.new(Vector3(side * 0.1, 0.282 + band * 0.12, 0.005), Vector2(0.072, 0.078), {shin: 1.0}),
+			], bronze, 12, 2.6)
+
+
+## Kapitel V: Reaktorflossen am Rücken und offener Energiekern auf der Brust.
+func _module_core() -> void:
+	var chest := {Bone.CHEST: 1.0}
+	for side: float in [-1.0, 1.0]:
+		_sculptor.plate(Vector3(side * 0.085, 1.56, 0.22), Vector3(0.022, 0.21, 0.075), armor, chest, Vector3(0.32, 0, -side * 0.24), Vector2(0.7, 0.45), 0.007)
+		_sculptor.plate(Vector3(side * 0.099, 1.565, 0.222), Vector3(0.008, 0.16, 0.036), teal, chest, Vector3(0.32, 0, -side * 0.24), Vector2(0.8, 0.5), 0.002)
+		var upper := Bone.UPPER_ARM_L if side < 0.0 else Bone.UPPER_ARM_R
+		_sculptor.plate(Vector3(side * 0.297, 1.3, 0.01), Vector3(0.022, 0.1, 0.08), bronze, {upper: 1.0}, Vector3(0, 0, side * 0.06), Vector2(0.9, 0.8), 0.008)
+	_sculptor.ellipsoid(Vector3(0, 1.385, -0.142), Vector3(0.04, 0.04, 0.02), bronze, chest)
+	_sculptor.ellipsoid(Vector3(0, 1.385, -0.155), Vector3(0.026, 0.026, 0.014), teal, chest)
+
+
 ## Gewichte des Oberkörpers: weiche Übergänge zwischen Becken, Wirbelsäule und Brust.
 func _torso_weights(y: float) -> Dictionary:
 	if y <= 1.02:

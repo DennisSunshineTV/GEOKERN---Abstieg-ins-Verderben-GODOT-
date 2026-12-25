@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/combat/weapons/models/scattergun.scn" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+id = &"scattergun"
+display_name = "Streuer K-12"
+description = "Verheerend aus der Nähe."
+unlock_level = 3
+sound = &"shot_scatter"
+damage = 9.0
+pellets = 9
+fire_interval = 0.72
+hip_spread = 5.5
+aim_spread = 3.6
+force = 3.0
+reach = 26.0
+projectile_speed = 70.0
+projectile_size = 0.05
+color = Color(1, 0.55, 0.12, 1)
+magazine = 8
+reload_time = 1.6
+kick = 1.0
+shake = 0.2
+rumble = 0.6

@@ -17,8 +17,13 @@ uniform float puddles : hint_range(0.0, 1.0) = 0.0;
 uniform float shine : hint_range(0.0, 1.0) = 1.0;
 // Hellt dunkle Texturen auf, ohne die Spiegelung zu verstärken.
 uniform float brightness : hint_range(0.5, 4.0) = 1.0;
-// Wie deutlich sich die Umgebung in Pfützen und nassen Böden spiegelt.
-uniform float mirror : hint_range(0.0, 1.0) = 0.3;
+// Wie deutlich sich die Umgebung in Böden spiegelt. Wirkt bei flachem Blick quadratisch:
+// Der halbe Wert ergibt ein Viertel der Spiegelung.
+uniform float mirror : hint_range(0.0, 1.0) = 0.13;
+
+// Glut in den tiefen Rissen, für Fels im Erdmantel. 0 = kalter Stein.
+uniform float ember : hint_range(0.0, 4.0) = 0.0;
+uniform vec3 ember_color : source_color = vec3(1.0, 0.33, 0.05);
 
 varying vec3 world_position;
 varying float upward;
@@ -64,9 +69,9 @@ void fragment() {
 		// Nasser Boden wird dunkel und glänzt, senkrechte Flächen nur wenig.
 		float film = wetness * mix(0.35, 1.0, upward);
 		albedo *= 1.0 - film * 0.18 - water * 0.16;
-		roughness = mix(roughness, roughness * 0.55, film * shine);
-		roughness = mix(roughness, 0.2, water);
-		specular = mix(0.5, mirror, max(film * upward, water));
+		roughness = mix(roughness, roughness * 0.7, film * shine);
+		roughness = mix(roughness, 0.34, water);
+		specular = mix(0.5, mirror, upward);
 		bump *= 1.0 - water * 0.96;
 		float near = 1.0 - smoothstep(9.0, 16.0, -VERTEX.z);
 		if (water * near > 0.05 && wetness > 0.85) {
@@ -88,4 +93,12 @@ void fragment() {
 
 	EMISSION = shade_baked(baked, baked_direction.xyz, normal, detailed, VIEW, albedo,
 			roughness, orm.b, specular * 2.0) * orm.r;
+	if (ember > 0.0) {
+		vec2 drift = world_position.xz * 0.013 + world_position.y * vec2(0.017, 0.029);
+		float area = smoothstep(0.50, 0.68, texture(noise_map, drift).r);
+		float crack = 1.0 - smoothstep(0.40, 0.56, surface.a);
+		float pulse = 0.8 + 0.2 * sin(TIME * 0.7 + drift.x * 9.0);
+		vec3 hot = mix(ember_color, vec3(1.0, 0.72, 0.28), crack * area);
+		EMISSION += hot * (crack * area * 1.4 + area * area * 0.045) * ember * pulse;
+	}
 }

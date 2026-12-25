@@ -43,6 +43,10 @@ extends Camera3D
 const FADE_RANGE := Vector2(0.55, 1.25)
 const PULL_IN_RATE := 9.0
 const EASE_OUT_RATE := 3.0
+## Zielhilfe am Gamepad: Kegel, Verlangsamung und sanfter Zug zum Ziel.
+const ASSIST_CONE := 0.13
+const ASSIST_SLOWDOWN := 0.55
+const ASSIST_PULL := 2.4
 
 var target: Player
 
@@ -59,6 +63,8 @@ var _since_manual := 0.0
 var _is_recentering := false
 var _trauma := 0.0
 var _time := 0.0
+var _recoil := 0.0
+var _is_cinematic := false
 
 
 func _ready() -> void:
@@ -74,6 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _is_cinematic:
+		return
 	_aim = lerpf(_aim, 1.0 if target.is_aiming else 0.0, _blend(aim_rate, delta))
 	_update_manual_look(delta)
 	if _is_recentering:
@@ -99,6 +107,21 @@ func snap_to_target() -> void:
 	_update_distance(0.0)
 
 
+## Rückstoß: hebt das Bild kurz an und kehrt zurück.
+func add_recoil(strength: float) -> void:
+	_recoil = minf(_recoil + strength * 0.02, 0.06)
+
+
+## Während einer Zwischensequenz steuert diese die Kamera selbst.
+func set_cinematic(active: bool) -> void:
+	_is_cinematic = active
+	if not active:
+		fov = base_fov
+		h_offset = 0.0
+		v_offset = 0.0
+		snap_to_target()
+
+
 ## Erschüttert das Bild. [param strength] von 0 bis 1, mehrere Stöße addieren sich.
 func add_shake(strength: float) -> void:
 	_trauma = minf(_trauma + strength, 1.0)
@@ -107,11 +130,29 @@ func add_shake(strength: float) -> void:
 func _update_manual_look(delta: float) -> void:
 	var look := GameInput.consume_look_delta(delta) * lerpf(1.0, aim_sensitivity, _aim)
 	_since_manual += delta
+	if GameInput.device != GameInput.Device.KEYBOARD:
+		look = _assist_aim(look, delta)
 	if look.length_squared() > 0.0000001:
 		_since_manual = 0.0
 		_is_recentering = false
 	_yaw = wrapf(_yaw - look.x, -PI, PI)
 	_pitch = clampf(_pitch - look.y, pitch_limits.x, pitch_limits.y)
+
+
+## Bremst den Stick nahe an einem Ziel und zieht das Fadenkreuz sanft mit.
+func _assist_aim(look: Vector2, delta: float) -> Vector2:
+	if Battle.current == null or not Settings.get_bool(Settings.AIM_ASSIST) \
+			or not (target.is_aiming or target.combat.is_in_stance()):
+		return look
+	var forward := -global_basis.z
+	var goal := Battle.current.find_target(global_position, forward, ASSIST_CONE, 60.0)
+	if goal == null:
+		return look
+	var offset: Vector3 = goal.get_aim_position() - global_position
+	var yaw_error := angle_difference(_yaw, atan2(-offset.x, -offset.z))
+	var pitch_error := atan2(offset.y, Vector2(offset.x, offset.z).length()) - _pitch
+	var pull := ASSIST_PULL * delta * (1.0 if target.is_aiming else 0.6)
+	return look * ASSIST_SLOWDOWN - Vector2(yaw_error, pitch_error) * pull
 
 
 func _recenter(delta: float) -> void:
@@ -164,7 +205,8 @@ func _update_pivot(delta: float) -> void:
 
 func _update_distance(delta: float) -> void:
 	var space := get_world_3d().direct_space_state
-	var orientation := Basis.from_euler(Vector3(_pitch, _yaw, 0.0))
+	_recoil *= exp(-11.0 * delta)
+	var orientation := Basis.from_euler(Vector3(_pitch + _recoil, _yaw, 0.0))
 	# Vom Körper aus starten, der nie in einer Wand steckt. Nur so bleibt auch der
 	# seitlich oder voraus verschobene Drehpunkt immer auf der richtigen Seite.
 	var body := target.get_visual_position() + Vector3.UP * 1.4

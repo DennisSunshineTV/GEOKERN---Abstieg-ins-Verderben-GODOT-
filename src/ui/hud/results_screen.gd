@@ -1,0 +1,88 @@
+class_name ResultsScreen
+extends CanvasLayer
+## Auswertung nach einem Level mit Zugang zur Werkstatt.
+
+var _director: LevelDirector
+var _menu := PanelContainer.new()
+var _workshop: WorkshopMenu
+var _next := Button.new()
+var _shop := Button.new()
+
+
+func _init(director: LevelDirector) -> void:
+	_director = director
+	layer = 8
+
+
+func _ready() -> void:
+	GameInput.gameplay_active = false
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.015, 0.02, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	add_child(_menu)
+	_menu.custom_minimum_size.x = 720
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 14)
+	_menu.add_child(box)
+	_add(box, "LEVEL GESCHAFFT", &"SectionLabel")
+	_add(box, GameSession.CAMPAIGN.get_level(_director.number).get_display_name(), &"HeadingLabel")
+	var progress := GameSession.progress
+	var seconds := int(GameSession.level_time)
+	_add_row(box, "Zeit", "%d:%02d" % [seconds / 60, seconds % 60])
+	if progress:
+		var best := int(progress.best_times.get(_director.number, GameSession.level_time))
+		_add_row(box, "Bestzeit", "%d:%02d" % [best / 60, best % 60])
+	_add_row(box, "Energiekerne gefunden", str(_director.cores_found))
+	_add_row(box, "Datenkerne", "%d von 3" % (progress.count_data_cores(_director.number) if progress else 0))
+	for weapon in PlayerCombat.WEAPONS:
+		if weapon.unlock_level == _director.number + 1:
+			_add(box, "Neue Waffe freigeschaltet: %s" % weapon.display_name, &"WarningLabel")
+	_next.name = "Next"
+	_next.text = "Nächstes Level"
+	_next.pressed.connect(GameSession.play_level.bind(mini(_director.number + 1, SaveData.LEVEL_COUNT)))
+	box.add_child(_next)
+	_shop.name = "Workshop"
+	_shop.text = "Werkstatt"
+	_shop.pressed.connect(_open_workshop)
+	box.add_child(_shop)
+	var quit := Button.new()
+	quit.text = "Hauptmenü"
+	quit.pressed.connect(GameSession.return_to_menu)
+	box.add_child(quit)
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_menu.create_tween().tween_property(_menu, ^"modulate:a", 1.0, 0.4).from(0.0)
+	_next.grab_focus()
+
+
+func _open_workshop() -> void:
+	_menu.hide()
+	_workshop = WorkshopMenu.new()
+	add_child(_workshop)
+	_workshop.closed.connect(_close_workshop)
+	_workshop.focus_first()
+
+
+func _close_workshop() -> void:
+	_workshop.queue_free()
+	_menu.show()
+	_shop.grab_focus()
+
+
+func _add(parent: Node, text: String, variation: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	parent.add_child(label)
+	return label
+
+
+func _add_row(parent: Node, title: String, value: String) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	_add(row, title, &"HintLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var label := Label.new()
+	label.text = value
+	row.add_child(label)

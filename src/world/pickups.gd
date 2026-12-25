@@ -1,0 +1,157 @@
+class_name Pickups
+extends Node3D
+## Alle Sammelstücke eines Levels in drei Draw Calls.
+
+signal collected(kind: Kind, index: int)
+
+enum Kind { CORE, HEALTH, DATA }
+
+const MODELS: Dictionary[Kind, PackedScene] = {
+	Kind.CORE: preload("res://src/world/models/core.scn"),
+	Kind.HEALTH: preload("res://src/world/models/health.scn"),
+	Kind.DATA: preload("res://src/world/models/data.scn"),
+}
+const COLORS: Dictionary[Kind, Color] = {
+	Kind.CORE: Color(1.0, 0.6, 0.15),
+	Kind.HEALTH: Color(0.15, 0.95, 0.9),
+	Kind.DATA: Color(0.68, 0.38, 1.0),
+}
+const CAPACITY := 220
+const MAGNET := 3.4
+const REACH := 0.95
+const GRAVITY := 18.0
+## Tonhöhe steigt, solange Kerne schnell hintereinander eingesammelt werden.
+const COMBO_TIME := 0.9
+
+class Item:
+	var kind: Kind
+	var index := -1
+	var position: Vector3
+	var velocity := Vector3.ZERO
+	## Herausgeschleudert: fällt zu Boden, bevor es schwebt.
+	var is_loose := false
+	var is_drawn := false
+	var age := 0.0
+	var floor_height := 0.0
+
+var _items: Array[Item] = []
+var _batches: Dictionary[Kind, InstanceBatch] = {}
+var _time := 0.0
+var _combo := 0
+var _last_core := -10.0
+
+
+func _ready() -> void:
+	for kind in MODELS:
+		var scene := MODELS[kind].instantiate()
+		var source: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+		var batch := InstanceBatch.new(source.mesh, source.material_override, CAPACITY if kind == Kind.CORE else 24)
+		batch.layers = 2
+		scene.free()
+		add_child(batch)
+		_batches[kind] = batch
+
+
+func add(kind: Kind, at: Vector3, index := -1) -> void:
+	var item := Item.new()
+	item.kind = kind
+	item.position = at
+	item.index = index
+	item.age = randf() * 5.0 + 1.0
+	_items.append(item)
+
+
+## Lässt [param count] Stücke aus einem Gegner oder einer Kiste springen.
+func scatter(kind: Kind, at: Vector3, count: int) -> void:
+	var ground := Battle.current.find_floor(at, 1.0, 12.0)
+	for k in count:
+		if _items.size() >= CAPACITY:
+			return
+		var item := Item.new()
+		item.kind = kind
+		item.position = at
+		item.is_loose = true
+		item.velocity = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length(1.0) * 3.2 + Vector3.UP * randf_range(4.0, 6.5)
+		item.floor_height = ground + 0.5 if not is_nan(ground) else at.y
+		_items.append(item)
+
+
+func clear_loose() -> void:
+	_items = _items.filter(func(item: Item) -> bool: return item.index >= 0 or not item.is_loose)
+
+
+func _physics_process(delta: float) -> void:
+	if Battle.current == null:
+		return
+	_time += delta
+	var player := Battle.current.player
+	var body := player.global_position + Vector3.UP * 0.95
+	var kept := 0
+	for index in _items.size():
+		var item := _items[index]
+		item.age += delta
+		var offset := body - item.position
+		if absf(offset.x) < 12.0 and absf(offset.z) < 12.0 and not player.is_down:
+			var distance := offset.length()
+			if distance < REACH:
+				if item.kind != Kind.HEALTH or player.health.get_ratio() < 1.0:
+					_collect(item)
+					continue
+			elif distance < MAGNET and item.age > 0.45 and item.kind != Kind.HEALTH:
+				item.is_drawn = true
+		if item.is_drawn:
+			# Einmal erfasst, folgt das Stück der Figur bis zum Ende.
+			item.velocity = item.velocity.move_toward(offset.normalized() * 16.0, 60.0 * delta)
+			item.position += item.velocity * delta
+		elif item.is_loose:
+			item.velocity.y -= GRAVITY * delta
+			item.position += item.velocity * delta
+			if item.position.y < item.floor_height and item.velocity.y < 0.0:
+				item.position.y = item.floor_height
+				item.velocity = Vector3(item.velocity.x * 0.4, -item.velocity.y * 0.35, item.velocity.z * 0.4)
+				if item.velocity.length() < 0.8:
+					item.velocity = Vector3.ZERO
+					item.is_loose = false
+		_items[kept] = item
+		kept += 1
+	_items.resize(kept)
+
+
+func _process(_delta: float) -> void:
+	var eye := get_viewport().get_camera_3d()
+	if eye == null:
+		return
+	for kind in _batches:
+		_batches[kind].begin()
+	var from := eye.global_position
+	for item in _items:
+		var gap := item.position.distance_squared_to(from)
+		if gap > 4900.0:
+			continue
+		var spin := Basis(Vector3.UP, _time * 2.4 + item.position.x)
+		var size := 1.0
+		if item.kind == Kind.DATA:
+			spin = Basis.from_euler(Vector3(_time * 0.9, _time * 1.3, 0))
+			size = 1.35
+		# Direkt vor der Kamera würde das Stück das Bild füllen.
+		size *= smoothstep(0.6, 2.6, sqrt(gap))
+		var bob := Vector3.UP * sin(_time * 2.6 + item.position.z) * 0.08
+		_batches[item.kind].add(Transform3D(spin.scaled(Vector3.ONE * size), item.position + bob), Color.WHITE)
+	for kind in _batches:
+		_batches[kind].finish()
+
+
+func _collect(item: Item) -> void:
+	Battle.current.effects.pickup(item.position, COLORS[item.kind])
+	match item.kind:
+		Kind.CORE:
+			_combo = _combo + 1 if _time - _last_core < COMBO_TIME else 0
+			_last_core = _time
+			Sound.play_ui(&"pickup_core", -9.0, 0.0, 1.0 + minf(_combo, 12) * 0.045)
+		Kind.HEALTH:
+			Battle.current.player.health.heal(40.0)
+			Sound.play_ui(&"pickup_health", -4.0)
+		Kind.DATA:
+			Sound.play_ui(&"pickup_data", -2.0)
+			GameInput.rumble(0.3, 0.3, 0.15)
+	collected.emit(item.kind, item.index)

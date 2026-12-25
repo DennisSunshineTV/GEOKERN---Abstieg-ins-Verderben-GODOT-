@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ## Braucht ein Fenster, weil die Grafikkarte rechnet:
 ## godot --path . --script res://tools/bake_textures.gd
+## Nur eine Oberfläche: Namen anhängen, zum Beispiel -- armor
 ## Danach einmal importieren: godot --headless --path . --import
 
 const OUTPUT := "res://src/levels/environment/textures/"
@@ -10,6 +11,7 @@ const SHADER := preload("res://tools/textures/surfaces.gdshader")
 ## Reihenfolge = "kind" im Shader. Wert = Kantenlänge einer Kachel in Metern.
 const KINDS: Dictionary[String, float] = {
 	"concrete": 4.0, "steel": 2.0, "plates": 4.0, "grate": 1.0, "rock": 4.0, "asphalt": 4.0,
+	"armor": 5.0,
 }
 const MAPS: Array[String] = ["albedo", "normal", "orm"]
 
@@ -32,10 +34,14 @@ func _bake() -> void:
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_viewport.add_child(rect)
 	DirAccess.make_dir_recursive_absolute(OUTPUT)
+	var only := OS.get_cmdline_user_args()
 	for kind: String in KINDS:
+		if not only.is_empty() and kind not in only:
+			continue
 		for map in MAPS.size():
 			await _render(KINDS.keys().find(kind), map, KINDS[kind], 1024, "%s_%s" % [kind, MAPS[map]])
-	await _render(KINDS.size(), 0, 1.0, 512, "noise")
+	if only.is_empty() or "noise" in only:
+		await _render(KINDS.size(), 0, 1.0, 512, "noise")
 	quit()
 
 

@@ -13,6 +13,8 @@ enum Bone {
 
 const THIGH_LENGTH := 0.44
 const SHIN_LENGTH := 0.43
+const UPPER_ARM_LENGTH := 0.2802
+const FOREARM_LENGTH := 0.26
 const HIP_HEIGHT := 1.0
 const ANKLE_HEIGHT := 0.1
 

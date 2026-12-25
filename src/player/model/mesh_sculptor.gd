@@ -42,7 +42,8 @@ var _indices: PackedInt32Array = []
 var _lookup: Dictionary[String, int] = {}
 
 
-func build() -> ArrayMesh:
+## [param skinned] = false lässt die Knochen weg, für starre Teile.
+func build(skinned := true) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _positions
@@ -50,8 +51,9 @@ func build() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _uv2s
-	arrays[Mesh.ARRAY_BONES] = _bones
-	arrays[Mesh.ARRAY_WEIGHTS] = _bone_weights
+	if skinned:
+		arrays[Mesh.ARRAY_BONES] = _bones
+		arrays[Mesh.ARRAY_WEIGHTS] = _bone_weights
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

@@ -3,6 +3,7 @@ extends Control
 
 var _page: Control
 var _chapter_index := 0
+var _overlay: Control
 
 @onready var _background: ColorRect = %Background
 @onready var _main_page: Control = %MainPage
@@ -20,10 +21,14 @@ var _chapter_index := 0
 
 func _ready() -> void:
 	GameInput.gameplay_active = false
+	Sound.play_music(&"menu")
+	Sound.play_ambience(-1)
 	resized.connect(_update_background_size)
 	_update_background_size()
 	var has_progress := GameSession.progress != null
 	_continue.visible = has_progress
+	%WorkshopButton.visible = has_progress
+	%ArchiveButton.visible = has_progress
 	_chapters_button.visible = has_progress
 	%OverwriteWarning.visible = has_progress
 	%Sandbox.visible = OS.is_debug_build()
@@ -32,6 +37,8 @@ func _ready() -> void:
 	_new_campaign.pressed.connect(_show_page.bind(_difficulty_page))
 	_chapters_button.pressed.connect(_show_page.bind(_chapter_page))
 	%SettingsButton.pressed.connect(_show_page.bind(_settings_page))
+	%WorkshopButton.pressed.connect(_open_overlay.bind(WorkshopMenu, %WorkshopButton))
+	%ArchiveButton.pressed.connect(_open_overlay.bind(ArchiveMenu, %ArchiveButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
 	%Quit.pressed.connect(get_tree().quit)
 	%Easy.pressed.connect(GameSession.start_new_campaign.bind(SaveData.Difficulty.EASY))
@@ -40,13 +47,31 @@ func _ready() -> void:
 	_settings_page.closed.connect(_show_page.bind(_main_page))
 	if has_progress:
 		_build_chapter_list()
+		var progress := GameSession.progress
+		var next := progress.checkpoint_level if progress.checkpoint_level > 0 else progress.last_played_level
+		_continue.text = "Fortsetzen: Level %d" % next
 	_show_page(_main_page)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel") and _page != _main_page:
+	if event.is_action_pressed(&"ui_cancel") and _page != _main_page and _overlay == null:
 		get_viewport().set_input_as_handled()
 		_show_page(_main_page)
+
+
+## Werkstatt oder Archiv liegen über der Hauptseite.
+func _open_overlay(type: GDScript, source: Button) -> void:
+	_main_page.hide()
+	_overlay = type.new()
+	%Pages.add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	_overlay.position.y = -40.0
+	_overlay.connect(&"closed", func() -> void:
+		_overlay.queue_free()
+		_overlay = null
+		_main_page.show()
+		source.grab_focus())
+	_overlay.call(&"focus_first")
 
 
 func _show_page(page: Control) -> void:
@@ -106,13 +131,14 @@ func _select_chapter(index: int) -> void:
 func _create_level_button(level: LevelData) -> Button:
 	var button := Button.new()
 	var suffix := ""
-	if not GameSession.progress.is_level_unlocked(level.number):
+	if not GameSession.is_level_unlocked(level.number):
 		button.disabled = true
 		button.focus_mode = Control.FOCUS_NONE
 	elif not level.is_built():
 		suffix = "  (Test)"
 	elif GameSession.progress.is_level_completed(level.number):
-		suffix = "  (fertig)"
+		var seconds := int(GameSession.progress.best_times[level.number])
+		suffix = "   %d:%02d   %d/3" % [seconds / 60, seconds % 60, GameSession.progress.count_data_cores(level.number)]
 	button.text = level.get_display_name() + suffix
 	button.pressed.connect(GameSession.play_level.bind(level.number))
 	return button

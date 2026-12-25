@@ -1,0 +1,132 @@
+extends TestCase
+## Kampfregeln auf dem Testgelände: Treffer, Schild, Rolle, Niederlage und Hindernisse.
+
+const SANDBOX := preload("res://src/levels/sandbox/sandbox.tscn")
+const CRAWLER := preload("res://src/enemies/types/crawler.gd")
+const STEEL_WARDEN := preload("res://src/bosses/types/boss_01_steel_warden.gd")
+
+var _level: Level
+var _player: Player
+
+
+func before_each() -> void:
+	GameSession.current_level = 0
+	_level = SANDBOX.instantiate()
+	add_child(_level)
+	_player = _level.player
+	await _wait(20)
+
+
+func after_each() -> void:
+	_level.queue_free()
+	await _wait(3)
+
+
+func test_enemy_takes_damage_and_dies() -> void:
+	var enemy: Enemy = CRAWLER.new()
+	enemy.position = _player.global_position + Vector3(0, 0.1, -8)
+	_level.add_child(enemy)
+	# Beim Erscheinen sind Gegner kurz unverwundbar.
+	await _wait(150)
+	var fallen := [false]
+	enemy.defeated.connect(func(_enemy: Enemy) -> void: fallen[0] = true)
+	var full := enemy.health.health
+	enemy.take_hit(_hit(Hit.Team.PLAYER, 5.0))
+	check(enemy.health.health < full, "Treffer kostet Leben")
+	enemy.take_hit(_hit(Hit.Team.ENEMY, 5000.0))
+	check(not fallen[0], "Gegner treffen einander nicht")
+	enemy.take_hit(_hit(Hit.Team.PLAYER, 5000.0))
+	check(fallen[0], "Gegner fällt")
+
+
+func test_shield_absorbs_before_health() -> void:
+	_player.health.setup(100.0, 50.0)
+	_player.take_hit(_hit(Hit.Team.ENEMY, 30.0))
+	check_close(_player.health.health, 100.0, "Schild fängt den Treffer ab")
+	check(_player.health.shield < 50.0, "Schild sinkt")
+
+
+func test_dodge_avoids_damage() -> void:
+	_player.health.setup(100.0, 0.0)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	var press := InputEventAction.new()
+	press.action = InputActions.DODGE
+	press.pressed = true
+	Input.parse_input_event(press)
+	for k in 30:
+		await get_tree().physics_frame
+		if _player.state == Player.State.DODGE:
+			break
+	Input.action_release(InputActions.MOVE_FORWARD)
+	check_equal(_player.state, Player.State.DODGE, "Figur rollt")
+	await _wait(3)
+	_player.take_hit(_hit(Hit.Team.ENEMY, 40.0))
+	check_close(_player.health.health, 100.0, "Treffer geht ins Leere")
+
+
+func test_player_can_be_defeated_and_revived() -> void:
+	_player.health.setup(100.0, 0.0)
+	var fallen := [0]
+	_player.health.died.connect(func() -> void: fallen[0] += 1)
+	_player.take_hit(_hit(Hit.Team.ENEMY, 400.0))
+	check_equal(fallen[0], 1, "Niederlage gemeldet")
+	check(_player.is_down, "Figur liegt")
+	_player.revive()
+	check(not _player.is_down and _player.health.get_ratio() >= 1.0, "Figur steht wieder mit vollem Leben")
+
+
+func test_boss_can_start_in_a_later_phase() -> void:
+	var boss: Boss = STEEL_WARDEN.new()
+	boss.arena = _player.global_position
+	boss.position = _player.global_position + Vector3(0, 0, -12)
+	_level.add_child(boss)
+	var full := boss.health.health
+	boss.skip_to_phase(0)
+	check_close(boss.health.health, full, "Phase 0 ändert nichts")
+	boss.skip_to_phase(2)
+	check_equal(boss.phase, 2, "Phase übernommen")
+	check_close(boss.health.get_ratio(), Boss.PHASE_LIMITS[1], "Lebenspunkte passen zur Phase")
+	boss.begin_fight()
+	await _wait(60)
+	check(is_instance_valid(boss) and not boss.health.is_dead, "Kampf läuft")
+
+
+func test_holding_continues_after_a_hit() -> void:
+	var item := Interactable.new()
+	item.hold_time = 1.0
+	item.position = _player.global_position + Vector3(0, 0, -1)
+	_level.add_child(item)
+	var uses := [0]
+	item.used.connect(func() -> void: uses[0] += 1)
+	Input.action_press(InputActions.INTERACT)
+	await _wait(40)
+	check(item.progress > 0.0, "Halten zählt")
+	_player.take_hit(_hit(Hit.Team.ENEMY, 5.0))
+	await _wait(400)
+	Input.action_release(InputActions.INTERACT)
+	check_equal(uses[0], 1, "Nach dem Treffer läuft es weiter und löst nur einmal aus")
+	item.queue_free()
+
+
+func test_generator_does_not_hide_itself_from_aiming() -> void:
+	var generator := FieldGenerator.new()
+	generator.position = _player.global_position + Vector3(0, 0, -4)
+	_level.add_child(generator)
+	await _wait(5)
+	var eye := _player.global_position + Vector3.UP * 1.5
+	for k in 12:
+		generator.position = _player.global_position + Vector3(0, 0, -4).rotated(Vector3.UP, TAU * k / 12.0)
+		if not _level.battle.is_blocked(eye, generator.get_aim_position(), generator.obstacle):
+			break
+	await _wait(3)
+	var target := _level.battle.find_target(eye, eye.direction_to(generator.get_aim_position()), 0.1, 30.0)
+	check_equal(target, generator, "Zielerfassung findet den Generator")
+
+
+func _hit(team: Hit.Team, damage: float) -> Hit:
+	return Hit.create(team, damage, _player.global_position + Vector3(0, 1, -2), Vector3.BACK)
+
+
+func _wait(frames: int) -> void:
+	for k in frames:
+		await get_tree().physics_frame

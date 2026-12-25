@@ -2,7 +2,7 @@
 
 3D-Platformer mit Kampfsystem für Einzelspieler. Fünf Kapitel und 20 Level führen Spezialagent Taven Rhyl von der Erdoberfläche bis in die Kernregion.
 
-Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien und Effekte entstehen mit Godot-Mitteln, ohne fremde Assets oder Plugins.
+Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien, Effekte, Klänge und Musikstücke entstehen mit Godot-Mitteln, ohne fremde Assets oder Plugins.
 
 ## Starten
 
@@ -29,15 +29,25 @@ Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien und Effekte 
 
 F3 zeigt Leistungswerte, Alt+Eingabe wechselt den Vollbildmodus.
 
-Die Belegung ist vollständig angelegt. Kampf, Fähigkeiten und Interaktion bekommen ihre Funktion in Phase 5. Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten.
+Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequenzen überspringt die Sprungtaste.
+
+## Inhalt
+
+- 20 Level in fünf Kapiteln, am Ende jedes Kapitels ein Endgegner (Level 4, 8, 12, 16 und 20)
+- Fünf Waffen, die nach und nach dazukommen, dazu Druckwelle und Energieschild
+- Acht Gegnerarten und vier Arten von Kampfaufträgen
+- Energiekerne für Verbesserungen in der Werkstatt, drei Datenkerne je Level fürs Archiv
+- Drei Schwierigkeitsgrade, automatisches Speichern
+
+Beim Start aus dem Editor sind alle Level frei wählbar, im exportierten Spiel schaltet man sie nacheinander frei. Der Schalter heißt `UNLOCK_ALL_LEVELS` in `src/core/session/game_session.gd`.
 
 ## Stand
 
 - [x] Phase 1 – Projektgrundlage
 - [x] Phase 2 – Player Controller
 - [x] Phase 3 – Kamera
-- [ ] Phase 4 – Grafik und Umgebung
-- [ ] Phase 5 – Gameplay
-- [ ] Phase 6 – Polish und Optimierung
+- [x] Phase 4 – Grafik und Umgebung
+- [x] Phase 5 – Gameplay
+- [x] Phase 6 – Polish und Optimierung
 
 Aufbau, Renderer und Tests sind in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) beschrieben.

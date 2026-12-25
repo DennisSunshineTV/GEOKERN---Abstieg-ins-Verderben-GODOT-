@@ -3,6 +3,7 @@ extends Node
 ##
 ## Aufruf: godot --headless --path . res://tests/test_runner.tscn
 ## Nur eine Gruppe: ... res://tests/test_runner.tscn -- unit
+## Nur eine Datei: ... res://tests/test_runner.tscn -- levels/test_level_02.gd
 
 const TEST_ROOT := "res://tests"
 ## Spielzeit. Mit --fixed-fps vergeht sie schneller als die echte Zeit.
@@ -30,12 +31,16 @@ func _run() -> void:
 	get_tree().current_scene = null
 	var groups := OS.get_cmdline_user_args()
 	if groups.is_empty():
-		groups = ["unit", "integration", "player", "levels"]
+		groups = ["unit", "integration", "player", "gameplay", "levels"]
 	var total := 0
 	var failed := 0
 	for group in groups:
 		var folder := TEST_ROOT.path_join(group)
-		for file in DirAccess.get_files_at(folder):
+		var files := DirAccess.get_files_at(folder)
+		if group.ends_with(".gd"):
+			files = [group.get_file()]
+			folder = folder.get_base_dir()
+		for file in files:
 			if not file.ends_with(".gd"):
 				continue
 			var script: GDScript = load(folder.path_join(file))

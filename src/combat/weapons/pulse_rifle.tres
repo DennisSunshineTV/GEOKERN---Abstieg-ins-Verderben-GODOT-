@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/combat/weapons/models/pulse_rifle.scn" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+id = &"pulse_rifle"
+display_name = "Impulsgewehr VX-7"
+description = "Zuverlässig auf jede Entfernung."
+unlock_level = 1
+sound = &"shot_pulse"
+damage = 11.0
+fire_interval = 0.115
+hip_spread = 1.6
+aim_spread = 0.35
+projectile_speed = 95.0
+projectile_size = 0.055
+color = Color(0.2, 0.95, 0.9, 1)
+magazine = 32
+reload_time = 1.35
+kick = 0.22
+shake = 0.03
+rumble = 0.16

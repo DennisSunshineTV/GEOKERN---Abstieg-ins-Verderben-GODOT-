@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="4"]
 [ext_resource type="Script" path="res://src/levels/environment/rain.gd" id="5"]
 [ext_resource type="Script" path="res://src/levels/environment/hologram_map.gd" id="6"]
+[ext_resource type="Resource" path="res://src/levels/level_01/level_01_path.tres" id="7"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("3")
@@ -42,6 +43,7 @@ script = ExtResource("1")
 world_environment = NodePath("WorldEnvironment")
 sun = NodePath("Sun")
 spawn_point = NodePath("SpawnPoint")
+path = ExtResource("7")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")

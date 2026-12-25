@@ -10,10 +10,12 @@ const Surface := LevelGeometry.Surface
 const MAX_PRIORITY := 6
 const MAX_PASSES := 20
 ## Bei gleicher Höhe gewinnt die Fläche, die weiter hinten steht.
-const ORDER: Array[Surface] = [Surface.ASPHALT, Surface.ROCK, Surface.CONCRETE,
-		Surface.PLATES, Surface.STEEL, Surface.GRATE]
-## Farbe wird im Shader ohnehin zur Kamera gezogen, Pflanzen und Dunst liegen nirgends auf.
-const IGNORED: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.BEAM]
+const ORDER: Array[Surface] = [Surface.ASPHALT, Surface.ROCK, Surface.MAGMA, Surface.CONCRETE,
+		Surface.PLATES, Surface.STEEL, Surface.ARMOR, Surface.GRATE]
+## Farbe wird im Shader ohnehin zur Kamera gezogen, Pflanzen, Dunst, Scheiben, Wasser und
+## Kristalle liegen nirgends auf.
+const IGNORED: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.BEAM,
+		Surface.PANE, Surface.WATER, Surface.CRYSTAL, Surface.FALL]
 ## Kleinerer Abstand flackert schon aus mittlerer Entfernung.
 const MIN_GAP := 0.007
 const MIN_AREA := 0.004

@@ -7,6 +7,8 @@ uniform vec3 horizon : source_color = vec3(0.55, 0.60, 0.65);
 uniform vec3 ground : source_color = vec3(0.16, 0.17, 0.19);
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform float energy = 1.0;
+// Schein von unten, etwa von Lava oder einer Explosion. Schwarz = kein Schein.
+uniform vec3 glow_color : source_color = vec3(0.0);
 
 group_uniforms mountains;
 uniform float mountain_height = 1.0; // 0 = keine Berge
@@ -61,6 +63,8 @@ void sky() {
 		float large = texture(noise_map, p * 0.10 + vec2(drift, drift * 0.4)).r;
 		float small = texture(noise_map, p * 0.31 + vec2(drift * 2.2, 0.3)).a;
 		float cloud = smoothstep(0.30, 0.72, large * 0.72 + small * 0.28);
+		float lit = smoothstep(0.38, 0.72, small * 0.5 + large * 0.5) * (1.0 - smoothstep(0.05, 0.9, up));
+		color += glow_color * lit * lit;
 		color *= mix(0.62, 1.32, mix(0.5, cloud, smoothstep(0.0, 0.22, up)));
 	}
 	if (mountain_height > 0.0 && up > -0.05) {

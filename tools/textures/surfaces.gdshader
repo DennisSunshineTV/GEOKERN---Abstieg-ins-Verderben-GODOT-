@@ -159,6 +159,35 @@ Surface steel(vec2 uv) {
 	return s;
 }
 
+// Große, gepflegte Panzerplatten für Station und Fabrik: kaum Flecken, damit sich auf
+// hohen Wänden nichts sichtbar wiederholt.
+Surface armor(vec2 uv) {
+	Surface s;
+	vec2 id, local, id2, local2;
+	float edge = plate_edge(uv, vec2(2.0, 2.0), id, local);
+	bool split = mod(id.x + id.y, 2.0) < 1.0;
+	float edge2 = plate_edge(uv, split ? vec2(2.0, 4.0) : vec2(4.0, 2.0), id2, local2);
+	float seam = 1.0 - smoothstep(0.012, 0.026, edge);
+	float groove = (1.0 - smoothstep(0.006, 0.014, edge2)) * (1.0 - seam);
+	float bevel = smoothstep(0.02, 0.07, edge);
+	vec2 corner = min(local, 1.0 - local) * meters * 0.5;
+	float bolt = 1.0 - smoothstep(0.030, 0.038, length(corner - 0.16));
+	float big = fbm(uv, 4.0, 5);
+	float fine = fbm(uv, 64.0, 3);
+	float streak = smoothstep(0.45, 0.9, noise(vec2(uv.x, uv.y * 0.06 + 0.3), 64.0) * 0.6 + noise(uv, 6.0) * 0.4);
+	float worn = (1.0 - smoothstep(0.02, 0.06, edge + (noise(uv, 32.0) - 0.5) * 0.06)) * (1.0 - seam);
+	s.height = 0.5 + bevel * 0.14 - seam * 0.26 - groove * 0.10 + bolt * 0.10 + fine * 0.01;
+	float shade = 0.45 + (hash(id2 + id * 5.0) - 0.5) * 0.035 + (big - 0.5) * 0.10 + (fine - 0.5) * 0.03;
+	s.color = vec3(shade) * vec3(0.98, 0.99, 1.01);
+	s.color *= 1.0 - streak * 0.13;
+	s.color = mix(s.color, vec3(0.60), worn * 0.45);
+	s.color *= 1.0 - max(seam * 0.72, max(groove * 0.5, bolt * 0.18));
+	s.roughness = 0.52 + (big - 0.5) * 0.25 + streak * 0.1;
+	s.metal = 0.25;
+	s.occlusion = 1.0 - max(seam * 0.65, groove * 0.35);
+	return s;
+}
+
 Surface plates(vec2 uv) {
 	Surface s;
 	vec2 id, local;
@@ -252,7 +281,8 @@ Surface evaluate(vec2 uv) {
 		case 2: return plates(uv);
 		case 3: return grate(uv);
 		case 4: return rock(uv);
-		default: return asphalt(uv);
+		case 5: return asphalt(uv);
+		default: return armor(uv);
 	}
 }
 
@@ -261,7 +291,7 @@ vec3 to_srgb(vec3 c) {
 }
 
 void fragment() {
-	if (kind == 6) {
+	if (kind == 7) {
 		// Rauschen für Wolken, Nebel, Pfützen und Energie: weich, faserig, Zellen, fein
 		float cells = voronoi(UV, 8.0).x;
 		COLOR = vec4(fbm(UV, 4.0, 7), 1.0 - abs(fbm(UV + 0.3, 5.0, 6) * 2.0 - 1.0), cells, fbm(UV + 0.6, 16.0, 5));

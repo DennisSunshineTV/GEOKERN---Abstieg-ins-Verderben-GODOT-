@@ -5,7 +5,7 @@ extends RefCounted
 enum Difficulty { EASY, NORMAL, HARD }
 
 ## Bei Formatänderungen erhöhen und in [method from_dictionary] umwandeln.
-const VERSION := 1
+const VERSION := 2
 const LEVEL_COUNT := 20
 
 var difficulty := Difficulty.NORMAL
@@ -14,6 +14,17 @@ var last_played_level := 1
 var play_time_seconds := 0.0
 ## Levelnummer -> Bestzeit in Sekunden. Enthält nur abgeschlossene Level.
 var best_times: Dictionary[int, float] = {}
+## Energiekerne, die Währung der Werkstatt.
+var cores := 0
+## Kennung aus [Upgrades] -> gekaufte Stufe.
+var upgrades: Dictionary[StringName, int] = {}
+## Levelnummer -> gefundene Datenkerne als Bits 0 bis 2.
+var data_cores: Dictionary[int, int] = {}
+## Letzter Rücksetzpunkt eines angefangenen Levels. Level 0 = keiner.
+var checkpoint_level := 0
+var checkpoint_index := -1
+## True, sobald das letzte Level geschafft ist.
+var is_campaign_finished := false
 
 
 func is_level_unlocked(number: int) -> bool:
@@ -28,12 +39,46 @@ func complete_level(number: int, seconds: float) -> void:
 	best_times[number] = minf(seconds, best_times.get(number, INF))
 	highest_unlocked_level = clampi(number + 1, highest_unlocked_level, LEVEL_COUNT)
 	last_played_level = mini(number + 1, LEVEL_COUNT)
+	is_campaign_finished = is_campaign_finished or number == LEVEL_COUNT
+	clear_checkpoint()
+
+
+func set_checkpoint(level: int, index: int) -> void:
+	checkpoint_level = level
+	checkpoint_index = index
+
+
+func clear_checkpoint() -> void:
+	set_checkpoint(0, -1)
+
+
+func has_data_core(level: int, index: int) -> bool:
+	return data_cores.get(level, 0) & (1 << index) != 0
+
+
+func add_data_core(level: int, index: int) -> void:
+	data_cores[level] = data_cores.get(level, 0) | (1 << index)
+
+
+func count_data_cores(level := 0) -> int:
+	var count := 0
+	for number in data_cores:
+		if level == 0 or number == level:
+			for bit in 3:
+				count += (data_cores[number] >> bit) & 1
+	return count
 
 
 func to_dictionary() -> Dictionary:
 	var times := {}
 	for number in best_times:
 		times[str(number)] = best_times[number]
+	var found := {}
+	for number in data_cores:
+		found[str(number)] = data_cores[number]
+	var bought := {}
+	for id in upgrades:
+		bought[str(id)] = upgrades[id]
 	return {
 		"version": VERSION,
 		"difficulty": difficulty,
@@ -41,6 +86,12 @@ func to_dictionary() -> Dictionary:
 		"last_played_level": last_played_level,
 		"play_time_seconds": play_time_seconds,
 		"best_times": times,
+		"cores": cores,
+		"upgrades": bought,
+		"data_cores": found,
+		"checkpoint_level": checkpoint_level,
+		"checkpoint_index": checkpoint_index,
+		"is_campaign_finished": is_campaign_finished,
 	}
 
 
@@ -64,6 +115,23 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 			var number := str(key).to_int()
 			if number >= 1 and number <= LEVEL_COUNT:
 				data.best_times[number] = maxf(_read_float(times, key, 0.0), 0.0)
+	# Ab Version 2. Ältere Stände beginnen hier mit den Vorgaben.
+	data.cores = maxi(_read_int(source, "cores", 0), 0)
+	var bought: Variant = source.get("upgrades")
+	if bought is Dictionary:
+		for key: Variant in bought:
+			var id := StringName(str(key))
+			if Upgrades.ENTRIES.has(id):
+				data.upgrades[id] = clampi(_read_int(bought, key, 0), 0, Upgrades.ENTRIES[id].max)
+	var found: Variant = source.get("data_cores")
+	if found is Dictionary:
+		for key: Variant in found:
+			var number := str(key).to_int()
+			if number >= 1 and number <= LEVEL_COUNT:
+				data.data_cores[number] = _read_int(found, key, 0) & 7
+	data.checkpoint_level = clampi(_read_int(source, "checkpoint_level", 0), 0, LEVEL_COUNT)
+	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
+	data.is_campaign_finished = source.get("is_campaign_finished") == true
 	return data
 
 

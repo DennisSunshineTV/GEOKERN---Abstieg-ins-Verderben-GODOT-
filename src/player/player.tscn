@@ -4,17 +4,22 @@
 [ext_resource type="Resource" path="res://src/player/player_movement.tres" id="2"]
 [ext_resource type="Script" path="res://src/player/model/taven_model.gd" id="3"]
 [ext_resource type="Script" path="res://src/player/player_animator.gd" id="4"]
+[ext_resource type="Script" path="res://src/combat/health.gd" id="5"]
+[ext_resource type="Script" path="res://src/player/player_combat.gd" id="6"]
 
 [sub_resource type="CylinderShape3D" id="shape"]
 height = 1.8
 radius = 0.3
 
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("model", "health", "combat")]
 collision_layer = 2
 floor_max_angle = 0.8203047
 floor_constant_speed = true
 script = ExtResource("1")
 movement = ExtResource("2")
+model = NodePath("Model")
+health = NodePath("Health")
+combat = NodePath("Combat")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)
@@ -22,6 +27,15 @@ shape = SubResource("shape")
 
 [node name="Model" type="Skeleton3D" parent="."]
 script = ExtResource("3")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("5")
+max_health = 100.0
+max_shield = 50.0
+
+[node name="Combat" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("6")
+player = NodePath("..")
 
 [node name="Animator" type="Node" parent="." node_paths=PackedStringArray("player", "model")]
 script = ExtResource("4")

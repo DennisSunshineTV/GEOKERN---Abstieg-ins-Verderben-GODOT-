@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/combat/weapons/models/plasma_thrower.scn" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+id = &"plasma_thrower"
+display_name = "Plasmawerfer"
+description = "Explosive Ladungen gegen Gruppen."
+unlock_level = 10
+sound = &"shot_plasma"
+damage = 52.0
+fire_interval = 0.58
+hip_spread = 1.4
+aim_spread = 0.4
+blast_radius = 2.8
+projectile_speed = 42.0
+projectile_size = 0.2
+projectile_gravity = 7.0
+color = Color(1, 0.32, 0.1, 1)
+magazine = 10
+reload_time = 1.8
+kick = 0.8
+shake = 0.14
+rumble = 0.5

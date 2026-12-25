@@ -64,12 +64,47 @@ func deck(from: Vector3, to: Vector3, width := 4.0, rails := LEFT | RIGHT, truss
 				var up := k % 2 == 0
 				beam(Vector3(x, -0.45 if up else -truss, a), Vector3(x, -truss if up else -0.45, b), 0.11)
 		if rails & (LEFT if side < 0.0 else RIGHT):
-			kit.railing([Vector3(x * 0.96, 0, -0.1), Vector3(x * 0.96, 0, 0.1 - length)], YELLOW, false)
+			kit.railing([Vector3(x - side * 0.08, 0, -0.1), Vector3(x - side * 0.08, 0, 0.1 - length)], YELLOW, false)
 			if lit:
 				for k in range(1, fields, 2):
 					var z := -length * k / fields
 					var outward := Vector3(-side, 0, 0)
 					kit.light_strip(Vector3(x - side * 0.1, 0.18, z - 0.4), Vector3(x - side * 0.1, 0.18, z + 0.4), outward, AMBER, 4.0, 0.09, 6.5, k % 5 == 1)
+	g.pop()
+
+
+## Steg mit Bruchstellen zum Überspringen. [param breaks] sind Anteile der Strecke.
+func broken_deck(from: Vector3, to: Vector3, breaks: Array[float], width := 4.0, truss := 1.4,
+		gap := 2.2) -> void:
+	var length := from.distance_to(to)
+	var along := (to - from) / length
+	var start := 0.0
+	for k in breaks.size() + 1:
+		var end := length if k == breaks.size() else breaks[k] * length - gap * 0.5
+		deck(from + along * start, from + along * end, width, LEFT | RIGHT, truss)
+		start = end + gap
+
+
+## Runder Steg um ein Bauwerk. An den Winkeln in [param openings] bleibt das Geländer offen.
+func ring_walk(center: Vector3, inner: float, outer: float, openings: Array[float]) -> void:
+	g.push(center)
+	g.ring(Surface.PLATES, inner, outer, -0.4, 0.0, 0, TAU, 40, true)
+	g.ring(Surface.STEEL, outer - 0.1, outer + 0.15, -0.7, 0.06, 0, TAU, 40, false, DARK)
+	var steps := roundi(TAU * outer / 1.6)
+	for k in steps:
+		var a := TAU * k / steps
+		var b := TAU * (k + 1) / steps
+		var is_open := false
+		for angle in openings:
+			if absf(wrapf((a + b) * 0.5 - angle, -PI, PI)) * outer < 2.9:
+				is_open = true
+		if is_open:
+			continue
+		kit.railing([LevelGeometry.polar(outer - 0.15, a), LevelGeometry.polar(outer - 0.15, b)])
+		if k % 4 == 0:
+			var spot := LevelGeometry.polar(outer - 0.28, (a + b) * 0.5, 0.16)
+			var side := LevelGeometry.polar(0.4, (a + b) * 0.5 + PI * 0.5)
+			kit.light_strip(spot - side, spot + side, -LevelGeometry.polar(1.0, (a + b) * 0.5), AMBER, 5.0, 0.1, 7.0)
 	g.pop()
 
 
@@ -199,6 +234,16 @@ func tunnel(profile: PackedVector2Array, length: float, rib_step := 6.0, rib := 
 		var foot := profile[0] if side > 0.0 else profile[-1]
 		var x := foot.x - side * (rib + 0.3)
 		kit.pipe([Vector3(x, 0.35, -0.5), Vector3(x, 0.35, 0.5 - length)], 0.16, DARK, true)
+
+
+## Außenhaut einer frei stehenden Röhre von z = 0 bis -length, mit Spanten.
+func shell(profile: PackedVector2Array, offset: float, length: float, color := LIGHT, surface := Surface.ARMOR) -> void:
+	var outer := _grown(profile, offset)
+	for k in outer.size() - 1:
+		g.quad(surface, _at(outer[k], 0), _at(outer[k], -length), _at(outer[k + 1], -length), _at(outer[k + 1], 0), color)
+	var ribs := maxi(1, roundi(length / 6.0))
+	for r in ribs:
+		frame(outer, 0.5, -length * (r + 0.5) / ribs + 0.6, 1.2, DARK, surface, false)
 
 
 # --- Gleise und Fahrzeuge ----------------------------------------------------
@@ -468,8 +513,9 @@ func light_shaft(foot: Vector3, height: float, width: float, bottom: Color, top 
 ## Geschlossene Höhle: Wand und Decke aus einem Stück. [param skylight] ist der Anteil
 ## der offenen Decke (0 = geschlossen). [param skip] lässt Öffnungen für Tunnel frei.
 func cavern(center: Vector3, radii: Vector2, height: float, skylight := 0.0, roughness := 3.0,
-		skip := Callable(), color := Color.WHITE, seed_value := 1, step := 2.8, squareness := 0.55) -> void:
-	var noise := _noise(seed_value)
+		skip := Callable(), color := Color.WHITE, seed_value := 1, step := 2.8, squareness := 0.55,
+		surface := Surface.ROCK) -> void:
+	var noise := rock_noise(seed_value)
 	var around := roundi((radii.x + radii.y) * 3.4 / step)
 	var wall := maxi(2, roundi(height * 0.7 / step))
 	var roof := maxi(2, roundi(minf(radii.x, radii.y) / (step * 1.4)))
@@ -488,15 +534,15 @@ func cavern(center: Vector3, radii: Vector2, height: float, skylight := 0.0, rou
 			scale = lerpf(1.0, skylight, t)
 			y = height * (0.7 + 0.3 * sin(t * PI * 0.5))
 		var p := Vector3(shape.x * radii.x * scale, y, shape.y * radii.y * scale)
-		return center + p + _shift(noise, center + p, roughness * clampf(0.35 + y / height, 0.35, 1.0)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
-	g.rock_sheet(around, wall + roof, at, skip, color)
+		return center + p + rock_shift(noise, center + p, roughness * clampf(0.35 + y / height, 0.35, 1.0)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
+	g.rock_sheet(around, wall + roof, at, skip, color, surface)
 
 
 ## Felswand entlang einer Linie. Sichtbar von der Seite, von der aus die Linie nach
 ## rechts läuft. [param lean] kippt die Oberkante nach hinten (Meter).
 func cliff(line: PackedVector3Array, height: float, lean := 4.0, roughness := 3.0, skip := Callable(),
-		color := Color.WHITE, seed_value := 1, step := 2.8) -> void:
-	var noise := _noise(seed_value)
+		color := Color.WHITE, seed_value := 1, step := 2.8, surface := Surface.ROCK) -> void:
+	var noise := rock_noise(seed_value)
 	var curve := Curve3D.new()
 	for point in line:
 		curve.add_point(point)
@@ -510,11 +556,11 @@ func cliff(line: PackedVector3Array, height: float, lean := 4.0, roughness := 3.
 		var back := Vector3.UP.cross(along)
 		var t := float(j) / nv
 		p += Vector3.UP * height * t + back * lean * t
-		return p + _shift(noise, p, roughness * lerpf(0.4, 1.0, t)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
-	g.rock_sheet(nu, nv, at, skip, color)
+		return p + rock_shift(noise, p, roughness * lerpf(0.4, 1.0, t)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
+	g.rock_sheet(nu, nv, at, skip, color, surface)
 
 
-static func _noise(seed_value: int) -> FastNoiseLite:
+static func rock_noise(seed_value: int) -> FastNoiseLite:
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 0.045
@@ -523,7 +569,7 @@ static func _noise(seed_value: int) -> FastNoiseLite:
 	return noise
 
 
-static func _shift(noise: FastNoiseLite, p: Vector3, amount: float) -> Vector3:
+static func rock_shift(noise: FastNoiseLite, p: Vector3, amount: float) -> Vector3:
 	# Waagerecht gestaucht, dadurch entstehen senkrechte Rippen wie an echten Klippen.
 	var q := p * Vector3(1.6, 0.55, 1.6)
 	return Vector3(noise.get_noise_3dv(q), noise.get_noise_3dv(q + Vector3(70, 0, 0)), noise.get_noise_3dv(q + Vector3(0, 0, 130))) * amount * 1.8

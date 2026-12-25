@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/combat/weapons/models/arc_caster.scn" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+id = &"arc_caster"
+display_name = "Arkusstrahl"
+description = "Dauerblitz, der auf nahe Gegner überspringt."
+unlock_level = 14
+mode = 2
+sound = &"shot_arc"
+damage = 9.0
+fire_interval = 0.07
+hip_spread = 0.0
+aim_spread = 0.0
+force = 0.6
+reach = 19.0
+color = Color(0.62, 0.5, 1, 1)
+magazine = 90
+reload_time = 1.7
+kick = 0.06
+shake = 0.02
+rumble = 0.22

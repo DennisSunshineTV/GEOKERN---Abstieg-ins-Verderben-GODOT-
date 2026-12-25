@@ -53,6 +53,7 @@ theme_type_variation = &"SubtitleLabel"
 text = "ABSTIEG INS VERDERBEN"
 
 [node name="Pages" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -83,6 +84,16 @@ text = "Neue Kampagne"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Kapitel"
+
+[node name="WorkshopButton" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Werkstatt"
+
+[node name="ArchiveButton" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Archiv"
 
 [node name="SettingsButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
