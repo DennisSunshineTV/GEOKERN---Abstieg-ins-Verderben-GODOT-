@@ -3,6 +3,7 @@ extends SceneTree
 ## der Levelszene.
 ##
 ## godot --headless --path . --script res://tools/bake_level.gd -- 1
+## Die Kulisse des Hauptmenüs: -- menu
 
 func _initialize() -> void:
 	_bake.call_deferred(OS.get_cmdline_user_args())
@@ -13,7 +14,7 @@ func _bake(arguments: PackedStringArray) -> void:
 		printerr("Levelnummer fehlt, zum Beispiel: -- 1")
 		quit(1)
 		return
-	var id := "level_%02d" % arguments[0].to_int()
+	var id := "level_%s" % (arguments[0] if arguments[0] == "menu" else arguments[0].lpad(2, "0"))
 	var started := Time.get_ticks_msec()
 	var host := Node3D.new()
 	root.add_child(host)
@@ -25,11 +26,15 @@ func _bake(arguments: PackedStringArray) -> void:
 	var built := Time.get_ticks_msec()
 	var environment := await baker.bake(geometry, host)
 
+	var folder := "res://src/levels/%s" % id
+	var path := "%s/%s_environment.scn" % [folder, id]
+	if &"TARGET" in script.get_script_constant_map():
+		# Reine Kulisse ohne Spieler braucht keine Kollision.
+		path = script.TARGET
+		environment.get_node(^"Collision").free()
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var scene := PackedScene.new()
 	scene.pack(environment)
-	var folder := "res://src/levels/%s" % id
-	DirAccess.make_dir_recursive_absolute(folder)
-	var path := "%s/%s_environment.scn" % [folder, id]
 	var error := ResourceSaver.save(scene, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %s" % [path, error_string(error)])
 	if baker.path:

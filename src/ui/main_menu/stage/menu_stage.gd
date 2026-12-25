@@ -1,80 +1,125 @@
 class_name MenuStage
 extends Node3D
-## Bühne hinter dem Hauptmenü: Taven auf einem Felsvorsprung, hinter ihm bricht der
-## Erdkern auf. Alle paar Sekunden folgt ein neuer Ausbruch mit Druckwelle.
+## Bühne hinter dem Hauptmenü: Taven im Gegenlicht vor der zerstörten Stadt, in der Ferne
+## schlagen Geschosse ein. Jede Menüseite hat eine eigene Kameraeinstellung.
+##
+## Die Stadt baut tools/levels/level_menu.gd.
 
-const EXPLOSION := Vector3(5.6, 3.6, -34.0)
-const FIGURE := Vector3(1.72, 0.0, 0.0)
-const BURST_PAUSE := Vector2(6.5, 10.0)
-const FIRE := Color(1.0, 0.48, 0.16)
-const TEXTURES := "res://src/levels/environment/textures/"
+const CITY := preload("res://src/ui/main_menu/stage/menu_city.scn")
 const WEAPON := preload("res://src/combat/weapons/models/pulse_rifle.scn")
+const NOISE := preload("res://src/levels/environment/textures/noise.png")
 const Bone := TavenRig.Bone
 
+## Ebene für alles Bewegliche: Lampen wirken nur dort (siehe LevelBaker).
+const FIGURE_LAYER := 2
+const FIGURE := Vector3(0.66, 0.0, -3.05)
+## Richtung zur Sonne: knapp links der Bildmitte, tief über der Straße.
+const SUN := Vector3(-0.085, 0.215, -1.0)
+const SUN_COLOR := Color(1.0, 0.76, 0.52)
+const DERRICK := Vector3(8.0, 0.0, -176.0)
+const DERRICK_HEIGHT := 61.0
+
+## Standort, Blickziel, Öffnungswinkel, Unschärfe.
+const VIEWS: Dictionary[StringName, Array] = {
+	&"main": [Vector3(0.0, 1.22, 0.0), Vector3(0.0, 1.42, -3.0), 34.0, 4.5],
+	&"mission": [Vector3(-0.5, 1.7, -0.6), Vector3(-0.75, 1.98, -3.6), 40.0, 9.0],
+	&"workshop": [Vector3(0.25, 1.38, -1.5), Vector3(0.02, 1.33, -3.05), 34.0, 9.0],
+}
+const VIEW_SPEED := 3.6
+
+## Einschläge: Ort und Größe.
+const TARGETS: Array[Vector4] = [Vector4(-13, 8, -168, 62), Vector4(20, 9, -190, 70), Vector4(-30, 10, -150, 56), Vector4(3, 6, -210, 74), Vector4(31, 12, -170, 52)]
+const BLAST_PAUSE := Vector2(3.5, 7.5)
+
 var _time := 0.0
-var _burst := 100.0
-var _next_burst := 1.2
+var _blasts: Array[MeshInstance3D] = []
+var _ages: Array[float] = []
+var _next_blast := 1.4
+var _next_target := 0
 var _shake := 0.0
 var _gust := 0.0
+var _view: Array = VIEWS[&"main"].duplicate()
+var _goal: Array = VIEWS[&"main"]
 var _camera := Camera3D.new()
+var _sun := DirectionalLight3D.new()
 var _model := TavenModel.new()
 var _weapon: Node3D
 var _pose := TavenPose.new()
-var _fire_light := OmniLight3D.new()
-var _rim_light := SpotLight3D.new()
-var _backdrop := ShaderMaterial.new()
-var _debris := ShaderMaterial.new()
-var _random := RandomNumberGenerator.new()
+var _flash := OmniLight3D.new()
+var _blur := ShaderMaterial.new()
+var _film: FilmLook
 
 
 func _ready() -> void:
 	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
-	_random.seed = 11
+	add_child(CITY.instantiate())
+	_add_sun()
 	_add_environment()
-	_add_backdrop()
-	_add_debris()
-	_add_ledge()
-	_add_ruins()
 	_add_figure()
 	_add_lights()
-	_add_embers()
-	_camera.fov = 34.0
-	_camera.far = 160.0
+	_add_smoke()
+	_add_blasts()
+	_add_tracers()
+	_add_beacons()
+	_add_air()
+	_camera.far = 600.0
 	add_child(_camera)
 	_camera.make_current()
+	_add_blur()
+	_add_film()
 	_process(0.0)
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	_burst += delta
-	if _time > _next_burst:
-		_next_burst = _time + randf_range(BURST_PAUSE.x, BURST_PAUSE.y)
-		_burst = 0.0
-	# Die Welle erreicht die Klippe kurz nach dem Blitz.
-	var hit := smoothstep(0.55, 0.85, _burst) * exp(-maxf(_burst - 0.85, 0.0) * 1.1)
-	_gust = lerpf(_gust, hit, 1.0 - exp(-7.0 * delta))
-	_shake = hit * 0.02
-	_backdrop.set_shader_parameter(&"burst", _burst)
-	_debris.set_shader_parameter(&"burst", _burst)
-	var flicker := 0.9 + 0.07 * sin(_time * 9.1) + 0.05 * sin(_time * 15.7 + 1.0)
-	var flash := exp(-_burst * 1.4)
-	_fire_light.light_energy = 5.5 * flicker + flash * 9.0
-	_rim_light.light_energy = 7.0 * flicker + flash * 9.0
+	if _time > _next_blast:
+		_next_blast = _time + randf_range(BLAST_PAUSE.x, BLAST_PAUSE.y)
+		_strike()
+	var flash := 0.0
+	var hit := 0.0
+	for k in _blasts.size():
+		_ages[k] += delta
+		_blasts[k].set_instance_shader_parameter(&"age", _ages[k])
+		flash = maxf(flash, exp(-_ages[k] * 3.0))
+		# Der Schall kommt deutlich nach dem Blitz an.
+		hit = maxf(hit, smoothstep(0.55, 0.75, _ages[k]) * exp(-maxf(_ages[k] - 0.75, 0.0) * 1.6))
+	_gust = lerpf(_gust, hit, 1.0 - exp(-5.0 * delta))
+	_shake = hit * 0.006
+	_flash.light_energy = flash * 2.2
 	_pose_figure()
-	_move_camera()
+	_move_camera(delta)
 
 
-## Kurzer Ausbruch auf Wunsch, etwa beim Start einer neuen Kampagne.
-func erupt() -> void:
-	_next_burst = _time
+## Wechselt die Kameraeinstellung: main, mission oder workshop.
+func show_view(view: StringName) -> void:
+	_goal = VIEWS[view]
 
 
-func _move_camera() -> void:
-	var drift := Vector3(sin(_time * 0.13) * 0.16, sin(_time * 0.21) * 0.05, sin(_time * 0.09) * 0.12)
+func set_active(is_active: bool) -> void:
+	visible = is_active
+	_film.visible = is_active
+
+
+func _strike() -> void:
+	var slot := _ages.find(_ages.max())
+	var target := TARGETS[_next_target]
+	_next_target = (_next_target + 1 + randi() % 3) % TARGETS.size()
+	_blasts[slot].position = Vector3(target.x, target.y, target.z)
+	_blasts[slot].scale = Vector3.ONE * target.w
+	_blasts[slot].set_instance_shader_parameter(&"shift", randf())
+	_ages[slot] = 0.0
+
+
+func _move_camera(delta: float) -> void:
+	var weight := 1.0 - exp(-VIEW_SPEED * delta)
+	for k in _view.size():
+		_view[k] = lerp(_view[k], _goal[k], weight)
+	var drift := Vector3(sin(_time * 0.17) * 0.07, sin(_time * 0.23) * 0.025, sin(_time * 0.11) * 0.06)
 	var jolt := Vector3(sin(_time * 61.0), sin(_time * 53.0 + 1.0), 0.0) * _shake
-	_camera.position = Vector3(-0.15, 1.12, 4.7) + drift + jolt
-	_camera.look_at(Vector3(0.42, 1.18, 0.0) + jolt * 0.5)
+	_camera.position = _view[0] + drift + jolt
+	_camera.look_at(_view[1] + drift * 0.25 + jolt * 0.4)
+	_camera.fov = _view[2]
+	_blur.set_shader_parameter(&"strength", _view[3])
 
 
 # --- Figur ---------------------------------------------------------------------
@@ -91,27 +136,26 @@ func _add_figure() -> void:
 	_model.add_child(_weapon)
 
 
-## Breitbeinig, die Waffe quer vor dem Körper, Blick zur Kamera. Der Mantel weht vom
-## Feuer weg.
+## Breitbeinig, die Waffe quer vor dem Körper, Blick an der Kamera vorbei.
 func _pose_figure() -> void:
-	var breath := sin(_time * 1.6)
-	var sway := sin(_time * 0.5)
-	_pose.hips_offset = Vector3(0.018 + 0.01 * sway, -0.045 + breath * 0.003 - _gust * 0.025, 0.0)
-	_pose.hips = Vector3(-_gust * 0.05, 0.10, 0.02)
-	_pose.spine = Vector3(-0.03 + breath * 0.008 - _gust * 0.05, 0.05, 0.0)
-	_pose.chest = Vector3(0.04 + breath * 0.014 - _gust * 0.04, 0.06, 0.0)
-	_pose.head = Vector3(-0.02 + _gust * 0.05, -0.36 + sin(_time * 0.31) * 0.12, 0.02 * sway)
+	var breath := sin(_time * 1.5)
+	var sway := sin(_time * 0.45)
+	_pose.hips_offset = Vector3(0.018 + 0.008 * sway, -0.045 + breath * 0.003 - _gust * 0.012, 0.0)
+	_pose.hips = Vector3(-_gust * 0.03, 0.10, 0.02)
+	_pose.spine = Vector3(-0.02 + breath * 0.008 - _gust * 0.03, 0.05, 0.0)
+	_pose.chest = Vector3(0.05 + breath * 0.014 - _gust * 0.02, 0.06, 0.0)
+	_pose.head = Vector3(0.03 + _gust * 0.03, -0.16 + sin(_time * 0.27) * 0.14, 0.02 * sway)
 	_pose.arm_left = Vector3(0.02, 0.0, 0.2)
 	_pose.arm_right = Vector3(0.0, 0.0, 0.2)
 	_pose.elbow_left = 0.35
 	_pose.elbow_right = 0.35
 	_pose.foot_left = Vector3(-0.24, TavenRig.ANKLE_HEIGHT, -0.12)
 	_pose.foot_right = Vector3(0.23, TavenRig.ANKLE_HEIGHT, 0.12)
-	_model.set_root(PI - 0.08, 0.0, 0.0, 0.0)
+	_model.set_root(PI - 0.30, 0.0, 0.0, 0.0)
 	_model.apply_pose(_pose, Vector3.UP)
-	var flutter := sin(_time * 3.1) * 0.06 + sin(_time * 5.3 + 0.8) * 0.035
-	var wind := 0.22 + 0.08 * sin(_time * 0.7) + _gust * 0.55
-	_model.set_coat(-wind * 0.7 + flutter, -wind * 0.9 - flutter, 0.05 + flutter * 0.5, flutter * 1.6 - wind * 0.35, 0.16 + wind * 0.45)
+	var flutter := sin(_time * 2.9) * 0.05 + sin(_time * 5.1 + 0.8) * 0.03
+	var wind := 0.16 + 0.07 * sin(_time * 0.7) + _gust * 0.4
+	_model.set_coat(-wind * 0.7 + flutter, -wind * 0.9 - flutter, 0.05 + flutter * 0.5, flutter * 1.6 - wind * 0.35, 0.12 + wind * 0.4)
 	_model.set_helmet(flutter * 0.4, flutter * 0.5)
 	_hold_weapon(breath)
 
@@ -127,217 +171,203 @@ func _hold_weapon(breath: float) -> void:
 	_model.solve_arm(Bone.UPPER_ARM_L, Transform3D(palm, frame * support.position + palm.y * WeaponRig.HAND_LENGTH), chest.basis * Vector3(-0.8, -1.0, 0.25), 1.0)
 
 
-# --- Kulisse -------------------------------------------------------------------
+# --- Licht ---------------------------------------------------------------------
+
+func _add_sun() -> void:
+	_sun.light_color = SUN_COLOR
+	_sun.light_energy = 2.5
+	_sun.shadow_enabled = true
+	_sun.shadow_opacity = 0.95
+	# Bei so tiefer Sonne entsteht sonst an der Schattengrenze eine helle Naht.
+	_sun.directional_shadow_pancake_size = 150.0
+	add_child(_sun)
+	_sun.look_at_from_position(Vector3.ZERO, -SUN)
+
 
 func _add_environment() -> void:
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = preload("res://src/levels/environment/shaders/sunset_sky.gdshader")
+	sky_material.set_shader_parameter(&"noise_map", NOISE)
+	sky_material.set_shader_parameter(&"horizon", Color(0.74, 0.58, 0.46))
+	sky_material.set_shader_parameter(&"sun_color", SUN_COLOR)
+	sky_material.set_shader_parameter(&"energy", 0.80)
+	sky_material.set_shader_parameter(&"cloudiness", 0.68)
 	var authored := Environment.new()
-	authored.background_mode = Environment.BG_COLOR
-	authored.background_color = Color(0.012, 0.02, 0.03)
+	authored.background_mode = Environment.BG_SKY
+	authored.sky = Sky.new()
+	authored.sky.sky_material = sky_material
+	authored.sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	authored.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	authored.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	authored.ambient_light_color = Color(0.34, 0.50, 0.58)
-	authored.ambient_light_energy = 0.55
+	authored.ambient_light_color = Color(0.56, 0.62, 0.70)
+	authored.ambient_light_energy = 1.35
+	authored.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	authored.tonemap_mode = Environment.TONE_MAPPER_ACES
 	authored.tonemap_white = 6.0
+	authored.ssao_enabled = true
 	authored.glow_enabled = true
-	authored.glow_intensity = 0.6
-	authored.glow_bloom = 0.04
+	authored.glow_intensity = 0.45
+	authored.glow_bloom = 0.02
 	authored.glow_hdr_threshold = 0.95
+	authored.fog_enabled = true
+	authored.fog_light_color = Color(0.40, 0.375, 0.355)
+	authored.fog_sun_scatter = 0.06
+	authored.fog_density = 0.0052
+	authored.fog_sky_affect = 0.0
+	authored.fog_height = 1.0
+	authored.fog_height_density = 0.03
 	var node := WorldEnvironment.new()
 	node.environment = authored.duplicate()
 	add_child(node)
-	var refresh := func() -> void: Graphics.apply_to_environment(node.environment, authored)
+	var refresh := func() -> void:
+		Graphics.apply_to_environment(node.environment, authored)
+		Graphics.apply_to_sun(_sun)
 	refresh.call()
 	Graphics.preset_changed.connect(refresh)
 	tree_exiting.connect(func() -> void: Graphics.preset_changed.disconnect(refresh))
 
 
-func _add_backdrop() -> void:
-	var plane := QuadMesh.new()
-	plane.size = Vector2(130, 76)
-	_backdrop.shader = preload("res://src/ui/main_menu/stage/explosion.gdshader")
-	_backdrop.set_shader_parameter(&"noise", _create_noise())
-	_backdrop.set_shader_parameter(&"size", plane.size)
-	_backdrop.set_shader_parameter(&"radius", 7.4)
-	var node := MeshInstance3D.new()
-	node.mesh = plane
-	node.material_override = _backdrop
-	node.position = EXPLOSION
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+## Nur für die Figur: Lichtsaum von der Sonnenseite, schwaches kühles Licht auf dem Gesicht.
+func _add_lights() -> void:
+	_add_spot(Vector3(-1.9, 1.7, -1.7), SUN_COLOR, 9.0, 1.25)
+	_add_spot(Vector3(1.7, 1.4, -1.5), Color(1.0, 0.62, 0.36), 4.0, 1.2)
+	_add_spot(Vector3(-1.9, 0.9, 2.6), Color(0.66, 0.80, 1.0), 2.1, 1.35)
+	_flash.light_color = Color(1.0, 0.55, 0.22)
+	_flash.omni_range = 7.0
+	_flash.light_cull_mask = FIGURE_LAYER
+	_flash.position = FIGURE + Vector3(-1.2, 2.2, -2.4)
+	add_child(_flash)
 
 
-## Eigenes Rauschen: Die komprimierte Textur der Level zeigt so stark vergrößert ihr
-## Blockmuster.
-func _create_noise() -> ImageTexture:
-	var noise := FastNoiseLite.new()
-	noise.seed = 21
-	noise.frequency = 0.016
-	noise.fractal_octaves = 5
-	return ImageTexture.create_from_image(noise.get_seamless_image(256, 256))
+func _add_spot(offset: Vector3, color: Color, energy: float, aim: float) -> void:
+	var light := SpotLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.spot_range = 7.0
+	light.spot_angle = 36.0
+	light.light_cull_mask = FIGURE_LAYER
+	add_child(light)
+	light.look_at_from_position(FIGURE + offset, FIGURE + Vector3.UP * aim)
 
 
-func _add_debris() -> void:
-	_debris.shader = preload("res://src/ui/main_menu/stage/debris.gdshader")
-	_add_swarm(_create_rock(), _debris, 90, func(_k: int) -> Color:
-		return Color(_random.randf(), _random.randf(), _random.randf(), pow(_random.randf(), 2.5) * 1.5 + 0.12)
-	).position = EXPLOSION + Vector3(0, 0, 2.0)
+# --- Rauch, Einschläge, Luft ---------------------------------------------------
 
-
-func _add_embers() -> void:
+func _add_quad(shader: Shader, priority := 0) -> MeshInstance3D:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(2, 2)
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://src/ui/main_menu/stage/ember.gdshader")
-	_add_swarm(quad, material, 170, func(_k: int) -> Color:
-		return Color(_random.randf(), _random.randf(), _random.randf(), _random.randf())
-	).position = Vector3(1.0, 1.6, -1.4)
-
-
-func _add_swarm(mesh: Mesh, material: Material, count: int, pick: Callable) -> MultiMeshInstance3D:
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.use_custom_data = true
-	batch.mesh = mesh
-	batch.instance_count = count
-	for k in count:
-		batch.set_instance_transform(k, Transform3D.IDENTITY)
-		batch.set_instance_custom_data(k, pick.call(k))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = batch
+	material.shader = shader
+	material.set_shader_parameter(&"noise_map", NOISE)
+	material.render_priority = priority
+	var node := MeshInstance3D.new()
+	node.mesh = quad
 	node.material_override = material
-	# Die Bewegung entsteht erst im Shader, deshalb der große Rahmen.
-	node.custom_aabb = AABB(Vector3.ONE * -60.0, Vector3.ONE * 120.0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Die Form entsteht erst im Shader.
+	node.custom_aabb = AABB(Vector3.ONE * -2.0, Vector3.ONE * 4.0)
 	add_child(node)
 	return node
 
 
-## Kantiger Brocken aus einer verbeulten Kugel.
-func _create_rock() -> ArrayMesh:
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 7
-	ball.rings = 3
-	var arrays := ball.get_mesh_arrays()
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	for k in points.size():
-		var p := points[k]
-		# Gleiche Stelle, gleiche Beule: sonst reißt die Naht auf.
-		var bump := sin(p.x * 9.0 + 1.0) * 0.16 + cos(p.y * 11.0) * 0.14 + sin(p.z * 8.0 + 2.0) * 0.16
-		points[k] = p * Vector3(1.25, 0.8, 1.0) * (1.0 + bump)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+func _add_smoke() -> void:
+	# Ort, Breite, Höhe, Dunst, Glut, Neigung
+	for s: Array in [[Vector3(-16, 0, -172), 62.0, 74.0, 0.42, 1.2, 0.42], [Vector3(25, 0, -200), 78.0, 92.0, 0.52, 0.8, 0.36], [Vector3(-46, 0, -200), 70.0, 80.0, 0.55, 0.5, 0.40], [Vector3(50, 0, -150), 58.0, 66.0, 0.45, 0.6, 0.38]]:
+		var node := _add_quad(preload("res://src/ui/main_menu/stage/smoke.gdshader"), -2)
+		node.position = s[0]
+		node.scale = Vector3(s[1], s[2], 1.0)
+		node.set_instance_shader_parameter(&"shift", s[0].x * 0.137)
+		node.set_instance_shader_parameter(&"haze", s[3])
+		node.set_instance_shader_parameter(&"heat", s[4])
+		node.set_instance_shader_parameter(&"lean", s[5])
 
 
-## Felsvorsprung unter der Figur, nach hinten bricht er ab.
-func _add_ledge() -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 4
-	noise.frequency = 0.35
-	noise.fractal_octaves = 3
-	var height := func(x: float, z: float) -> float:
-		var from_figure := Vector2(x - FIGURE.x, z - FIGURE.z).length()
-		var rough := noise.get_noise_2d(x, z) * 0.55 * smoothstep(0.5, 2.6, from_figure)
-		var edge := -1.7 + noise.get_noise_1d(x * 1.7 + 30.0) * 1.8
-		return rough - smoothstep(edge, edge - 0.9, z) * 7.0 + smoothstep(2.6, 7.0, absf(x - 1.2)) * 0.45
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_smooth_group(-1)
-	var step := 0.24
-	for i in 62:
-		for j in 38:
-			var corners: Array[Vector3] = []
-			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var x := -6.4 + (i + c.x) * step
-				var z := -4.6 + (j + c.y) * step
-				corners.append(Vector3(x, height.call(x, z), z))
-			for k: int in ([0, 1, 2, 0, 2, 3] if (i + j) % 2 else [0, 1, 3, 1, 2, 3]):
-				tool.set_uv(Vector2(corners[k].x, corners[k].z) * 0.4)
-				tool.add_vertex(corners[k])
-	tool.generate_normals()
-	tool.generate_tangents()
-	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
-	node.material_override = _create_material("rock", Color(0.36, 0.40, 0.46), 0.4)
-	node.layers = 2
+func _add_blasts() -> void:
+	for k in 3:
+		_blasts.append(_add_quad(preload("res://src/ui/main_menu/stage/blast.gdshader"), -1))
+		_ages.append(100.0 + k)
+
+
+func _add_tracers() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 8
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = 42
+	for k in batch.instance_count:
+		# Sechs Salven zu je sieben Schuss
+		var salvo := k / 7
+		var from := Vector3([-38.0, 14.0, 34.0, -12.0, 52.0, -60.0][salvo], 6.0, -190.0)
+		var aim := Basis.from_euler(Vector3(0.62 + salvo * 0.05, [-0.5, 0.35, 0.7, -0.2, 0.5, -0.8][salvo], 0)) * Basis.from_euler(Vector3(random.randf_range(-0.03, 0.03), random.randf_range(-0.03, 0.03), 0))
+		batch.set_instance_transform(k, Transform3D(aim, from))
+		batch.set_instance_custom_data(k, Color(salvo * 0.171 + (k % 7) * 0.012, random.randf_range(0.6, 1.0), 0, 0))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = batch
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://src/ui/main_menu/stage/tracer.gdshader")
+	node.material_override = material
+	node.custom_aabb = AABB(Vector3(-200, 0, -400), Vector3(400, 200, 400))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 
-## Geborstene Bohrtürme als Silhouette vor dem Feuer.
-func _add_ruins() -> void:
-	var material := _create_material("steel", Color(0.16, 0.17, 0.19), 0.3)
-	for part: Array in [
-		[Vector3(-3.4, -7.0, -20.0), 17.0, 0.10, 0.5], [Vector3(14.5, -8.0, -23.0), 21.0, -0.24, 0.2],
-		[Vector3(-11.5, -9.0, -27.0), 24.0, -0.07, 0.9]]:
-		var tower := Node3D.new()
-		tower.position = part[0]
-		tower.rotation = Vector3(0.05, part[3], part[2])
-		add_child(tower)
-		_build_tower(tower, part[1], material)
+## Rote Warnlichter am Bohrturm.
+func _add_beacons() -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(3.0, 0.35, 0.15)
+	glow.disable_fog = true
+	for height: float in [22.0, 42.0, DERRICK_HEIGHT]:
+		var bulb := SphereMesh.new()
+		bulb.radius = 0.55
+		bulb.height = 1.1
+		var node := MeshInstance3D.new()
+		node.mesh = bulb
+		node.material_override = glow
+		node.position = DERRICK + Vector3.UP * height
+		add_child(node)
+		var pulse := node.create_tween().set_loops()
+		pulse.tween_property(node, ^"scale", Vector3.ONE * 0.05, 0.5).set_delay(0.7)
+		pulse.tween_property(node, ^"scale", Vector3.ONE, 0.12).set_delay(0.7)
 
 
-func _build_tower(parent: Node3D, height: float, material: Material) -> void:
-	var tool := SurfaceTool.new()
-	var floors := roundi(height / 2.4)
-	var beam := func(a: Vector3, b: Vector3, width: float) -> void:
-		var box := BoxMesh.new()
-		box.size = Vector3(width, width, a.distance_to(b))
-		var way := (b - a).normalized()
-		tool.append_from(box, 0, Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT), (a + b) * 0.5))
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in floors:
-		var low := lerpf(2.1, 0.7, float(k) / floors)
-		var high := lerpf(2.1, 0.7, float(k + 1) / floors)
-		var y := height * k / floors
-		var top := height * (k + 1) / floors
-		for side in 4:
-			var a := Basis(Vector3.UP, side * PI * 0.5) * Vector3(1, 0, 1)
-			var b := Basis(Vector3.UP, (side + 1) * PI * 0.5) * Vector3(1, 0, 1)
-			# Oben fehlen Streben: abgerissen.
-			if k == floors - 1 and side > 1:
-				continue
-			beam.call(a * low + Vector3.UP * y, a * high + Vector3.UP * top, 0.24)
-			beam.call(a * low + Vector3.UP * y, b * high + Vector3.UP * top, 0.12)
-			beam.call(a * high + Vector3.UP * top, b * high + Vector3.UP * top, 0.14)
+func _add_air() -> void:
+	var dust := Motes.new()
+	dust.count = 450
+	dust.color = Color(1.0, 0.78, 0.5)
+	dust.opacity = 0.55
+	dust.size = 0.012
+	dust.drift = Vector3(0.28, 0.05, 0.12)
+	add_child(dust)
+	var birds := MeshInstance3D.new()
+	birds.set_script(preload("res://src/levels/environment/birds.gd"))
+	birds.position = Vector3(-14, 34, -120)
+	add_child(birds)
+
+
+func _add_blur() -> void:
+	_blur.shader = preload("res://src/ui/main_menu/stage/focus_blur.gdshader")
+	# Vor allem Durchsichtigen, damit Rauch und Staub nicht verschwinden.
+	_blur.render_priority = -10
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
 	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
-	node.material_override = material
+	node.mesh = quad
+	node.material_override = _blur
+	node.custom_aabb = AABB(Vector3.ONE * -500.0, Vector3.ONE * 1000.0)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
+	_camera.add_child(node)
 
 
-func _create_material(texture: String, color: Color, scale_factor: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.albedo_texture = load(TEXTURES + texture + "_albedo.png")
-	material.normal_enabled = true
-	material.normal_texture = load(TEXTURES + texture + "_normal.png")
-	material.roughness = 0.75
-	material.uv1_triplanar = true
-	material.uv1_scale = Vector3.ONE * scale_factor
-	return material
-
-
-func _add_lights() -> void:
-	# Feuer von hinten, kühles Licht von vorn links: So hebt sich die Figur ab.
-	_fire_light.position = FIGURE + Vector3(1.5, 2.6, -3.4)
-	_fire_light.light_color = FIRE
-	_fire_light.omni_range = 12.0
-	add_child(_fire_light)
-	_rim_light.position = FIGURE + Vector3(-2.6, 2.3, -2.6)
-	_rim_light.light_color = Color(1.0, 0.58, 0.26)
-	_rim_light.spot_range = 9.0
-	_rim_light.spot_angle = 38.0
-	add_child(_rim_light)
-	_rim_light.look_at(FIGURE + Vector3.UP * 1.1)
-	var key := SpotLight3D.new()
-	key.light_color = Color(0.72, 0.92, 1.0)
-	key.light_energy = 5.0
-	key.spot_range = 12.0
-	key.spot_angle = 30.0
-	key.position = FIGURE + Vector3(-2.2, 2.4, 4.6)
-	add_child(key)
-	key.look_at(FIGURE + Vector3.UP * 1.15)
+func _add_film() -> void:
+	var look := FilmLookSettings.new()
+	look.shafts = 0.30
+	look.shadow_tint = Color(0.455, 0.50, 0.545)
+	look.light_tint = Color(0.53, 0.50, 0.46)
+	look.contrast = 1.04
+	look.vignette = 0.42
+	look.grain = 0.035
+	_film = FilmLook.create(look, _sun)
+	add_child(_film)
+	# Hinter die Bedienelemente des Menüs.
+	_film.layer = -1

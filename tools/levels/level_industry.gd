@@ -64,7 +64,7 @@ func deck(from: Vector3, to: Vector3, width := 4.0, rails := LEFT | RIGHT, truss
 				var up := k % 2 == 0
 				beam(Vector3(x, -0.45 if up else -truss, a), Vector3(x, -truss if up else -0.45, b), 0.11)
 		if rails & (LEFT if side < 0.0 else RIGHT):
-			kit.railing([Vector3(x - side * 0.08, 0, -0.1), Vector3(x - side * 0.08, 0, 0.1 - length)], YELLOW, false)
+			kit.railing([Vector3(x - side * 0.08, 0, -0.1), Vector3(x - side * 0.08, 0, 0.1 - length)], kit.rail, false)
 			if lit:
 				for k in range(1, fields, 2):
 					var z := -length * k / fields

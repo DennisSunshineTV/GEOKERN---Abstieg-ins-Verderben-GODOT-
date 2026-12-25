@@ -34,7 +34,7 @@ void vertex() {
 			vec3 side = normalize(cross(along, camera - p));
 			float distance_to_camera = distance(camera, p);
 			float size = 0.006 + distance_to_camera * 0.0009;
-			world = p + side * (UV.x - 0.5) * size * 2.0 - along * UV.y * (0.35 + UV2.x * 0.35);
+			world = p + side * (UV.x - 0.5) * size * 2.0 - along * UV.y * (0.55 + UV2.x * 0.55);
 			strength = smoothstep(0.6, 2.5, distance_to_camera)
 					* (1.0 - smoothstep(volume.x * 0.34, volume.x * 0.5, distance_to_camera));
 		}
@@ -55,7 +55,8 @@ void vertex() {
 }
 
 void fragment() {
-	float shape = 1.0 - abs(UV.x * 2.0 - 1.0);
+	// Weich an den Seiten, zum oberen Ende hin auslaufend
+	float shape = (1.0 - abs(UV.x * 2.0 - 1.0)) * smoothstep(1.0, 0.25, UV.y) * smoothstep(0.0, 0.06, UV.y);
 	if (is_splash > 0.5) {
 		float arc = abs(UV.x * 2.0 - 1.0);
 		shape = smoothstep(0.35, 0.0, abs(UV.y - arc * 0.8)) * (1.0 - arc);

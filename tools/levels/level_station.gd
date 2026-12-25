@@ -247,7 +247,7 @@ func papers(center: Vector3, radius: float, count: int) -> void:
 func planter(position: Vector3, size := 1.6) -> void:
 	g.box(Surface.ARMOR, position + Vector3(0, 0.55, 0), Vector3(size, 1.1, size), 0.08, true, PANEL)
 	for k in 3:
-		kit.grass(position + Vector3(0, 1.08, 0), size * 0.45, 30, Color(0.36, 0.5, 0.16))
+		kit.grass(position + Vector3(0, 1.08, 0), size * 0.45, 30)
 	kit.vines(position + Vector3(-size * 0.5, 1.15, size * 0.5), position + Vector3(size * 0.5, 1.15, size * 0.5), Vector3.BACK, 0.9, 5.0)
 
 
@@ -350,7 +350,7 @@ func pavilion(center: Vector3, radius: float, height: float, depth: float, color
 	g.cylinder(Surface.BEAM, Vector3(0, 1.6, 0), radius * 0.34, radius * 0.34, height - 2.2, 20, false, Color(color * 0.42, 0.8))
 	g.cylinder(Surface.PANE, Vector3(0, 1.6, 0), radius * 0.36, radius * 0.36, height - 2.2, 20, false, Color(color * 0.6, 0.34))
 	g.cylinder(Surface.ARMOR, Vector3(0, height - 0.6, 0), radius * 0.38, radius * 0.38, 0.6, 20, false, PANEL)
-	kit.grass(Vector3(0, 1.6, 0), radius * 0.22, 60, Color(0.2, 0.6, 0.3))
+	kit.grass(Vector3(0, 1.6, 0), radius * 0.22, 60)
 	for k in 4:
 		var hang := LevelGeometry.polar(radius * 0.2, TAU * k / 4.0, height - 0.7)
 		kit.vines(hang, hang + Vector3(0.6, 0, 0.3), Vector3.BACK, height - 2.6, 5.0)

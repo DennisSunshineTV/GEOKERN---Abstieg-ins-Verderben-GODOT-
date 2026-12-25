@@ -20,12 +20,15 @@ void vertex() {
 void fragment() {
 	vec2 spot = world_position.xz * 0.31 + world_position.y * vec2(0.37, 0.23);
 	float worn = texture(noise_map, spot).a * 0.6 + texture(noise_map, spot * 3.7).a * 0.4;
-	if (worn > 0.62) {
-		discard;
-	}
+	// Weiche Kanten in Bildpunktbreite statt harter Aussparungen, sonst flimmert es.
+	float soft = fwidth(worn) + 0.015;
+	ALPHA = 1.0 - smoothstep(0.66 - soft, 0.66 + soft, worn);
 	vec3 color = COLOR.rgb;
 	if (COLOR.a < 0.5) {
-		color = mix(vec3(0.02), color, step(0.5, fract((UV.x + UV.y) * 1.25)));
+		float along = (UV.x + UV.y) * 1.25;
+		float wide = clamp(fwidth(along), 0.002, 0.5);
+		float stripe = abs(fract(along) - 0.5) * 2.0;
+		color = mix(vec3(0.02), color, smoothstep(0.5 - wide, 0.5 + wide, stripe));
 	}
 	float wetness = baked_direction.w;
 	ALBEDO = color * (0.55 + worn * 0.7) * (1.0 - wetness * 0.3);

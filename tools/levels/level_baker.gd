@@ -11,14 +11,18 @@ const MATERIALS: Dictionary[Surface, String] = {
 	Surface.GLASS: "glass", Surface.BEAM: "beam", Surface.ENERGY: "energy",
 	Surface.CRYSTAL: "crystal", Surface.WATER: "water", Surface.PANE: "pane",
 	Surface.FALL: "fall", Surface.ARMOR: "armor", Surface.MAGMA: "magma",
+	Surface.LEAVES: "leaves", Surface.RUST: "rust", Surface.SOIL: "soil", Surface.SIGN: "sign",
 }
 ## Hier darf die Farbe bis 2 reichen. Gespeichert wird die Hälfte, im Alpha steht der
 ## Vorrang aus LevelOverlaps (siehe surface.gdshader).
 const TINTED: Array[Surface] = [Surface.CONCRETE, Surface.STEEL, Surface.PLATES,
-		Surface.GRATE, Surface.ROCK, Surface.ASPHALT, Surface.ARMOR, Surface.MAGMA]
+		Surface.GRATE, Surface.ROCK, Surface.ASPHALT, Surface.ARMOR, Surface.MAGMA,
+		Surface.RUST, Surface.SOIL]
+const COVERED: Array[Surface] = [Surface.CONCRETE, Surface.PLATES, Surface.ROCK, Surface.ASPHALT,
+		Surface.SOIL]
 const NO_SHADOW: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.GLOW,
 		Surface.BEAM, Surface.ENERGY, Surface.CRYSTAL, Surface.WATER, Surface.PANE,
-		Surface.FALL]
+		Surface.FALL, Surface.LEAVES, Surface.SIGN]
 ## Leuchten selbst und brauchen kein vorberechnetes Licht.
 const UNLIT: Array[Surface] = [Surface.GLOW, Surface.BEAM, Surface.ENERGY,
 		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL]
@@ -39,6 +43,8 @@ var checkpoints: Array[Array] = []
 var path: LevelPath
 var damp := 0.3
 var wet := 1.0
+## Erde, Moos oder Staub auf Böden und Fels. Alpha = Menge.
+var ground_cover := Color.TRANSPARENT
 ## Umgebungslicht, das auch in geschlossene Räume dringt.
 var min_sky := 0.13
 var lamp_scale := 1.0
@@ -113,6 +119,8 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 	instance.mesh = mesh
 	if chunk.is_detail:
 		instance.visibility_range_end = DETAIL_DISTANCE
+	if ground_cover.a > 0.0 and chunk.surface in COVERED:
+		instance.set_instance_shader_parameter(&"ground_cover", ground_cover)
 	if chunk.surface in NO_SHADOW or chunk.is_detail:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif chunk.surface in [Surface.ROCK, Surface.MAGMA]:

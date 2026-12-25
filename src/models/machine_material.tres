@@ -1,10 +1,16 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://src/models/machine.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://src/levels/environment/textures/steel_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/hull_albedo.png" id="2"]
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/hull_normal.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="wear"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/detail_map = ExtResource("2")
-shader_parameter/detail_scale = 0.9
-shader_parameter/rim_strength = 0.14
+shader_parameter/detail_normal = ExtResource("3")
+shader_parameter/detail_scale = 0.625
+shader_parameter/rim_strength = 0.3
+shader_parameter/wear_map = ExtResource("wear")
+shader_parameter/wear = 0.8

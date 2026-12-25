@@ -8,6 +8,8 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"energy_cell": preload("res://src/world/models/energy_cell.scn"),
 	&"repair_module": preload("res://src/world/models/repair_module.scn"),
 	&"signal_fragment": preload("res://src/world/models/signal_fragment.scn"),
+	&"blueprint": preload("res://src/world/models/blueprint.scn"),
+	&"heat_module": preload("res://src/world/models/heat_module.scn"),
 }
 const REACH := 1.5
 const COLOR := Color(1.0, 0.62, 0.15)

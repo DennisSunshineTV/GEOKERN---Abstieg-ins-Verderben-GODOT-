@@ -70,7 +70,7 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 	direction_data.resize(count * 8)
 	for k in count:
 		var normal := chunk.normals[k]
-		var origin := chunk.positions[k] + normal * 0.07
+		var origin: Vector3 = chunk.light_origins.get(k, chunk.positions[k]) + normal * 0.07
 		var toward := Vector3.ZERO
 		var light := Vector3.ZERO
 		var weight := 0.0

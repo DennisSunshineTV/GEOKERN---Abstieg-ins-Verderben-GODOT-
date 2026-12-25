@@ -1,15 +1,15 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
-// Felsbrocken, die in Zeitlupe aus der Explosion fliegen. Die Bewegung rechnet die
-// Grafikkarte. INSTANCE_CUSTOM: Winkel, Startzeit, Tempo, Größe.
+// Felsbrocken, die den Erdkern umkreisen. Ein Ausbruch stößt sie nach außen, danach sinken
+// sie zurück. INSTANCE_CUSTOM: Winkel, Zufallswert, Tempo, Größe.
 
-uniform float speed = 0.05;
-uniform float reach = 46.0;
+uniform float inner = 11.0;
+uniform float outer = 21.0;
 uniform float burst = 100.0;
 uniform vec3 hot : source_color = vec3(1.0, 0.42, 0.10);
 uniform vec3 cold : source_color = vec3(0.10, 0.24, 0.27);
 
-varying float travel;
+varying float heat;
 varying vec3 center;
 
 mat3 spin(vec3 axis, float angle) {
@@ -23,26 +23,28 @@ mat3 spin(vec3 axis, float angle) {
 }
 
 void vertex() {
-	float angle = INSTANCE_CUSTOM.x * TAU;
-	float phase = INSTANCE_CUSTOM.y;
-	travel = fract(TIME * speed * (0.5 + INSTANCE_CUSTOM.z) + phase);
-	float far = pow(travel, 0.8);
-	vec3 way = normalize(vec3(cos(angle), sin(angle) + 0.18, 0.28 + 0.5 * fract(phase * 7.3)));
-	vec3 at = way * (3.0 + far * reach);
-	at.y -= travel * travel * 7.0;
-	float grow = smoothstep(0.0, 0.12, travel) * INSTANCE_CUSTOM.w;
-	vec3 axis = normalize(vec3(fract(phase * 3.1) - 0.5, fract(phase * 5.7) - 0.5, 0.6));
-	VERTEX = spin(axis, TIME * (0.25 + INSTANCE_CUSTOM.z * 0.7) + phase * TAU) * VERTEX * grow + at;
+	float own = INSTANCE_CUSTOM.y;
+	float angle = INSTANCE_CUSTOM.x * TAU + TIME * (0.012 + INSTANCE_CUSTOM.z * 0.03);
+	float push = smoothstep(0.15, 1.1, burst) * exp(-max(burst - 1.1, 0.0) * 0.55);
+	float reach = mix(inner, outer, fract(own * 7.3)) + push * (2.0 + 5.0 * fract(own * 3.7));
+	// Leicht gekippte Bahnen in drei Höhen
+	float tilt = (fract(own * 5.1) - 0.5) * 1.3;
+	vec3 at = vec3(cos(angle) * reach, sin(angle) * reach * sin(tilt), sin(angle) * reach * cos(tilt));
+	at.y += (fract(own * 11.7) - 0.4) * 7.0 + sin(TIME * 0.4 + own * 40.0) * 0.3;
+	vec3 axis = normalize(vec3(fract(own * 3.1) - 0.5, fract(own * 5.7) - 0.5, 0.6));
+	VERTEX = spin(axis, TIME * (0.10 + INSTANCE_CUSTOM.z * 0.3) + own * TAU) * VERTEX * INSTANCE_CUSTOM.w + at;
+	heat = exp(-(reach - inner) * 0.16);
 	center = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 }
 
 void fragment() {
-	// Kantiges Licht: Die Flächen zum Feuer glühen, der Rest bleibt kühl und dunkel.
+	// Kantiges Licht: Die Flächen zum Kern glühen, der Rest bleibt kühl und dunkel.
 	vec3 normal = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	normal *= sign(dot(normal, -VERTEX));
 	float lit = max(dot(normal, normalize(center - VERTEX)), 0.0);
-	float near = exp(-travel * 2.2);
-	vec3 color = cold * (0.10 + 0.22 * max(normal.y, 0.0));
-	color += hot * (lit * (0.35 + near * 1.6) + near * near * 0.7) * (1.0 + exp(-burst));
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	vec3 color = cold * (0.10 + 0.30 * max(dot(normal, up), 0.0));
+	color += hot * lit * (0.35 + heat * 1.2) * (1.0 + exp(-burst));
+	color += hot * vec3(0.10, 0.07, 0.05);
 	ALBEDO = color;
 }

@@ -7,6 +7,8 @@ signal skipped
 var is_playing := false
 
 var _camera := Camera3D.new()
+## Weiches Licht neben der Kamera, beleuchtet nur Figuren.
+var _film_light := OmniLight3D.new()
 var _is_skipped := false
 var _hold := 0.0
 
@@ -16,6 +18,15 @@ func _ready() -> void:
 	_camera.far = 600.0
 	_camera.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
+	_film_light.position = Vector3(-1.6, 1.0, 0.3)
+	_film_light.light_color = Color(1.0, 0.93, 0.85)
+	_film_light.light_energy = 1.6
+	_film_light.light_specular = 0.35
+	_film_light.light_cull_mask = 2
+	_film_light.omni_range = 26.0
+	_film_light.omni_attenuation = 0.6
+	_film_light.hide()
+	_camera.add_child(_film_light)
 
 
 func begin() -> void:
@@ -29,6 +40,7 @@ func begin() -> void:
 	if previous:
 		_camera.global_transform = previous.global_transform
 	_camera.make_current()
+	_film_light.show()
 
 
 ## Gibt Kamera und Steuerung an die Figur zurück.
@@ -36,6 +48,7 @@ func end() -> void:
 	is_playing = false
 	var battle := Battle.current
 	battle.camera.make_current()
+	_film_light.hide()
 	if not battle.player.is_down:
 		battle.player.is_controllable = true
 

@@ -1,10 +1,18 @@
 [gd_resource type="Resource" script_class="LevelPath" format=4]
 
-[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_rd682"]
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_0xhuy"]
 
 [resource]
-script = ExtResource("1_rd682")
+script = ExtResource("1_0xhuy")
 points = PackedVector3Array(0, -0.009278774, 0, -2.5, 0.05611849, -4, -10.6, 1.0709711, -24, -12, 1.12, -34, -9.5, 1.1200001, -41, -5.5, 1.2082791, -43.6, 21.5, 2.953677, -61.5, 25.5, 3, -66, 26, 3, -73, 23.8, -2.6329045, -90, 20, -3.0411582, -98, 10.3, -3.2769976, -105.9, 3.7, -2.5768986, -107.9, -1.2, -3.1249166, -112.6, -7.7, -2.8482738, -114.7, -14, -2.9496613, -121, -18.2, -2.9359586, -132, -11.6, -0.099998474, -152.4, -5, -3.9940357, -171, 0, -3.9344325, -178, 0, -3.9499998, -196, 0, -2.4864917, -230, 0, -4, -245)
 fields = PackedVector4Array(-10.794886, 1.12, -37.37432, 8.5, 28.557632, 3, -66.699844, 4.5, 23.143372, -3.003028, -98.37445, 8.5, -20.670471, -3.014543, -121.64949, 10, 0, -3.9534123, -180.86447, 13)
 arena = Vector3(0, -4, -272)
 arena_radius = 33.0
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array()
+plate_sizes = PackedVector3Array()
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

@@ -99,31 +99,37 @@ scene_path = "res://src/levels/level_14/level_14.tscn"
 script = ExtResource("2")
 number = 15
 title = "Gedächtniskammer"
+scene_path = "res://src/levels/level_15/level_15.tscn"
 
 [sub_resource type="Resource" id="level_16"]
 script = ExtResource("2")
 number = 16
 title = "Falsches Echo"
+scene_path = "res://src/levels/level_16/level_16.tscn"
 
 [sub_resource type="Resource" id="level_17"]
 script = ExtResource("2")
 number = 17
 title = "Kernbus"
+scene_path = "res://src/levels/level_17/level_17.tscn"
 
 [sub_resource type="Resource" id="level_18"]
 script = ExtResource("2")
 number = 18
 title = "Gesteinslabor"
+scene_path = "res://src/levels/level_18/level_18.tscn"
 
 [sub_resource type="Resource" id="level_19"]
 script = ExtResource("2")
 number = 19
 title = "Kühlreserve"
+scene_path = "res://src/levels/level_19/level_19.tscn"
 
 [sub_resource type="Resource" id="level_20"]
 script = ExtResource("2")
 number = 20
 title = "Mantelpforte"
+scene_path = "res://src/levels/level_20/level_20.tscn"
 
 [sub_resource type="Resource" id="chapter_2"]
 script = ExtResource("1")

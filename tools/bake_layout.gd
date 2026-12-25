@@ -65,6 +65,10 @@ func _plan() -> void:
 		_way.append(point)
 	for checkpoint in _checkpoints:
 		_take(checkpoint.origin, 3.0)
+	for plate in _path.plates:
+		_take(Vector3(plate.x, plate.y, plate.z), 3.0)
+	for wall in _path.holo_gates:
+		_take(Vector3(wall.x, wall.y, wall.z), 3.0)
 	_plan_gate()
 	_plan_encounters()
 	_plan_platforms()

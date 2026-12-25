@@ -7,6 +7,10 @@ const READY := Color(0.12, 0.92, 0.88)
 const BUSY := Color(1.0, 0.55, 0.12)
 const DONE := Color(0.3, 1.0, 0.45)
 
+## Falsches Funksignal, siehe [method show_signal].
+var is_forged := false
+
+var _wave: MeshInstance3D
 var _model: MachineModel
 var _column: MeshInstance3D
 
@@ -29,7 +33,26 @@ func _ready() -> void:
 	set_state(READY, true)
 
 
+## Zeigt über dem Pult ein Funksignal, das echt oder gefälscht aussieht.
+func show_signal(forged: bool) -> void:
+	is_forged = forged
+	_wave = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.7, 0.9)
+	_wave.mesh = quad
+	_wave.position.y = 2.25
+	_wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://src/world/shaders/signal_wave.gdshader")
+	_wave.material_override = material
+	_wave.set_instance_shader_parameter(&"forgery", 1.0 if forged else 0.0)
+	add_child(_wave)
+
+
 func set_state(color: Color, enabled: bool) -> void:
 	is_enabled = enabled
 	_model.set_tint(Color(color, 1.0))
 	_column.set_instance_shader_parameter(&"tint", color)
+	if _wave:
+		_wave.set_instance_shader_parameter(&"tint", color)
+		_wave.visible = color != DONE

@@ -381,18 +381,25 @@ func swipe(reach: float, arc: float, damage := 24.0) -> void:
 
 ## Ruft Verstärkung. Höchstens [param limit] gleichzeitig.
 func summon(kinds: Array[GDScript], limit := 4) -> void:
-	_minions = _minions.filter(func(item: Variant) -> bool: return is_instance_valid(item) and not item._is_dead)
 	for kind in kinds:
-		if _minions.size() >= limit:
+		if _count_minions() >= limit:
 			return
-		var minion: Enemy = kind.new()
-		var spot := _in_arena(arena + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * arena_radius * randf_range(0.35, 0.7), 4.0)
-		minion.position = spot + Vector3.UP * 0.2
-		minion.territory = Vector4(arena.x, arena.y, arena.z, arena_radius - 2.0)
-		minion.cores = 0
-		get_parent().add_child(minion)
-		_minions.append(minion)
+		_add_minion(kind, _in_arena(arena + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * arena_radius * randf_range(0.35, 0.7), 4.0))
 		await wait(0.25)
+
+
+func _add_minion(kind: GDScript, spot: Vector3) -> void:
+	var minion: Enemy = kind.new()
+	minion.position = spot + Vector3.UP * 0.2
+	minion.territory = Vector4(arena.x, arena.y, arena.z, arena_radius - 2.0)
+	minion.cores = 0
+	get_parent().add_child(minion)
+	_minions.append(minion)
+
+
+func _count_minions() -> int:
+	_minions = _minions.filter(func(item: Variant) -> bool: return is_instance_valid(item) and not item._is_dead)
+	return _minions.size()
 
 
 ## Brüllen mit Druckwelle: räumt Platz und kündigt eine neue Phase an.
@@ -513,8 +520,9 @@ func _physics_process(delta: float) -> void:
 	if not is_flying:
 		velocity.y = 0.0
 		var ground := Battle.current.find_floor(global_position, 3.0, 5.0)
-		if not is_nan(ground):
-			global_position.y = lerpf(global_position.y, ground, 1.0 - exp(-14.0 * delta))
+		# Trifft der Strahl genau eine Naht im Boden, gilt die Höhe der Arena. Sonst sinkt ein
+		# Boss, der fest an einer Stelle steht, langsam ein.
+		global_position.y = lerpf(global_position.y, arena.y if is_nan(ground) else ground, 1.0 - exp(-14.0 * delta))
 	if territory.w < INF:
 		var out := Vector3(global_position.x - arena.x, 0, global_position.z - arena.z)
 		var limit := arena_radius - body_radius * 0.5

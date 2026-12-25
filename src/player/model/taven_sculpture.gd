@@ -9,21 +9,15 @@ const Finish := MeshSculptor.Finish
 const Ring := MeshSculptor.Ring
 const Bone := TavenRig.Bone
 
-var suit := Finish.new(Color(0.17, 0.172, 0.185), 0.0, 0.9)
-var suit_light := Finish.new(Color(0.23, 0.23, 0.24), 0.05, 0.85)
+var suit := Finish.new(Color(0.17, 0.172, 0.185), 0.0, 0.9, 0.0, 1.0)
+var suit_light := Finish.new(Color(0.23, 0.23, 0.24), 0.05, 0.85, 0.0, 1.0)
 var armor := Finish.new(Color(0.47, 0.475, 0.49), 0.42, 0.4)
 var armor_dark := Finish.new(Color(0.31, 0.315, 0.33), 0.4, 0.48)
 var bronze := Finish.new(Color(0.72, 0.5, 0.28), 0.5, 0.4)
-var leather := Finish.new(Color(0.25, 0.215, 0.19), 0.05, 0.75)
-var coat := Finish.new(Color(0.2, 0.2, 0.212), 0.0, 0.95)
+var leather := Finish.new(Color(0.25, 0.215, 0.19), 0.05, 0.75, 0.0, 1.0)
+var coat := Finish.new(Color(0.2, 0.2, 0.212), 0.0, 0.95, 0.0, 1.0)
 var teal := Finish.new(Color(0.1, 0.88, 0.84), 0.0, 0.3, 1.0)
 var amber := Finish.new(Color(1.0, 0.46, 0.06), 0.0, 0.3, 1.0)
-var skin := Finish.new(Color(0.78, 0.58, 0.46), 0.0, 0.62)
-var skin_shadow := Finish.new(Color(0.66, 0.47, 0.37), 0.0, 0.65)
-var stubble := Finish.new(Color(0.4, 0.29, 0.23), 0.0, 0.8)
-var lips := Finish.new(Color(0.62, 0.4, 0.34), 0.0, 0.55)
-var hair := Finish.new(Color(0.165, 0.11, 0.078), 0.0, 0.6)
-var hair_light := Finish.new(Color(0.225, 0.152, 0.105), 0.0, 0.55)
 
 var _sculptor := MeshSculptor.new()
 
@@ -34,8 +28,8 @@ func sculpt() -> MeshSculptor:
 	_backpack()
 	_belt()
 	_coat()
-	_head()
-	_hair()
+	_neck()
+	TavenFace.new().sculpt(_sculptor)
 	for side: float in [-1.0, 1.0]:
 		_arm(side)
 		_leg(side)
@@ -481,137 +475,11 @@ func _helmet() -> void:
 			helmet, turn)
 
 
-func _head() -> void:
-	const ROWS := 48
-	const COLUMNS := 64
-	var grid: Array[PackedVector3Array] = []
-	var weights := []
-	for row in ROWS + 1:
-		var line := PackedVector3Array()
-		for column in COLUMNS + 1:
-			line.append(_face_point(float(row) / ROWS, TAU * column / COLUMNS))
-		grid.append(line)
-		weights.append({Bone.HEAD: 1.0})
-	_sculptor.surface(grid, weights, func(row: int, column: int) -> Finish:
-		return _face_finish(float(row) / ROWS, wrapf(TAU * column / COLUMNS, -PI, PI)), true, true)
-
+## Hals im Rollkragen. Den Kopf darüber formt [TavenFace].
+func _neck() -> void:
 	var head := {Bone.HEAD: 1.0}
 	_sculptor.loft([
 		Ring.new(Vector3(0, 1.57, 0.012), Vector2(0.058, 0.06), {Bone.NECK: 1.0}),
 		Ring.new(Vector3(0, 1.62, 0.014), Vector2(0.055, 0.058), {Bone.NECK: 0.5, Bone.HEAD: 0.5}),
-		Ring.new(Vector3(0, 1.68, 0.02), Vector2(0.056, 0.06), head),
-	], skin_shadow, 16)
-	for side: float in [-1.0, 1.0]:
-		_sculptor.ellipsoid(Vector3(side * 0.078, 1.728, 0.012), Vector3(0.011, 0.03, 0.019), skin, head,
-				Vector3(0.12, side * 0.35, 0), -1.0, 1.0, 8, 6)
-		_sculptor.ellipsoid(Vector3(side * 0.031, 1.741, -0.071), Vector3(0.0115, 0.0065, 0.008),
-				Finish.new(Color(0.66, 0.63, 0.59), 0.0, 0.35), head, Vector3.ZERO, -1.0, 1.0, 10, 6)
-		_sculptor.ellipsoid(Vector3(side * 0.0305, 1.7412, -0.0772), Vector3(0.0056, 0.0056, 0.0026),
-				Finish.new(Color(0.2, 0.11, 0.06), 0.0, 0.15), head, Vector3.ZERO, -1.0, 1.0, 10, 4)
-		# Lider: ernster, leicht zusammengekniffener Blick
-		_sculptor.ellipsoid(Vector3(side * 0.031, 1.7455, -0.0705), Vector3(0.0145, 0.006, 0.0105),
-				skin_shadow, head, Vector3(0.1, 0, side * 0.1), -1.0, 1.0, 10, 6)
-		_sculptor.ellipsoid(Vector3(side * 0.031, 1.7345, -0.07), Vector3(0.0135, 0.0038, 0.0085),
-				skin_shadow, head, Vector3.ZERO, -1.0, 1.0, 10, 5)
-		# Kräftige, leicht zusammengezogene Brauen
-		_sculptor.plate(Vector3(side * 0.033, 1.7585, -0.0795), Vector3(0.036, 0.0078, 0.009), hair, head,
-				Vector3(0, -side * 0.35, side * 0.16), Vector2.ONE, 0.003)
-	# Narbe an der linken Augenbraue
-	_sculptor.plate(Vector3(-0.043, 1.764, -0.0785), Vector3(0.0026, 0.034, 0.004),
-			Finish.new(Color(0.56, 0.3, 0.26), 0.0, 0.5), head, Vector3(-0.15, 0.45, -0.35),
-			Vector2.ONE, 0.001)
-
-
-## Kopfform: Profil je Höhe plus Merkmale als weiche Hügel und Mulden.
-func _face_point(height: float, angle: float) -> Vector3:
-	var stops: PackedFloat32Array = [0.0, 0.04, 0.1, 0.2, 0.34, 0.5, 0.66, 0.8, 0.9, 0.97, 1.0]
-	var width := _profile(height, stops, [0.012, 0.034, 0.05, 0.061, 0.069, 0.0735, 0.0755, 0.07, 0.054, 0.03, 0.001])
-	var front := _profile(height, stops, [0.03, 0.066, 0.078, 0.082, 0.081, 0.08, 0.083, 0.076, 0.055, 0.03, 0.001])
-	var back := _profile(height, stops, [0.0, 0.014, 0.032, 0.058, 0.08, 0.094, 0.1, 0.092, 0.07, 0.038, 0.001])
-	var x := MeshSculptor._super(sin(angle), 2.25) * width
-	var forward := cos(angle)
-	var z := -MeshSculptor._super(forward, 2.25) * (front if forward > 0.0 else back)
-	if forward > 0.0:
-		var side := absf(x)
-		z -= _bump(x, 0.0, 0.0095) * 0.026 * smoothstep(0.62, 0.42, height) * smoothstep(0.32, 0.385, height)
-		z -= _bump(side, 0.03, 0.02) * _bump(height, 0.615, 0.045) * 0.008
-		z += _bump(side, 0.031, 0.013) * _bump(height, 0.535, 0.045) * 0.012
-		z -= _bump(x, 0.0, 0.018) * _bump(height, 0.25, 0.03) * 0.006
-		z -= _bump(x, 0.0, 0.02) * _bump(height, 0.07, 0.05) * 0.007
-		z -= _bump(side, 0.048, 0.016) * _bump(height, 0.44, 0.06) * 0.005
-	return Vector3(x, 1.612 + height * 0.24, z + 0.002)
-
-
-func _face_finish(height: float, angle: float) -> Finish:
-	var side := absf(angle)
-	# Dreitagebart: Kiefer, Kinn und Oberlippe, seitlich bis zu den Koteletten
-	var beard_line := lerpf(0.31, 0.58, smoothstep(0.5, 1.45, side))
-	var beard := smoothstep(beard_line + 0.02, beard_line - 0.05, height) * smoothstep(1.95, 1.6, side)
-	var mouth := _bump(height, 0.243, 0.02) * smoothstep(0.36, 0.22, side)
-	var parting := _bump(height, 0.247, 0.007) * smoothstep(0.38, 0.28, side)
-	var cheek := _bump(side, 0.75, 0.3) * _bump(height, 0.42, 0.09) * 0.25
-	var color := skin.color.lerp(skin_shadow.color, cheek).lerp(stubble.color, beard)
-	color = color.lerp(lips.color, mouth).lerp(Color(0.33, 0.19, 0.16), parting * 0.8)
-	return Finish.new(color, 0.0, lerpf(skin.roughness, stubble.roughness, beard))
-
-
-func _hair() -> void:
-	var head := {Bone.HEAD: 1.0}
-	var grid: Array[PackedVector3Array] = []
-	var weights := []
-	for row in 13:
-		var line := PackedVector3Array()
-		for column in 29:
-			var angle := TAU * column / 28.0
-			var side := absf(wrapf(angle, -PI, PI))
-			var hairline := lerpf(lerpf(0.8, 0.34, smoothstep(0.7, 2.0, side)), 0.12, smoothstep(2.0, 2.7, side))
-			var height := lerpf(hairline, 1.0, row / 12.0)
-			var point := _face_point(height, angle)
-			var center := Vector3(0, 1.75, 0.012)
-			line.append(point + (point - center).normalized() * (0.004 if row == 0 else 0.011))
-		grid.append(line)
-		weights.append(head)
-	_sculptor.surface(grid, weights, func(_row: int, _column: int) -> Finish: return hair, true)
-
-	var random := RandomNumberGenerator.new()
-	random.seed = 36
-	var crown := Vector3(0, 1.76, 0.015)
-	for index in 330:
-		var angle := random.randf_range(-PI, PI)
-		var side := absf(angle)
-		var hairline := lerpf(lerpf(0.83, 0.4, smoothstep(0.7, 1.9, side)), 0.16, smoothstep(2.0, 2.7, side))
-		var height := lerpf(hairline, 0.985, pow(random.randf(), 0.8))
-		var base := _face_point(height, angle)
-		var normal := (base - crown).normalized()
-		base += normal * 0.004
-		var on_top := smoothstep(0.72, 0.95, height)
-		# Oben nach hinten und zur Seite gekämmt, an den Seiten kurz und anliegend
-		var flow := Vector3(0.35, 0.25, 0.8).lerp(Vector3(0, -0.75, 0.65), 1.0 - on_top)
-		var length := lerpf(0.03, 0.05, on_top) * random.randf_range(0.8, 1.25)
-		var tip := base + (flow.normalized() + normal * lerpf(0.16, 0.5, on_top)
-				+ Vector3(random.randf_range(-0.25, 0.25), 0, 0)).normalized() * length
-		_sculptor.spike(base, tip, random.randf_range(0.0065, 0.0095), normal,
-				hair_light if index % 4 == 0 else hair, head)
-	# Aufgestellte Partie über der Stirn
-	for index in 30:
-		var angle := lerpf(-0.85, 0.85, (index % 15) / 14.0) + random.randf_range(-0.04, 0.04)
-		var base := _face_point(0.8 + 0.05 * (index / 15), angle) + Vector3(0, 0.003, 0)
-		var tip := base + Vector3(0.018 + random.randf_range(-0.008, 0.012),
-				random.randf_range(0.032, 0.044), random.randf_range(0.004, 0.022))
-		_sculptor.spike(base, tip, 0.0095, Vector3(0, 0.5, -1), hair_light if index % 3 == 0 else hair, head)
-
-
-static func _profile(value: float, stops: PackedFloat32Array, values: PackedFloat32Array) -> float:
-	for index in range(1, stops.size()):
-		if value <= stops[index]:
-			var before := values[maxi(index - 2, 0)]
-			var after := values[mini(index + 1, values.size() - 1)]
-			var t := inverse_lerp(stops[index - 1], stops[index], value)
-			return maxf(lerpf(lerpf(values[index - 1], values[index], t),
-					cubic_interpolate(values[index - 1], values[index], before, after, t), 0.4), 0.0005)
-	return values[-1]
-
-
-static func _bump(value: float, center: float, width: float) -> float:
-	var offset := (value - center) / width
-	return exp(-offset * offset)
+		Ring.new(Vector3(0, 1.68, 0.02), Vector2(0.054, 0.058), head),
+	], Finish.new(TavenFace.SKIN.lerp(TavenFace.SKIN_DARK, 0.5), 0.0, 0.65), 20)

@@ -16,6 +16,8 @@ const CAMERA := preload("res://src/player/camera/player_camera.tscn")
 @export var max_fall := 13.0
 ## Verlauf des Levels für Gegner, Sammelobjekte und Tests.
 @export var path: LevelPath
+## Bildstimmung (Sonnenstrahlen, Farbton, Korn). Leer = unverändertes Bild.
+@export var film_look: FilmLookSettings
 
 @export_group("Nur Forward+")
 ## In der Umgebung selbst bleiben diese Effekte aus (siehe Graphics).
@@ -47,6 +49,8 @@ func _ready() -> void:
 	world_environment.environment = _authored_environment.duplicate()
 	Graphics.preset_changed.connect(_apply_graphics)
 	_apply_graphics()
+	if film_look:
+		add_child(FilmLook.create(film_look, sun))
 	for environment: LevelEnvironment in find_children("*", "LevelEnvironment", false):
 		_checkpoints = environment.checkpoints
 	start_index = mini(GameSession.take_start_index(), _checkpoints.size() - 1)

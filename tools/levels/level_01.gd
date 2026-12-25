@@ -1,5 +1,5 @@
 extends RefCounted
-## Level 1 „Nullpunkt“: die verlassene Forschungsanlage im Regen.
+## Level 1 „Nullpunkt“: die verlassene Forschungsanlage am Abend nach dem Regen.
 ##
 ## Weg (immer Richtung -Z): Vorplatz mit eingestürzter Brücke, Eingangshalle, Rotunde
 ## mit Hologramm, über die Galerie auf die zerbrochenen Stege im Hof, Tor, Bossarena.
@@ -18,6 +18,8 @@ const ARENA_RADIUS := 34.0
 var g: LevelGeometry
 var kit: LevelKit
 var land: LevelLandmarks
+var ruins: LevelRuins
+var nature: LevelNature
 
 
 func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
@@ -25,6 +27,13 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	g.random.seed = 1
 	kit = LevelKit.new(g)
 	land = LevelLandmarks.new(g, kit)
+	ruins = LevelRuins.new(g, kit)
+	nature = kit.nature
+	baker.wet = 0.84
+	baker.damp = 0.12
+	baker.min_sky = 0.10
+	baker.lamp_scale = 1.5
+	baker.ground_cover = Color(0.255, 0.24, 0.14, 0.55)
 	baker.cover_area = Rect2i(-70, -390, 140, 420)
 	baker.probes = [
 		[Vector3(0, 9, -40), Vector3(62, 24, 116), 2.2],
@@ -46,11 +55,23 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	_gate()
 	_arena()
 	_skyline()
+	_wilderness()
 
 
 func _ground() -> void:
-	g.quad(Surface.ASPHALT, Vector3(-60, 0, 30), Vector3(60, 0, 30), Vector3(60, 0, -92), Vector3(-60, 0, -92))
-	g.quad(Surface.ASPHALT, Vector3(-60, 0, -172), Vector3(60, 0, -172), Vector3(60, 0, -272), Vector3(-60, 0, -272))
+	g.quad(Surface.SOIL, Vector3(-60, 0, 30), Vector3(60, 0, 30), Vector3(60, 0, -92), Vector3(-60, 0, -92))
+	g.quad(Surface.SOIL, Vector3(-60, 0, -172), Vector3(60, 0, -172), Vector3(60, 0, -272), Vector3(-60, 0, -272))
+	# Was von der Straße übrig ist, läuft als unregelmäßiges Band über den Platz.
+	for k in 26:
+		var z := 14.0 - k * 4.2
+		var a := Vector2(_road_x(z), z)
+		var b := Vector2(_road_x(z - 4.2), z - 4.2)
+		var left := 7.2 + sin(k * 1.7) * 1.1
+		var left_next := 7.2 + sin((k + 1) * 1.7) * 1.1
+		var right := 7.6 + sin(k * 2.3 + 1.0) * 1.2
+		var right_next := 7.6 + sin((k + 1) * 2.3 + 1.0) * 1.2
+		g.quad(Surface.ASPHALT, Vector3(a.x - left, 0, a.y), Vector3(a.x + right, 0, a.y), Vector3(b.x + right_next, 0, maxf(b.y, -92.0)), Vector3(b.x - left_next, 0, maxf(b.y, -92.0)))
+	g.quad(Surface.ASPHALT, Vector3(-7.5, 0, -172), Vector3(8.0, 0, -172), Vector3(7.0, 0, -272), Vector3(-7.0, 0, -272))
 	for z: float in [-31.0, -222.0]:
 		g.add_box_solid(Vector3(0, -0.5, z), Vector3(120, 1, 122 if z > -100.0 else 100))
 	# Schutt und Fels verdecken den Rand der Anlage
@@ -59,7 +80,7 @@ func _ground() -> void:
 		var z := 22.0 - k * 4.3
 		if z < -96.0 and z > -170.0 or z < -262.0:
 			continue
-		kit.boulder(Vector3(side * g.random.randf_range(37, 50), 0, z), Vector3(g.random.randf_range(5, 11), g.random.randf_range(3, 9), g.random.randf_range(5, 10)), Color(0.75, 0.78, 0.82))
+		kit.boulder(Vector3(side * g.random.randf_range(37, 50), 0, z), Vector3(g.random.randf_range(5, 11), g.random.randf_range(3, 9), g.random.randf_range(5, 10)), Color(0.80, 0.77, 0.72))
 
 
 # --- Vorplatz (Bild 1) -------------------------------------------------------
@@ -148,9 +169,9 @@ func _floor_grate(center: Vector3, size: Vector2) -> void:
 
 ## Vorgelagertes Gebäude links mit Vordach, Ranken und Licht.
 func _west_building() -> void:
-	kit.facade(Vector3(-13, 0, -13), PI * 0.5, 24, 5.4, 5, 1, 0.4)
+	kit.facade(Vector3(-13, 0, -13), PI * 0.5, 24, 5.4, 5, 1, 0.2)
 	g.box(Surface.CONCRETE, Vector3(-14.2, 6.0, -13), Vector3(8.5, 1.3, 26), 0.12, true, LIGHT)
-	kit.facade(Vector3(-15.2, 6.6, -13), PI * 0.5, 24, 5.0, 6, 1, 0.3)
+	kit.facade(Vector3(-15.2, 6.6, -13), PI * 0.5, 24, 5.0, 6, 1, 0.0)
 	g.box(Surface.CONCRETE, Vector3(-18, 11.9, -13), Vector3(9, 0.9, 27), 0.12, true)
 	for z: float in [-1.6, -9.0, -17.0, -24.6]:
 		kit.pier(Vector3(-10.6, 0, z), PI * 0.5, 5.4, Vector2(1.3, 1.1), Vector2(1.5, 1.9), z > -3.0)
@@ -162,7 +183,7 @@ func _west_building() -> void:
 	kit.rubble(Vector3(-9, 0, -29), 4.5, 22, 1.6)
 	kit.pipe([Vector3(-13.9, 12.5, -2), Vector3(-13.9, 12.5, -24)], 0.22)
 	# Zurückgesetzter Riegel bis zum Hauptgebäude
-	kit.facade(Vector3(-26, 0, -56), PI * 0.5, 58, 13, 10, 3, 0.16, 0.9)
+	kit.facade(Vector3(-26, 0, -56), PI * 0.5, 58, 13, 10, 3, 0.04, 0.9)
 	g.box(Surface.CONCRETE, Vector3(-27.5, 13.5, -56), Vector3(5, 1.2, 60), 0.15, false, LIGHT)
 	kit.vines(Vector3(-25, 13.2, -40), Vector3(-25, 13.2, -52), Vector3.RIGHT, 5.0, 2.0)
 	kit.rubble(Vector3(-21, 0, -48), 5, 26, 1.8)
@@ -228,8 +249,8 @@ func _bridge_span(from: float, to: float, rise: float, glazed: bool) -> void:
 func _main_building() -> void:
 	var z := -92.0
 	for side: float in [-1.0, 1.0]:
-		kit.facade(Vector3(side * 21.5, 0, z), 0.0, 29, 6.0, 6, 1, 0.45, 0.9)
-		kit.facade(Vector3(side * 21.5, 6.8, z - 1.6), 0.0, 29, 7.0, 7, 2, 0.22, 0.9)
+		kit.facade(Vector3(side * 21.5, 0, z), 0.0, 29, 6.0, 6, 1, 0.22, 0.9)
+		kit.facade(Vector3(side * 21.5, 6.8, z - 1.6), 0.0, 29, 7.0, 7, 2, 0.05, 0.9)
 		g.box(Surface.CONCRETE, Vector3(side * 21.5, 6.4, z + 0.6), Vector3(29, 0.9, 4.4), 0.12, true, LIGHT)
 		kit.pier(Vector3(side * 8.4, 0, z + 1.4), 0.0 if side > 0.0 else PI, 6.0, Vector2(2.6, 2.6), Vector2(3.6, 4.0))
 		for k in 3:
@@ -599,11 +620,74 @@ func _arena() -> void:
 
 func _skyline() -> void:
 	land.round_tower(Vector3(-24, 0, -128), 13.0, 29.0)
-	land.round_tower(Vector3(52, 0, -128), 10.0, 22.0)
-	land.radome(Vector3(56, 31, -98), 11.0)
-	for s: Array in [[-46, -118, 5, 44], [-39, -134, 4, 38], [-52, -140, 6, 50], [-58, -76, 5, 34],
-			[-50, -200, 6, 40], [48, -186, 5, 36], [56, -214, 7, 46], [-46, -250, 5, 30],
-			[-52, -352, 7, 42], [-44, -372, 5, 34], [50, -350, 6, 46], [58, -338, 5, 38], [44, -374, 7, 52], [-60, -330, 5, 30]]:
-		land.spire(Vector3(s[0], 0, s[1]), Vector3(s[2], s[3], s[2] * 0.8), g.random.randf_range(-0.3, 0.3))
-	land.round_tower(Vector3(-30, 0, -386), 15.0, 24.0)
-	land.dome(Vector3(-30, 25, -386), 14.0, 9.0, 18, 4, 0.5, 0.2)
+	land.radome(Vector3(84, 26, -96), 11.0)
+	# Hochhausruinen: x, z, Breite, Höhe, Tiefe, Zerstörung. Nach rechts vorn bleibt eine
+	# Lücke, dort steht die Sonne.
+	var index := 0
+	for s: Array in [[-50, -20, 22, 46, 20, 0.7], [-56, -78, 24, 62, 22, 0.55], [-44, -122, 18, 50, 18, 0.8], [-78, -150, 24, 74, 22, 0.45],
+			[82, -36, 24, 58, 22, 0.6], [78, -148, 22, 66, 20, 0.7], [70, -212, 20, 52, 18, 0.5],
+			[-48, -204, 20, 60, 18, 0.6], [-56, -262, 22, 48, 20, 0.85],
+			[-66, -338, 22, 58, 20, 0.6], [-44, -392, 24, 66, 20, 0.5], [-8, -412, 20, 50, 18, 0.8], [66, -396, 24, 72, 22, 0.55], [78, -318, 22, 54, 20, 0.75]]:
+		index += 1
+		ruins.tower(Vector3(s[0], 0, s[1]), g.random.randf_range(-0.25, 0.25), Vector3(s[2], s[3], s[4]), s[5], index)
+	# Eingestürzte Hochstraße an der Ostseite
+	ruins.overpass([Vector3(78, 11.5, 34), Vector3(58, 11.5, -2), Vector3(47, 11.5, -44), Vector3(46, 12, -96), Vector3(49, 12, -160), Vector3(47, 12.5, -226), Vector3(62, 13, -284)], 9.5, [3, 11, 17])
+
+
+# --- Was die Natur zurückgeholt hat ------------------------------------------
+
+func _wilderness() -> void:
+	# Autowracks am Straßenrand. Der Weg in der Mitte bleibt frei.
+	for c: Array in [[-7.6, -6.5, 0.35, 0], [9.6, 2.5, 2.7, 1], [12.4, -14.5, -0.5, 2], [-8.2, -36.5, 2.2, 3], [16.5, -24.0, 1.2, 4], [11.5, -45.0, 0.2, 0],
+			[-12.5, -76.0, 1.9, 1], [21.0, -64.0, -0.9, 2], [13.0, -84.0, 1.4, 3], [-20.0, -82.0, 0.6, 4]]:
+		ruins.car(Vector3(c[0], 0, c[1]), c[2], c[3], int(c[3]) == 4)
+	for c: Array in [[-16.0, -192.0, 0.5, 2], [17.0, -214.0, 2.4, 0], [-15.5, -238.0, 1.2, 1]]:
+		ruins.car(Vector3(c[0], 0, c[1]), c[2], c[3])
+	for z: float in [-10.0, -40.0, -68.0]:
+		ruins.lamp_post(Vector3(_road_x(z) + 9.6, 0, z), -PI * 0.5, 7.5, 0.05 + 0.10 * absf(sin(z)))
+	# Schilder und Banner erzählen, was hier geschah.
+	ruins.signpost(LevelRuins.Sign.RESTRICTED, Vector3(7.2, 0, -5.5), -0.25, 2.4, 1.5)
+	ruins.signpost(LevelRuins.Sign.EVACUATION, Vector3(-6.0, 0, -29.0), 0.35, 2.0, 1.4)
+	ruins.signpost(LevelRuins.Sign.TO_GATE, Vector3(9.0, 0, -60.0), -0.3, 2.6, 1.7)
+	ruins.decal(LevelRuins.Sign.GEOKERN, Vector3(0, 10.9, -93.78), 0.0, 9.5)
+	ruins.decal(LevelRuins.Sign.TURN_BACK, Vector3(-6.98, 2.9, -101.6), PI * 0.5, 2.6)
+	ruins.decal(LevelRuins.Sign.RADIATION, Vector3(-9, 4.6, 12.0), PI, 1.8)
+	kit.banner(Vector3(-24.6, 12.6, -34.0), PI * 0.5, 7.5, 7.5, LevelRuins.Sign.CORE_BANNER)
+	kit.banner(Vector3(-13.3, 11.6, -4.0), PI * 0.5, 4.2, 4.2, LevelRuins.Sign.CORE_BANNER)
+	kit.banner(Vector3(19.5, 13.5, -93.4), 0.0, 3.0, 9.0)
+	# Bäume und Büsche
+	for t: Array in [[-10.8, 5.5, 7.5, false], [15.5, -2.0, 8.5, false], [22.5, -17.0, 9.5, true], [-11.5, -32.5, 7.0, false], [24.0, -41.0, 9.0, false],
+			[17.0, -74.0, 8.0, true], [-18.0, -66.0, 9.0, false], [26.0, -78.0, 7.0, false], [-18.5, -184.0, 8.5, false], [16.5, -196.0, 7.5, true], [18.0, -236.0, 9.0, false], [-17.0, -250.0, 8.0, false]]:
+		nature.tree(Vector3(t[0], 0, t[1]), t[2], t[3])
+	nature.bough(Vector3(-9.4, 6.8, 6.0), Vector3(-3.2, 5.6, 2.0), 1.5)
+	var road := func(x: float, z: float) -> float:
+		if z < -91.0:
+			return smoothstep(4.5, 10.0, absf(x)) * (1.0 - smoothstep(20.5, 23.0, absf(x)))
+		var away := absf(x - _road_x(z))
+		return smoothstep(3.4, 9.5, away) * float(x > -12.0 or z < -27.0) * float(x < 29.0) * float(x > -25.0)
+	nature.meadow(Rect2(-25, -91, 54, 104), 5200, road)
+	nature.meadow(Rect2(-23, -262, 46, 86), 3000, road)
+	for k in 46:
+		var x := nature.random.randf_range(-24.0, 28.0)
+		var z := nature.random.randf_range(-88.0, 8.0) if k < 30 else nature.random.randf_range(-258.0, -178.0)
+		if road.call(x, z) > 0.75 and nature.random.randf() < 0.9:
+			nature.bush(Vector3(x, 0, z), nature.random.randf_range(1.2, 2.6), k % 6 == 0)
+	for k in 70:
+		var z := nature.random.randf_range(-90.0, 10.0)
+		nature.carpet(Vector3(_road_x(z) + nature.random.randf_range(-7.0, 7.0), 0, z), nature.random.randf_range(1.2, 2.2), LevelNature.Plant.LITTER if k % 3 else LevelNature.Plant.CREEPER)
+	# Efeu an Mauern, Pfeilern und Fassaden
+	nature.ivy(Vector3(-24.9, 0, -30), Vector3(-24.9, 0, -84), 12.0, Vector3.RIGHT, 0.75)
+	nature.ivy(Vector3(-10.0, 5.4, -0.5), Vector3(-10.0, 5.4, -25.5), 1.4, Vector3.RIGHT, 0.7)
+	nature.ivy(Vector3(29.5, 0, -88), Vector3(29.5, 0, 8), 4.6, Vector3.LEFT, 0.95)
+	nature.ivy(Vector3(9.2, 0, -91.9), Vector3(35, 0, -91.9), 7.0, Vector3.BACK, 0.42)
+	nature.ivy(Vector3(-35, 0, -91.9), Vector3(-9.2, 0, -91.9), 7.0, Vector3.BACK, 0.42)
+	nature.ivy(Vector3(-11, 0, 11.95), Vector3(-7, 0, 11.95), 7.5, Vector3.FORWARD, 0.8)
+	nature.ivy(Vector3(7, 0, 11.95), Vector3(11, 0, 11.95), 7.5, Vector3.FORWARD, 0.8)
+	for side: float in [-1.0, 1.0]:
+		nature.ivy(Vector3(side * 23.15, 0, -176), Vector3(side * 23.15, 0, -264), 9.5, Vector3(-side, 0, 0), 0.7)
+		nature.hang(Vector3(side * 23.1, 10, -178), Vector3(side * 23.1, 10, -262), Vector3(-side, 0, 0), 4.5, 0.4)
+	for p: Array in [[-13.0, -49.1, 2.4], [17.0, -55.6, 2.8], [33.0, -59.2, 2.6]]:
+		nature.ivy(Vector3(p[0] - p[2] * 0.5, 0, p[1] + 1.25), Vector3(p[0] + p[2] * 0.5, 0, p[1] + 1.0), 9.0, Vector3.BACK, 0.9)
+	nature.hang(Vector3(-26, 8.6, -43.8), Vector3(0, 9.2, -49.4), Vector3(0.2, 0, 1), 4.2, 0.8)
+	nature.hang(Vector3(9.5, 9.7, -51.4), Vector3(36, 10.2, -57.4), Vector3(0.2, 0, 1), 5.0, 0.9)
+	nature.hang(Vector3(-9, 6.0, -89.0), Vector3(9, 6.0, -89.0), Vector3.BACK, 1.8, 0.6)

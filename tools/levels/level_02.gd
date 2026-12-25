@@ -30,9 +30,10 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	land = LevelLandmarks.new(g, kit)
 	works = LevelIndustry.new(g, kit)
 	baker.cover_area = Rect2i(-80, -385, 140, 410)
-	baker.lamp_scale = 3.0
-	baker.min_sky = 0.42
-	baker.damp = 0.55
+	baker.lamp_scale = 2.4
+	baker.min_sky = 0.16
+	baker.damp = 0.45
+	baker.ground_cover = Color(0.20, 0.185, 0.155, 0.40)
 	baker.probes = [
 		[Vector3(5, 9, -24), Vector3(46, 26, 84), 2.6],
 		[Vector3(4, 6, -98), Vector3(26, 18, 72), 2.6],
@@ -104,9 +105,9 @@ func _marker_lamp(position: Vector3) -> void:
 
 ## Schlucht links: Gegenwand mit Wasserfällen und einer fernen Verladestation.
 func _gorge() -> void:
-	works.cliff([Vector3(-13, -44, -64), Vector3(-15, -44, -20), Vector3(-13, -44, 30)], 43.0, -1.0, 3.0, Callable(), Color(0.8, 0.84, 0.9), 11, 5.0)
-	works.cliff([Vector3(-66, -44, 60), Vector3(-72, -44, 10), Vector3(-66, -44, -40), Vector3(-50, -44, -75)], 46.0, 9.0, 6.0, Callable(), Color(0.85, 0.9, 0.98), 12, 4.5)
-	works.ground(Rect2(-130, -110, 58, 190), func(x: float, z: float) -> float: return 0.5 + sin(x * 0.2) * 1.5 + cos(z * 0.13) * 2.0 + maxf(-90.0 - x, 0.0) * 0.8, 7.0, Color(0.8, 0.85, 0.92))
+	works.cliff([Vector3(-13, -44, -64), Vector3(-15, -44, -20), Vector3(-13, -44, 30)], 43.0, -1.0, 3.0, Callable(), Color(0.80, 0.78, 0.74), 11, 5.0)
+	works.cliff([Vector3(-66, -44, 60), Vector3(-72, -44, 10), Vector3(-66, -44, -40), Vector3(-50, -44, -75)], 46.0, 9.0, 6.0, Callable(), Color(0.80, 0.78, 0.74), 12, 4.5)
+	works.ground(Rect2(-130, -110, 58, 190), func(x: float, z: float) -> float: return 0.5 + sin(x * 0.2) * 1.5 + cos(z * 0.13) * 2.0 + maxf(-90.0 - x, 0.0) * 0.8, 7.0, Color(0.80, 0.78, 0.74))
 	works.ground(Rect2(-80, -90, 70, 150), func(x: float, z: float) -> float: return -41.0 + sin(x * 0.3 + z * 0.17) * 2.5, 7.0, Color(0.6, 0.65, 0.7))
 	for fall: Array in [[-61.5, 14.0, 7.0], [-63.0, -14.0, 11.0], [-58.0, -48.0, 6.0]]:
 		for k in 2:
@@ -127,9 +128,9 @@ func _gorge() -> void:
 
 func _portal() -> void:
 	var skip := func(p: Vector3) -> bool: return Vector2(p.x - PORTAL.x, p.y - 3.5).length() < 17.0
-	works.cliff([Vector3(-62, -6, -72), Vector3(-34, -6, -66), Vector3(-10, -6, -63), Vector3(18, -6, -63), Vector3(46, -6, -60)], 62.0, 12.0, 4.0, skip, Color(0.85, 0.88, 0.93), 13, 3.0)
-	works.cliff([Vector3(30, -2, -78), Vector3(27, -2, -58), Vector3(28, -2, -30), Vector3(27, -2, 8), Vector3(24, -2, 22)], 44.0, 10.0, 4.0, Callable(), Color(0.85, 0.88, 0.93), 14, 3.4)
-	works.cliff([Vector3(30, -2, 18), Vector3(4, -2, 19), Vector3(-16, -2, 22)], 26.0, 8.0, 3.0, Callable(), Color(0.85, 0.88, 0.93), 15, 3.4)
+	works.cliff([Vector3(-62, -6, -72), Vector3(-34, -6, -66), Vector3(-10, -6, -63), Vector3(18, -6, -63), Vector3(46, -6, -60)], 62.0, 12.0, 4.0, skip, Color(0.80, 0.78, 0.74), 13, 3.0)
+	works.cliff([Vector3(30, -2, -78), Vector3(27, -2, -58), Vector3(28, -2, -30), Vector3(27, -2, 8), Vector3(24, -2, 22)], 44.0, 10.0, 4.0, Callable(), Color(0.80, 0.78, 0.74), 14, 3.4)
+	works.cliff([Vector3(30, -2, 18), Vector3(4, -2, 19), Vector3(-16, -2, 22)], 26.0, 8.0, 3.0, Callable(), Color(0.80, 0.78, 0.74), 15, 3.4)
 	g.push(PORTAL)
 	works.frame(LevelIndustry.arch(11.6, 3.5, 20), 1.8, 0.6, 3.4, DARK)
 	works.frame(LevelIndustry.arch(13.4, 3.5, 20), 2.6, 2.2, 5.0, LIGHT)
@@ -199,7 +200,7 @@ func _hall() -> void:
 		if p.z < -240.0:
 			return absf(p.x - EXIT.x) < 6.0 and p.y > -3.0 and p.y < 8.5
 		return false
-	works.cavern(HALL, Vector2(50, 67), 74.0, 0.14, 4.0, skip, Color(0.75, 0.76, 0.82), 21)
+	works.cavern(HALL, Vector2(50, 67), 74.0, 0.14, 4.0, skip, Color(0.78, 0.75, 0.71), 21)
 	g.push(Vector3(PORTAL.x, 0, -130))
 	works.frame(LevelIndustry.arch(11.6, 3.5, 16), 3.5, 0.5, 4.0, LIGHT)
 	g.pop()
@@ -338,7 +339,7 @@ func _drill() -> void:
 
 func _arena() -> void:
 	var skip := func(p: Vector3) -> bool: return p.z > -300.0 and absf(p.x - ARENA.x) < 6.0 and p.y < 8.5
-	works.cavern(ARENA + Vector3.DOWN * 0.6, Vector2(48, 44), 42.0, 0.3, 4.0, skip, Color(0.7, 0.73, 0.8), 31)
+	works.cavern(ARENA + Vector3.DOWN * 0.6, Vector2(48, 44), 42.0, 0.3, 4.0, skip, Color(0.76, 0.74, 0.70), 31)
 	g.push(ARENA + Vector3(0, 0, 42.0), PI)
 	works.frame(LevelIndustry.chamfer(10, 7.5, 2.2), 3.0, 1.5, 4.5, LIGHT)
 	g.pop()

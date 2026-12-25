@@ -20,6 +20,10 @@ const CHAPTER_COLORS: Array[Color] = [
 const VENT_COLORS: Array[Color] = [
 	Color(0.62, 0.72, 0.8), Color(0.15, 0.8, 1.0), Color(1.0, 0.4, 0.08), Color(0.5, 0.45, 1.0), Color(1.0, 0.66, 0.2),
 ]
+## Abweichende Düsen und Bodenfelder einzelner Level.
+const TRAP_COLORS: Dictionary[int, Color] = {
+	17: Color(1.0, 0.72, 0.2), 19: Color(0.6, 0.88, 1.0), 20: Color(1.0, 0.42, 0.08),
+}
 ## Level, deren Laserschranken hin und her fahren.
 const MOVING_LASERS: Array[int] = [8]
 ## Gegner nach Gefährlichkeit: Klasse, Punkte, erstes Level, am Boden.
@@ -189,7 +193,13 @@ func _start_boss() -> void:
 ## Modelle, die [Prewarm] beim Laden einmal zeigt.
 func get_models() -> Array[PackedScene]:
 	_boss_type = _load_boss_type()
-	return [FieldGenerator.MODEL, preload("res://src/enemies/models/crawler.scn")]
+	var models: Array[PackedScene] = [FieldGenerator.MODEL, preload("res://src/enemies/models/crawler.scn")]
+	for step: Dictionary in Missions.LEVELS.get(number, []):
+		if step.has("skin"):
+			models.append(FieldGenerator.SKINS[step.skin].model)
+		if step.has("item"):
+			models.append(QuestItem.MODELS[step.item])
+	return models
 
 
 func _load_boss_type() -> GDScript:
@@ -460,14 +470,29 @@ func _place_props() -> void:
 		if number in MOVING_LASERS:
 			gate.travel = 2.6
 		add_child(gate)
+	var trap_color: Color = TRAP_COLORS.get(number, VENT_COLORS[chapter])
 	for k in layout.vents.size():
-		add_child(FireVent.create(layout.vents[k], VENT_COLORS[chapter], (k % 3) * 1.1))
+		add_child(FireVent.create(layout.vents[k], trap_color, (k % 3) * 1.1))
+	var path := level.path
+	for k in path.plates.size():
+		var size := path.plate_sizes[k]
+		add_child(FloorTrap.create(_to_point(path.plates[k]), Vector2(size.x, size.y), size.z, path.plates[k].w, trap_color))
+	for k in path.holo_gates.size():
+		var size := path.holo_sizes[k]
+		add_child(HoloGate.create(_to_point(path.holo_gates[k]), Vector2(size.x, size.y), size.z, path.holo_gates[k].w))
+	for k in path.holograms.size():
+		var look := path.hologram_kinds[k]
+		add_child(Hologram.create(int(look.x) as Hologram.Kind, _to_point(path.holograms[k]), path.holograms[k].w, look.y))
 	for spot in layout.patrols:
 		_place_patrol(spot)
 	_gate = Barrier.wall(GATE_WIDTH, CHAPTER_COLORS[chapter])
 	_gate.position = Vector3(layout.gate.x, layout.gate.y, layout.gate.z)
 	_gate.rotation.y = layout.gate.w
 	add_child(_gate)
+
+
+static func _to_point(item: Vector4) -> Vector3:
+	return Vector3(item.x, item.y, item.z)
 
 
 func _place_patrol(spot: Vector3) -> void:
@@ -488,6 +513,7 @@ func _place_encounters() -> void:
 		encounter.setup(spot, step.kind if step else _choose_kind(k, spot), _create_waves(k, spot), color, step)
 		encounter.started.connect(_on_encounter_started)
 		encounter.finished.connect(_on_encounter_finished)
+		encounter.mistaken.connect(_on_signal_mistaken)
 		add_child(encounter)
 		encounters.append(encounter)
 
@@ -508,27 +534,29 @@ func _choose_kind(index: int, spot: EncounterSpot) -> Encounter.Kind:
 
 func _create_waves(index: int, spot: EncounterSpot) -> Array[Array]:
 	var is_small := spot.radius < 5.5
+	var is_airborne: bool = Missions.get_step(number, index).get("airborne", false)
 	var budget := (3.4 + threat * 0.24 + index * 0.45) * (0.7 if is_small else 1.0)
 	var count := 1 if number == 1 and index == 0 else (2 if threat < 9.0 or is_small else 3)
 	var waves: Array[Array] = []
 	for wave in count:
-		var group := _pick_group(budget * (0.85 + wave * 0.25), is_small)
+		var group := _pick_group(budget * (0.85 + wave * 0.25), is_small, is_airborne)
 		# Jede neue Gegnerart stellt sich in der ersten Kampfzone ihres Levels vor.
 		if index == 0 and wave == count - 1:
 			for entry in _roster:
-				if entry[2] == number and number > 1 and entry[0] not in group:
+				if entry[2] == number and number > 1 and entry[0] not in group and not is_airborne:
 					group[0] = entry[0]
 		waves.append(group)
 	return waves
 
 
 ## Stellt eine Gruppe zusammen, bis die Punkte verbraucht sind.
-func _pick_group(budget: float, prefers_flying: bool) -> Array:
+func _pick_group(budget: float, prefers_flying: bool, is_airborne := false) -> Array:
 	var group: Array = []
 	var heavy := 0
 	while budget >= 1.0 and group.size() < 7:
 		var options := _roster.filter(func(entry: Array) -> bool:
 			return entry[2] <= number and entry[1] <= budget and (entry[1] < 3.0 or heavy < 2) \
+					and not (is_airborne and entry[3]) \
 					and (not prefers_flying or not entry[3] or entry[1] <= 2.0 and _random.randf() < 0.45))
 		if options.is_empty():
 			options = [_roster[0]]
@@ -586,6 +614,12 @@ func _on_encounter_finished(encounter: Encounter) -> void:
 	pickups.scatter(Pickups.Kind.HEALTH, level.player.global_position + Vector3(0, 1.5, 0), 1)
 	if encounter.number == encounters.size() - 1:
 		_is_warned = true
+
+
+## Ein echtes Signal abgeschaltet: Die Anlage schlägt Alarm.
+func _on_signal_mistaken() -> void:
+	Sound.play_ui(&"ui_denied", 2.0)
+	hud.toast("Das war ein echtes Signal", "Die Anlage ruft Verstärkung")
 
 
 func _get_reward() -> int:

@@ -125,6 +125,16 @@ func test_boss_can_start_in_a_later_phase() -> void:
 	check(is_instance_valid(boss) and not boss.health.is_dead, "Kampf läuft")
 
 
+func test_boss_does_not_sink_where_the_floor_ray_misses() -> void:
+	var boss: Boss = STEEL_WARDEN.new()
+	# Weit neben der Halle gibt es keinen Boden.
+	boss.arena = _player.global_position + Vector3(0, 0, -900)
+	boss.position = boss.arena
+	_level.add_child(boss)
+	await _wait(240)
+	check(absf(boss.global_position.y - boss.arena.y) < 0.05, "Boss bleibt auf Höhe der Arena")
+
+
 func test_holding_continues_after_a_hit() -> void:
 	var item := Interactable.new()
 	item.hold_time = 1.0

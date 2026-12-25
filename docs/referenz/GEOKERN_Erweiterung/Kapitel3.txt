@@ -1,0 +1,45 @@
+KAPITEL III – Das glühende Reich (Text von Dennis, 2026-12-25)
+Je tiefer Taven vordringt, desto extremer werden die Temperaturen. Die künstlichen Anlagen sind zunehmend von Magma, glühendem Gestein und gewaltigen Erschütterungen bedroht.
+Nummerierung: 21 Feuergrenze, 22 Magmastrom, 23 Höllenschmiede, 24 Brennender Abgrund. Neu 25–30.
+
+LEVEL 25 – Aschestollen
+Umgebung: Dunkle vulkanische Tunnel mit schwarzer Asche, glühenden Felsspalten, zerstörten Belüftungsanlagen und schwach leuchtenden Notlampen.
+Geschichte: Nach der Durchquerung des brennenden Abgrunds entdeckt Taven einen alten Wartungsstollen, der durch immer neue Aschewolken unpassierbar wird.
+Missionsablauf: 1. Den verschütteten Wartungsstollen betreten. 2. Durch Bereiche mit stark eingeschränkter Sicht navigieren. 3. Die Lüftungssysteme reaktivieren. 4. Verborgene Wartungsroboter bekämpfen. 5. Den Zugang zu den Kühlleitungen öffnen.
+Endboss – Rußschleicher: Ein niedrig gebauter, schneller Roboter, der sich in Aschewolken verbirgt und überraschend angreift. Durch die Belüftungssysteme kann Taven seine Position sichtbar machen.
+Übergang: Der freigelegte Tunnel führt zu einem Netzwerk von Kühlleitungen tief im Erdmantel.
+
+LEVEL 26 – Kühladern
+Umgebung: Ein weit verzweigtes Netzwerk gigantischer Kühlrohre, Wärmetauscher, glühender Felsen und dampfender Wartungsplattformen.
+Geschichte: Die beschädigten Kühladern verursachen eine zunehmende Überhitzung der tiefer gelegenen Transportanlagen.
+Missionsablauf: 1. Die Kühlleitungsanlage erkunden. 2. Heiße Dampfausbrüche umgehen. 3. Drei lokale Kühlventile aktivieren. 4. Angreifende Reparaturmaschinen bekämpfen. 5. Die Temperatur des nächsten Durchgangs reduzieren.
+Endboss – Dampfweber: Eine spinnenartige Wartungsmaschine, die sich an Rohrleitungen entlangbewegt und heiße Dampfwolken erzeugt. Ihre Beine können einzeln außer Funktion gesetzt werden.
+Übergang: Die wiederhergestellte Kühlung ermöglicht den Zugang zu einer ungewöhnlichen Höhle aus vulkanischem Glas.
+
+LEVEL 27 – Glasgrenze
+Umgebung: Eine gewaltige Höhlenlandschaft aus schwarzem Obsidian, spiegelnden Gesteinsflächen, schmalen Brücken und orange leuchtenden Magmakanälen.
+Geschichte: Durch die extremen Temperaturen ist das Gestein stellenweise geschmolzen und anschließend zu scharfkantigen Glasformationen erstarrt.
+Missionsablauf: 1. Die vulkanische Glashöhle durchqueren. 2. Einstürzenden Glasplattformen ausweichen. 3. Gegner zwischen reflektierenden Gesteinswänden bekämpfen. 4. Ein blockiertes Transportterminal reaktivieren. 5. Den Weg zur seismischen Messstation freilegen.
+Endboss – Schmelzspiegel: Eine Kampfmaschine mit spiegelnder Panzerung, die direkte Energieangriffe zeitweise reflektiert. Nur ihre ungeschützten Gelenke und geöffneten Kühlflächen sind verwundbar.
+Übergang: Hinter der Glashöhle entdeckt Taven eine aktive Station zur Überwachung der Erdbeben.
+
+LEVEL 28 – Seismisches Feld
+Umgebung: Ein riesiger unterirdischer Hohlraum mit schwebend wirkenden Messplattformen, beschädigten Hängebrücken, vibrierenden Felswänden und tief gelegenen Magmaseen.
+Geschichte: Die Erschütterungen werden immer stärker. Taven benötigt aktuelle seismische Messwerte, um die verbleibende Zeit bis zur drohenden Katastrophe einschätzen zu können.
+Missionsablauf: 1. Die erste Messplattform erreichen. 2. Über instabile Wartungsbrücken navigieren. 3. Drei seismische Sensoren reaktivieren. 4. Die Messdaten an das tragbare Analysemodul übertragen. 5. Die zentrale Plattform verteidigen.
+Endboss – Bebenläufer: Eine bewegliche Maschine, die starke Erschütterungen erzeugt und einzelne Plattformabschnitte vorübergehend absinken lässt. Taven muss zwischen sicheren Bereichen wechseln.
+Übergang: Die Messungen bestätigen, dass GEOKERN zunehmend instabil wird. Taven muss den nächsten Wärmeknoten erreichen.
+
+LEVEL 29 – Thermischer Knoten
+Umgebung: Eine gigantische industrielle Wärmeregulierungsanlage mit rot glühenden Rohren, blauen Kühlmittelkanälen, großen Pumpen und gewaltigen Wärmetauschern.
+Geschichte: Ein Teil der von GEOKERN erzeugten überschüssigen Wärme staut sich in den tieferen Anlagen. Taven kann sie vorübergehend ableiten, um Zeit für seinen weiteren Abstieg zu gewinnen.
+Missionsablauf: 1. Die Wärmeregulierungsanlage betreten. 2. Zwischen heißen und gekühlten Wartungswegen wechseln. 3. Notfall-Wärmeableiter einschalten. 4. Die Anlage gegen feindliche Maschinen verteidigen. 5. Den Kühlmittelstrom zum Druckzugang reaktivieren.
+Endboss – Hitzefresser: Eine schwere Maschine mit einem glühenden Energiekern, die Wärme aus ihrer Umgebung aufnimmt. Je stärker sie sich auflädt, desto deutlicher werden ihre Schwachstellen sichtbar.
+Übergang: Die Temperatur in der Druckzugangsanlage sinkt weit genug, um die nächste Schleuse zu betreten.
+
+LEVEL 30 – Druckschwelle (Hauptboss)
+Umgebung: Eine massive Druckschleuse inmitten dunkler Gesteinsformationen mit gepanzerten Tunnelwänden, mechanischen Druckreglern und tiefen vertikalen Schächten.
+Geschichte: Taven erreicht eine Tiefe, in der der bisherige Schutzanzug nicht mehr ausreicht. Im Wartungsbereich befindet sich ein zusätzliches Druckschutzmodul.
+Missionsablauf: 1. Die äußeren Druckkammern betreten. 2. Die lokale Druckregulierung wiederherstellen. 3. Das verstärkte Druckschutzmodul bergen. 4. Den Anzug für die nächste Tiefenzone aufrüsten. 5. Das zentrale Drucktor öffnen.
+Endboss – Tiefenklammer: Eine schwer gepanzerte Maschine mit gewaltigen mechanischen Klammern, die unterschiedliche Bereiche der Arena blockiert. Während ihrer langsamen Greifangriffe werden ihre Antriebselemente angreifbar.
+Übergang zu Kapitel IV: Taven erreicht Level 31 – Druckzone und dringt in die gefährlichsten Tiefen der Anlage vor.

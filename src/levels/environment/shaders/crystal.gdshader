@@ -20,10 +20,14 @@ void fragment() {
 	vec3 inside = world_position - (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz * 0.7;
 	float veins = texture(noise_map, vec2(inside.x + inside.z, inside.y * 0.55) * 0.17).r;
 	float fine = texture(noise_map, vec2(inside.x - inside.z, inside.y * 0.8) * 0.42).a;
-	float inner = smoothstep(0.3, 0.75, veins * 0.65 + fine * 0.35);
+	float inner = mix(0.42, smoothstep(0.25, 0.80, veins * 0.75 + fine * 0.25), 0.45);
 	float rim = pow(1.0 - facing, 3.0);
 	// Jede Facette fängt das Licht anders.
-	float facet = 0.75 + 0.35 * dot(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), normalize(vec3(0.5, 0.7, 0.3)));
+	vec3 outward = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float facet = 0.78 + 0.46 * dot(outward, normalize(vec3(0.5, 0.7, 0.3)));
+	// Glanz wie auf geschliffenem Glas: ein heller Himmelsstreifen, der mit dem Blick wandert.
+	vec3 mirrored = reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, outward);
+	float sheen = smoothstep(0.30, 0.42, mirrored.y) * (1.0 - smoothstep(0.55, 0.80, mirrored.y));
 	float glow = (0.34 + inner * 0.95 + rim * 0.7) * facet * mix(1.25, 0.85, COLOR.a);
-	ALBEDO = COLOR.rgb * glow + vec3(1.0) * (inner * inner * 0.22 + rim * 0.16) * facet;
+	ALBEDO = COLOR.rgb * glow + vec3(1.0) * (inner * inner * 0.14 + rim * 0.22 + sheen * 0.10) * facet;
 }

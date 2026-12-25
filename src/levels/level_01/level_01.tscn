@@ -2,15 +2,20 @@
 
 [ext_resource type="Script" path="res://src/levels/level.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/levels/level_01/level_01_environment.scn" id="2"]
-[ext_resource type="Shader" path="res://src/levels/environment/shaders/overcast_sky.gdshader" id="3"]
+[ext_resource type="Shader" path="res://src/levels/environment/shaders/sunset_sky.gdshader" id="3"]
 [ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="4"]
-[ext_resource type="Script" path="res://src/levels/environment/rain.gd" id="5"]
+[ext_resource type="Script" path="res://src/levels/environment/motes.gd" id="5"]
 [ext_resource type="Script" path="res://src/levels/environment/hologram_map.gd" id="6"]
 [ext_resource type="Resource" path="res://src/levels/level_01/level_01_path.tres" id="7"]
+[ext_resource type="Script" path="res://src/core/graphics/film_look_settings.gd" id="8"]
+[ext_resource type="Script" path="res://src/levels/environment/birds.gd" id="9"]
 
 [sub_resource type="ShaderMaterial" id="sky_material"]
 shader = ExtResource("3")
 shader_parameter/noise_map = ExtResource("4")
+shader_parameter/horizon = Color(0.8, 0.63, 0.48, 1)
+shader_parameter/sun_color = Color(1, 0.74, 0.47, 1)
+shader_parameter/energy = 0.9
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_material")
@@ -20,23 +25,30 @@ radiance_size = 2
 [sub_resource type="Environment" id="environment"]
 background_mode = 2
 sky = SubResource("sky")
-ambient_light_source = 3
-ambient_light_energy = 1.5
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.64, 0.68, 1)
+ambient_light_energy = 1.7
 reflected_light_source = 2
 tonemap_mode = 3
 tonemap_exposure = 1.0
 tonemap_white = 6.0
 ssao_enabled = true
 glow_enabled = true
-glow_intensity = 0.7
-glow_bloom = 0.05
+glow_intensity = 0.45
+glow_bloom = 0.02
 glow_hdr_threshold = 0.95
 fog_enabled = true
-fog_light_color = Color(0.40, 0.455, 0.51, 1)
-fog_density = 0.0045
+fog_light_color = Color(0.46, 0.44, 0.42, 1)
+fog_sun_scatter = 0.08
+fog_density = 0.0055
 fog_sky_affect = 0.0
 fog_height = 1.0
 fog_height_density = 0.03
+
+[sub_resource type="Resource" id="film_look"]
+script = ExtResource("8")
+shafts = 0.35
+light_tint = Color(0.515, 0.5, 0.475, 1)
 
 [node name="Level01" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
 script = ExtResource("1")
@@ -44,25 +56,35 @@ world_environment = NodePath("WorldEnvironment")
 sun = NodePath("Sun")
 spawn_point = NodePath("SpawnPoint")
 path = ExtResource("7")
+film_look = SubResource("film_look")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866, 0.383, -0.321, 0, 0.643, 0.766, 0.5, -0.663, 0.557, 0, 30, 0)
-light_color = Color(0.8, 0.88, 1, 1)
-light_energy = 0.55
+transform = Transform3D(-0.9846, -0.0411, 0.170, 0, 0.972, 0.235, -0.1749, 0.2314, -0.957, 0, 30, 0)
+light_color = Color(1, 0.74, 0.47, 1)
+light_energy = 2.4
 shadow_enabled = true
-shadow_opacity = 0.55
+shadow_opacity = 0.95
+directional_shadow_pancake_size = 150.0
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.05, 0)
 
 [node name="Environment" parent="." instance=ExtResource("2")]
 
-[node name="Rain" type="MeshInstance3D" parent="." node_paths=PackedStringArray("environment")]
+[node name="Motes" type="MeshInstance3D" parent="."]
 script = ExtResource("5")
-environment = NodePath("../Environment")
+count = 380
+color = Color(1, 0.8, 0.5, 1)
+opacity = 0.5
+size = 0.016
+drift = Vector3(0.35, 0.06, 0.1)
+
+[node name="Birds" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 44, -150)
+script = ExtResource("9")
 
 [node name="Hologram" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -146)

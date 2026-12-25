@@ -16,6 +16,18 @@ extends Resource
 @export var belts := PackedVector3Array()
 ## Breite und Tempo je Förderband. Negatives Tempo läuft dem Weg entgegen.
 @export var belt_motion := PackedVector2Array()
+## Bodenflächen, die im Takt unter Strom stehen oder glühen: Mitte und Versatz im Takt.
+@export var plates := PackedVector4Array()
+## Dazu Breite, Länge und Drehung.
+@export var plate_sizes := PackedVector3Array()
+## Holowände quer zum Weg: Mitte des Fußes und Versatz im Takt.
+@export var holo_gates := PackedVector4Array()
+## Dazu Breite, Höhe und Drehung.
+@export var holo_sizes := PackedVector3Array()
+## Projektionen als Kulisse: Fußpunkt und Drehung.
+@export var holograms := PackedVector4Array()
+## Dazu Art ([enum Hologram.Kind]) und Größe.
+@export var hologram_kinds := PackedVector2Array()
 
 
 func get_length() -> float:

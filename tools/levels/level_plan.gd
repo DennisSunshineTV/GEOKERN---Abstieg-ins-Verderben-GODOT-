@@ -25,6 +25,7 @@ var station: LevelStation
 var depths: LevelDepths
 var mantle: LevelMantle
 var crust: LevelCrust
+var labs: LevelLabs
 var route: LevelRoute
 
 
@@ -37,9 +38,17 @@ func _setup(geometry: LevelGeometry, number: int, start: Vector3, base: float) -
 	depths = LevelDepths.new(g)
 	mantle = LevelMantle.new(g, kit, works)
 	crust = LevelCrust.new(g, kit, works)
+	labs = LevelLabs.new(g, kit, works, mantle)
 	route = LevelRoute.new(g, kit, works, start)
 	route.crust = crust
 	route.base = base
+
+
+## Projektion im aktuellen Koordinatensystem.
+func _hologram(kind: Hologram.Kind, position: Vector3, yaw := 0.0, size := 1.0) -> void:
+	var spot := g.to_world(position)
+	route.path.holograms.append(Vector4(spot.x, spot.y, spot.z, yaw + g.get_yaw()))
+	route.path.hologram_kinds.append(Vector2(kind, size))
 
 
 func _finish(baker: LevelBaker) -> void:

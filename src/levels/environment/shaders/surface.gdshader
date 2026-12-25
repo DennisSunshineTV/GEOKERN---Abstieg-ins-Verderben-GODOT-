@@ -1,5 +1,5 @@
 shader_type spatial;
-// Beton, Stahl, Boden und Fels. Das Lampenlicht ist je Vertex vorberechnet, dadurch
+// Beton, Stahl, Boden, Erde und Blech. Das Lampenlicht ist je Vertex vorberechnet, dadurch
 // sind beliebig viele Lampen möglich.
 
 #include "baked_light.gdshaderinc"
@@ -19,11 +19,12 @@ uniform float shine : hint_range(0.0, 1.0) = 1.0;
 uniform float brightness : hint_range(0.5, 4.0) = 1.0;
 // Wie deutlich sich die Umgebung in Böden spiegelt. Wirkt bei flachem Blick quadratisch:
 // Der halbe Wert ergibt ein Viertel der Spiegelung.
-uniform float mirror : hint_range(0.0, 1.0) = 0.13;
+uniform float mirror : hint_range(0.0, 1.0) = 0.13; // bei Pfützen
 
-// Glut in den tiefen Rissen, für Fels im Erdmantel. 0 = kalter Stein.
-uniform float ember : hint_range(0.0, 4.0) = 0.0;
-uniform vec3 ember_color : source_color = vec3(1.0, 0.33, 0.05);
+// Rauheit stehender Pfützen. Kleine Werte zeigen das Spiegelbild scharf.
+uniform float water_roughness : hint_range(0.02, 1.0) = 0.34;
+// Was sich in Fugen und Senken ablagert: Erde, Moos, Staub. Alpha = Menge.
+instance uniform vec4 ground_cover : source_color = vec4(0.0);
 
 varying vec3 world_position;
 varying float upward;
@@ -56,9 +57,26 @@ void fragment() {
 	vec3 orm = texture(orm_map, uv).rgb;
 	vec2 bump = (texture(normal_map, uv).xy * 2.0 - 1.0) * normal_strength;
 	// Großflächige Helligkeit bricht die Wiederholung der Kacheln.
-	float variation = texture(noise_map, world_position.xz * 0.021 + world_position.y * 0.013).r;
-	vec3 albedo = surface.rgb * COLOR.rgb * brightness * (0.62 + variation * 0.76);
+	vec4 broad = texture(noise_map, world_position.xz * 0.021 + world_position.y * 0.013);
+	vec3 albedo = surface.rgb * COLOR.rgb * brightness * (0.80 + broad.r * 0.40);
 	float roughness = orm.g;
+	// Wände: lange Wasserläufer über mehrere Tafeln hinweg. Winkel ohne Himmel sind schmutzig.
+	float across = world_position.x + world_position.z;
+	float streak = texture(noise_map, vec2(across * 0.13, world_position.y * 0.011)).g * 0.65
+			+ texture(noise_map, vec2(across * 0.47, world_position.y * 0.019 + 0.3)).a * 0.35;
+	float soot = smoothstep(0.50, 0.68, streak) * (1.0 - upward);
+	albedo *= 1.0 - soot * 0.42;
+	albedo *= mix(vec3(0.74, 0.71, 0.67), vec3(1.0), smoothstep(0.05, 0.55, baked.a));
+	// Erde und Moos wandern von den Senken her über den Boden
+	float cover = 0.0;
+	if (ground_cover.a > 0.0) {
+		vec4 patches = texture(noise_map, world_position.xz * 0.037 + 0.21);
+		float crumbs = texture(noise_map, world_position.xz * 0.83).a;
+		cover = smoothstep(0.0, 0.16, patches.r * 0.62 + patches.a * 0.30 + (crumbs - 0.5) * 0.20
+				+ (0.5 - surface.a) * 0.26 - 0.86 + ground_cover.a * 0.52) * upward;
+		albedo = mix(albedo, ground_cover.rgb * (0.45 + crumbs * 1.1), cover * 0.90);
+		roughness = mix(roughness, 0.95, cover);
+	}
 
 	float wetness = baked_direction.w;
 	float specular = 0.5;
@@ -70,8 +88,9 @@ void fragment() {
 		float film = wetness * mix(0.35, 1.0, upward);
 		albedo *= 1.0 - film * 0.18 - water * 0.16;
 		roughness = mix(roughness, roughness * 0.7, film * shine);
-		roughness = mix(roughness, 0.34, water);
-		specular = mix(0.5, mirror, upward);
+		albedo = mix(albedo, albedo * 0.45, water * step(water_roughness, 0.3));
+		roughness = mix(roughness, water_roughness, water);
+		specular = mix(0.5, mix(0.13, mirror, water), upward) * (1.0 - cover * (1.0 - water) * 0.6);
 		bump *= 1.0 - water * 0.96;
 		float near = 1.0 - smoothstep(9.0, 16.0, -VERTEX.z);
 		if (water * near > 0.05 && wetness > 0.85) {
@@ -85,20 +104,13 @@ void fragment() {
 			+ normal * sqrt(max(1.0 - dot(bump, bump), 0.05)));
 	NORMAL = detailed;
 	ALBEDO = albedo;
-	METALLIC = orm.b;
+	METALLIC = orm.b * (1.0 - cover);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
-	AO = orm.r * baked.a;
+	// Ein Rest Streulicht erreicht jede Ecke, völlig schwarze Decken wirken wie Löcher.
+	AO = orm.r * mix(0.13, 1.0, baked.a);
 	AO_LIGHT_AFFECT = 0.0;
 
 	EMISSION = shade_baked(baked, baked_direction.xyz, normal, detailed, VIEW, albedo,
-			roughness, orm.b, specular * 2.0) * orm.r;
-	if (ember > 0.0) {
-		vec2 drift = world_position.xz * 0.013 + world_position.y * vec2(0.017, 0.029);
-		float area = smoothstep(0.50, 0.68, texture(noise_map, drift).r);
-		float crack = 1.0 - smoothstep(0.40, 0.56, surface.a);
-		float pulse = 0.8 + 0.2 * sin(TIME * 0.7 + drift.x * 9.0);
-		vec3 hot = mix(ember_color, vec3(1.0, 0.72, 0.28), crack * area);
-		EMISSION += hot * (crack * area * 1.4 + area * area * 0.045) * ember * pulse;
-	}
+			roughness, orm.b * (1.0 - cover), specular * 2.0) * orm.r;
 }

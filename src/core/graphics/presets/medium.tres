@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_hsd40")
 display_name = "Mittel"
-msaa = 1
+msaa = 2
+ssao = true
 shadow_filter = 1
 shadow_distance = 70.0

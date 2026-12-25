@@ -3,7 +3,8 @@ extends SceneTree
 ## Kämpfe findet das Werkzeug selbst. Bei allen anderen schreibt
 ## tools/bake_level.gd den Verlauf.
 ##
-## godot --headless --path . --script res://tools/bake_paths.gd
+## godot --headless --path . --script res://tools/bake_paths.gd -- 1 2
+## Ohne Nummern kommen alle an die Reihe.
 
 const LEVELS := {
 	1: {"arena": Vector3(0, 0, -322), "radius": 33.0, "route": [
@@ -16,10 +17,10 @@ const LEVELS := {
 		Vector3(4, 0, -133),
 		Vector3(9.6, 0, -141.5),
 		Vector3(20.8, 4.2, -136.2),
-		Vector3(23.8, 0, -146),
-		Vector3(16.8, 0, -162.8),
-		Vector3(7, 0, -168.9),
-		Vector3(0, 0, -170),
+		Vector3(22.6, 4.2, -146.2),
+		Vector3(16.1, 4.2, -161.6),
+		Vector3(6.9, 4.2, -167.9),
+		Vector3(0.3, 4.2, -169),
 		Vector3(0, 0, -181),
 		Vector3(-0.6, 0, -189),
 		Vector3(-0.6, 0, -193.5),
@@ -255,7 +256,10 @@ func _initialize() -> void:
 
 
 func _bake() -> void:
+	var wanted := OS.get_cmdline_user_args()
 	for number: int in LEVELS:
+		if not wanted.is_empty() and str(number) not in wanted:
+			continue
 		var folder := "res://src/levels/level_%02d/level_%02d" % [number, number]
 		var environment: Node3D = load(folder + "_environment.scn").instantiate()
 		root.add_child(environment)

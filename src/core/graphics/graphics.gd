@@ -53,6 +53,22 @@ static func pick_quality(forward_plus: bool, type: RenderingDevice.DeviceType,
 func apply_to_environment(target: Environment, authored: Environment) -> void:
 	target.glow_enabled = authored.glow_enabled and preset.glow
 	target.ssao_enabled = authored.ssao_enabled and preset.ssao
+	_apply_look(target, authored)
+
+
+## Gemeinsamer Bildstil aller Level: weite Lichthöfe, tiefe Ecken, klare Farben. Die Level
+## bestimmen Licht und Nebel, der Stil liegt nur hier.
+func _apply_look(target: Environment, authored: Environment) -> void:
+	target.glow_intensity = authored.glow_intensity * 1.6
+	target.glow_bloom = authored.glow_bloom + 0.07
+	target.glow_hdr_threshold = authored.glow_hdr_threshold - 0.10
+	target.ssao_radius = 1.4
+	target.ssao_intensity = 2.6
+	target.ssao_power = 1.4
+	target.ssao_light_affect = 0.25
+	target.adjustment_enabled = true
+	target.adjustment_contrast = 1.06
+	target.adjustment_saturation = 1.10
 
 
 ## Effekte, die nur Forward+ kennt. Das Level gibt sie getrennt an, weil Godot schon

@@ -9,7 +9,7 @@ const DARK := LevelKit.DARK
 const LIGHT := LevelKit.LIGHT
 const AMBER := LevelKit.AMBER
 const TEAL := LevelKit.TEAL
-const BLUE := LevelIndustry.BLUE
+const BLUE := Color(0.52, 0.76, 0.90)
 
 const SHAFT := Vector3(0, 0, -82)
 const RADIUS := 40.0
@@ -17,7 +17,8 @@ const RADIUS := 40.0
 const PATH := 33.5
 const EXIT := -36.0
 const ARENA := Vector3(0, EXIT, -190)
-const DEEP_BLUE := Color(0.14, 0.46, 0.78)
+const LANTERN := Color(1.0, 0.78, 0.52)
+const DEEP_BLUE := Color(0.26, 0.47, 0.60)
 
 var g: LevelGeometry
 var kit: LevelKit
@@ -32,9 +33,10 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	land = LevelLandmarks.new(g, kit)
 	works = LevelIndustry.new(g, kit)
 	baker.cover_area = Rect2i(-60, -245, 120, 265)
-	baker.lamp_scale = 2.0
-	baker.min_sky = 0.42
-	baker.damp = 0.75
+	baker.lamp_scale = 2.6
+	baker.min_sky = 0.24
+	baker.damp = 0.6
+	baker.ground_cover = Color(0.15, 0.15, 0.145, 0.35)
 	baker.probes = [
 		[Vector3(1, 8, -18), Vector3(44, 26, 52), 2.4],
 		[Vector3(0, -14, -82), Vector3(92, 70, 88), -12.0],
@@ -64,7 +66,7 @@ static func _station(degrees: float, y: float) -> Vector3:
 func _hall() -> void:
 	works.platform(Vector3(1, 0, -19), Vector2(36, 50), 1.4)
 	var skip := func(p: Vector3) -> bool: return p.z < -34.0 and absf(p.x - 1.0) < 13.0 and p.y < 19.0
-	works.cavern(Vector3(1, -1, -15), Vector2(20, 25), 27.0, 0.0, 3.0, skip, Color(0.72, 0.75, 0.82), 41)
+	works.cavern(Vector3(1, -1, -15), Vector2(20, 25), 27.0, 0.0, 3.0, skip, Color(0.76, 0.75, 0.73), 41)
 	# Großer Rahmen am Übergang zum Schacht
 	g.push(Vector3(1, 0, -38))
 	works.frame(LevelIndustry.chamfer(25, 17, 5), 6.0, 0.5, 4.0, DARK, Surface.STEEL)
@@ -145,7 +147,7 @@ func _shaft() -> void:
 		if p.z < -110.0:
 			return p.y > EXIT - 1.0 and p.y < EXIT + 8.0 and absf(p.x) < 6.0
 		return false
-	works.cavern(SHAFT + Vector3.DOWN * 72.0, Vector2(RADIUS + 2.0, RADIUS + 2.0), 128.0, 0.0, 3.4, skip, Color(0.62, 0.68, 0.8), 42, 3.4, 1.0)
+	works.cavern(SHAFT + Vector3.DOWN * 72.0, Vector2(RADIUS + 2.0, RADIUS + 2.0), 128.0, 0.0, 3.4, skip, Color(0.68, 0.70, 0.73), 42, 3.4, 1.0)
 	g.quad(Surface.ENERGY, SHAFT + Vector3(-50, -62, 50), SHAFT + Vector3(50, -62, 50), SHAFT + Vector3(50, -62, -50), SHAFT + Vector3(-50, -62, -50), DEEP_BLUE, 9.0)
 	# Lichtadern in der Wand und Schleier davor
 	for k in 9:
@@ -157,11 +159,11 @@ func _shaft() -> void:
 			var low := Vector3.UP * height * part / 5.0
 			var high := Vector3.UP * (height * (part + 0.35 + g.random.randf() * 0.5) / 5.0)
 			g.quad(Surface.GLOW, foot + side + low, foot - side + low, foot - side + high, foot + side + high, BLUE, 9.0)
-			g.add_lamp(foot + (low + high) * 0.5 - LevelGeometry.polar(2.5, a), BLUE, 150.0, 25.0)
-		works.light_shaft(foot - LevelGeometry.polar(3.0, a), height * 1.1, 17.0, Color(0.05, 0.16, 0.24), Color(0.01, 0.035, 0.055), 0.45)
+			g.add_lamp(foot + (low + high) * 0.5 - LevelGeometry.polar(2.5, a), BLUE, 36.0, 25.0)
+		works.light_shaft(foot - LevelGeometry.polar(3.0, a), height * 1.1, 17.0, Color(0.045, 0.085, 0.11), Color(0.010, 0.022, 0.030), 0.45)
 	for k in 7:
-		g.add_lamp(SHAFT + LevelGeometry.polar(18.0, TAU * k / 7.0, -54), DEEP_BLUE, 420.0, 40.0)
-	works.light_shaft(SHAFT + Vector3(0, -62, 0), 95.0, 46.0, Color(0.04, 0.13, 0.20), Color.BLACK, 0.55)
+		g.add_lamp(SHAFT + LevelGeometry.polar(18.0, TAU * k / 7.0, -54), DEEP_BLUE, 170.0, 40.0)
+	works.light_shaft(SHAFT + Vector3(0, -62, 0), 95.0, 46.0, Color(0.035, 0.075, 0.10), Color.BLACK, 0.55)
 	# Stützen an der Wand
 	for k in 10:
 		var a := TAU * (k + 0.5) / 10.0
@@ -201,6 +203,8 @@ func _descent() -> void:
 	var along := (b - a).normalized()
 	var length := a.distance_to(b)
 	works.deck(a, a + along * 18.0, 4.0)
+	_lanterns(a, a + along * 18.0, 4.0)
+	_lanterns(a + along * 42.2, a + along * length, 4.0)
 	works.deck(a + along * 20.2, a + along * 26.0, 4.0, LevelIndustry.LEFT)
 	works.deck(a + along * 34.0, a + along * 40.0, 4.0, LevelIndustry.RIGHT)
 	works.deck(a + along * 42.2, a + along * length, 4.0)
@@ -229,11 +233,29 @@ func _next_station(from: Vector3, stop: Vector2, turn: float, broken: bool) -> V
 		var half := length * 0.5
 		works.deck(from, from + along * (half - 1.1), 3.8, outside)
 		works.deck(from + along * (half + 1.1), to, 3.8, outside)
+		_lanterns(from, from + along * (half - 1.1), 3.8)
+		_lanterns(from + along * (half + 1.1), to, 3.8)
 	else:
 		works.deck(from, to, 3.8, outside)
+		_lanterns(from, to, 3.8)
 	if stop.y != EXIT:
 		return _open_station(stop, turn)
 	return middle
+
+
+## Stegleuchten außen am Geländer, abwechselnd links und rechts.
+func _lanterns(from: Vector3, to: Vector3, width: float) -> void:
+	var side := Vector3(to.x - from.x, 0, to.z - from.z).normalized().cross(Vector3.UP)
+	var count := maxi(1, roundi(from.distance_to(to) / 8.0))
+	for k in count:
+		var outward := side if k % 2 == 0 else -side
+		g.push(from.lerp(to, (k + 0.5) / count) + outward * (width * 0.5 + 0.14), atan2(-outward.x, -outward.z))
+		g.box(Surface.RUST, Vector3(0, 1.3, 0), Vector3(0.09, 3.8, 0.09), 0.0, false, DARK)
+		g.box(Surface.STEEL, Vector3(0, 3.16, 0.45), Vector3(0.07, 0.07, 0.95), 0.0, false, DARK)
+		g.box(Surface.STEEL, Vector3(0, 3.10, 0.95), Vector3(0.24, 0.09, 0.56), 0.02, false, DARK)
+		kit.light_strip(Vector3(0, 3.03, 0.73), Vector3(0, 3.03, 1.17), Vector3.DOWN, LANTERN, 4.0, 0.14, 6.0)
+		g.add_lamp(Vector3(0, 2.8, 0.95), LANTERN, 20.0, 13.0)
+		g.pop()
 
 
 func _open_station(stop: Vector2, turn: float) -> Vector3:
@@ -269,7 +291,7 @@ func _exit() -> void:
 
 func _arena() -> void:
 	var skip := func(p: Vector3) -> bool: return p.z > -165.0 and absf(p.x) < 6.0 and p.y > EXIT - 1.5 and p.y < EXIT + 8.0
-	works.cavern(ARENA + Vector3.DOWN * 16.0, Vector2(49, 44), 84.0, 0.0, 4.0, skip, Color(0.62, 0.68, 0.8), 43, 3.2, 0.8)
+	works.cavern(ARENA + Vector3.DOWN * 16.0, Vector2(49, 44), 84.0, 0.0, 4.0, skip, Color(0.68, 0.70, 0.73), 43, 3.2, 0.8)
 	g.push(ARENA)
 	g.quad(Surface.ENERGY, Vector3(-56, -13, 52), Vector3(56, -13, 52), Vector3(56, -13, -52), Vector3(-56, -13, -52), DEEP_BLUE, 9.0)
 	g.push(Vector3(0, 0, 43), PI)
@@ -311,11 +333,11 @@ func _arena() -> void:
 			var low := Vector3.UP * (part * 14.0)
 			var high := low + Vector3.UP * g.random.randf_range(5, 12)
 			g.quad(Surface.GLOW, foot + side + low, foot - side + low, foot - side + high, foot + side + high, BLUE, 9.0)
-			g.add_lamp(foot + (low + high) * 0.5 - LevelGeometry.polar(2.5, a), BLUE, 150.0, 26.0)
-		works.light_shaft(foot - LevelGeometry.polar(2.0, a), 60.0, 18.0, Color(0.05, 0.16, 0.24), Color(0.01, 0.035, 0.055), 0.45)
+			g.add_lamp(foot + (low + high) * 0.5 - LevelGeometry.polar(2.5, a), BLUE, 36.0, 26.0)
+		works.light_shaft(foot - LevelGeometry.polar(2.0, a), 60.0, 18.0, Color(0.045, 0.085, 0.11), Color(0.010, 0.022, 0.030), 0.45)
 		works.trestle(LevelGeometry.polar(38.0, a + 0.3, 38), 52.0, Vector2(3, 3))
-	works.light_shaft(Vector3(0, 0, -4), 66.0, 28.0, Color(0.02, 0.04, 0.06), Color(0.10, 0.20, 0.28))
-	g.add_lamp(Vector3(0, 32, 0), Color(0.45, 0.7, 1.0), 1300.0, 76.0)
+	works.light_shaft(Vector3(0, 0, -4), 66.0, 28.0, Color(0.02, 0.03, 0.04), Color(0.12, 0.17, 0.21))
+	g.add_lamp(Vector3(0, 32, 0), Color(0.72, 0.84, 0.95), 1000.0, 76.0)
 	# Laufsteg im Bogen über der Arena
 	for k in 9:
 		var a := -PI * 0.5 - 1.3 + k * 0.29

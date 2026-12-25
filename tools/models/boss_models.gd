@@ -9,6 +9,7 @@ func bake() -> void:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	BossModelsUpper.new().bake(FOLDER)
 	BossModelsCrust.new().bake(FOLDER)
+	BossModelsArchive.new().bake(FOLDER)
 	BossModelsLower.new().bake(FOLDER)
 
 

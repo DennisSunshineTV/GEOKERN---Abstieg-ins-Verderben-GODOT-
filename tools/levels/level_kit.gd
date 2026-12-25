@@ -18,11 +18,15 @@ const LIGHT := Color(1.25, 1.22, 1.16)
 const HAZARD := Color(0.86, 0.60, 0.06, 0.0)
 
 var g: LevelGeometry
+## Farbe der Geländer, soweit nicht anders angegeben.
+var rail := YELLOW
+var nature: LevelNature
 var _rock_seed := 100
 
 
 func _init(geometry: LevelGeometry) -> void:
 	g = geometry
+	nature = LevelNature.new(g)
 
 
 # --- Licht -------------------------------------------------------------------
@@ -69,7 +73,7 @@ func bollard(position: Vector3, height := 2.2, color := AMBER) -> void:
 # --- Bauteile ----------------------------------------------------------------
 
 ## Geländer entlang von Punkten. Sperrt den Weg bis Hüfthöhe.
-func railing(points: PackedVector3Array, color := YELLOW, lit := false) -> void:
+func railing(points: PackedVector3Array, color := rail, lit := false) -> void:
 	for k in points.size() - 1:
 		var a := points[k]
 		var b := points[k + 1]
@@ -324,19 +328,14 @@ func floor_cable(points: PackedVector3Array, radius := 0.05) -> void:
 	g.tube(Surface.STEEL, curve.tessellate(4, 8.0), radius, 6, Color(0.12, 0.12, 0.13))
 
 
-func banner(position: Vector3, yaw: float, width := 1.8, length := 6.0, color := Color(0.42, 0.07, 0.06)) -> void:
+## Zerrissenes Banner der Anlage, hängt von [param position] herab.
+func banner(position: Vector3, yaw: float, width := 1.8, length := 6.0, kind := LevelRuins.Sign.LONG_BANNER,
+		color := Color.WHITE) -> void:
 	g.push(position, yaw)
-	g.tube(Surface.STEEL, [Vector3(-width * 0.6, 0, 0.1), Vector3(width * 0.6, 0, 0.1)], 0.05, 6, DARK)
-	var strips := 5
-	for k in strips:
-		var a := -width * 0.5 + width * k / strips
-		var b := a + width / strips
-		var end := length * g.random.randf_range(0.8, 1.0)
-		var bulge := 0.1 + 0.07 * sin(k * 1.9)
-		var next := 0.1 + 0.07 * sin((k + 1) * 1.9)
-		g.quad(Surface.FOLIAGE, Vector3(a, -end, bulge), Vector3(b, -end * g.random.randf_range(0.94, 1.03), next), Vector3(b, 0, 0.1), Vector3(a, 0, 0.1), Color(color, 0.25))
-	# Helles Feld mit stilisiertem Kern als Zeichen der Anlage
-	g.quad(Surface.FOLIAGE, Vector3(-width * 0.24, -length * 0.42, 0.2), Vector3(0, -length * 0.54, 0.2), Vector3(width * 0.24, -length * 0.42, 0.2), Vector3(0, -length * 0.3, 0.2), Color(0.5, 0.46, 0.4, 0.25))
+	g.tube(Surface.STEEL, [Vector3(-width * 0.56, 0, 0.1), Vector3(width * 0.56, 0, 0.1)], 0.05, 6, DARK)
+	var n := Vector3.BACK
+	g.card(Surface.SIGN, [Vector3(-width * 0.5, -length, 0.16), Vector3(width * 0.5, -length, 0.16), Vector3(width * 0.5, 0, 0.1), Vector3(-width * 0.5, 0, 0.1)],
+			[n, n, n, n], LevelRuins.get_cell(kind), Color(color, 1.0), Color(color, 0.02), 10, 4)
 	g.pop()
 
 
@@ -370,43 +369,13 @@ func rubble(center: Vector3, radius: float, count: int, height := 1.0) -> void:
 			g.tube(Surface.STEEL, [position, position + direction * 0.9, position + direction * 1.5 + Vector3(0.25, 0.1, 0.1)], 0.03, 5, Color(0.5, 0.32, 0.2))
 
 
-func grass(position: Vector3, radius := 0.6, count := 22, color := Color(0.62, 0.54, 0.22)) -> void:
-	g.is_detail = true
-	for k in count:
-		var foot := position + LevelGeometry.polar(radius * sqrt(g.random.randf()), g.random.randf() * TAU)
-		var lean := LevelGeometry.polar(g.random.randf_range(0.08, 0.3), g.random.randf() * TAU)
-		var height := g.random.randf_range(0.25, 0.65)
-		var side := lean.cross(Vector3.UP).normalized() * 0.022
-		var tone := color.lerp(Color(0.36, 0.44, 0.17), g.random.randf())
-		_blade(foot, foot + lean * 0.4 + Vector3.UP * height * 0.6, foot + lean + Vector3.UP * height, side, tone)
-	g.is_detail = false
+func grass(position: Vector3, radius := 0.6, count := 22) -> void:
+	nature.tuft(position, radius, maxi(2, count / 6))
 
 
 ## Ranken, die von einer Kante herabhängen. [param outward] zeigt von der Wand weg.
 func vines(from: Vector3, to: Vector3, outward: Vector3, length := 3.0, density := 4.0) -> void:
-	var count := roundi(from.distance_to(to) * density)
-	for k in count:
-		var top := from.lerp(to, g.random.randf()) + outward * g.random.randf_range(0.02, 0.18)
-		var reach := length * g.random.randf_range(0.25, 1.0)
-		var leaves := roundi(reach * 7.0)
-		for m in leaves:
-			var t := (m + 1.0) / leaves
-			var spot := top + Vector3.DOWN * reach * t + Vector3(g.random.randf_range(-0.12, 0.12), 0, g.random.randf_range(-0.12, 0.12))
-			var tone := Color(0.27, 0.36, 0.13).lerp(Color(0.62, 0.48, 0.14), g.random.randf() * g.random.randf())
-			tone.a = t * 0.8
-			var side := LevelGeometry.polar(g.random.randf_range(0.05, 0.1), g.random.randf() * TAU)
-			var tip := spot + Vector3.DOWN * g.random.randf_range(0.12, 0.22) + outward * 0.07
-			var chunk_color := Color(tone.r, tone.g, tone.b, tone.a)
-			var facing := (outward + Vector3.UP).normalized()
-			g.quad_smooth(Surface.FOLIAGE, [tip, spot + side - Vector3.UP * 0.06, spot, spot - side - Vector3.UP * 0.06], [facing, facing, facing, facing], 1, 1, chunk_color)
-
-
-func _blade(foot: Vector3, middle: Vector3, tip: Vector3, side: Vector3, color: Color) -> void:
-	var low := Color(color * 0.55, 0.0)
-	# Normalen nach oben: Gras fängt das Licht des Himmels, nicht das der Seite.
-	var up: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
-	g.quad_smooth(Surface.FOLIAGE, [foot - side, foot + side, middle + side * 0.8, middle - side * 0.8], up, 1, 1, low)
-	g.quad_smooth(Surface.FOLIAGE, [middle - side * 0.8, middle + side * 0.8, tip, tip], up, 1, 1, Color(color, 0.7))
+	nature.hang(from, to, outward, length, density * 0.3)
 
 
 # --- Markierungen ------------------------------------------------------------

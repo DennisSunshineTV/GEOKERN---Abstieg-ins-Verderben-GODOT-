@@ -20,6 +20,12 @@ func bake() -> void:
 	_energy_cell()
 	_repair_module()
 	_signal_fragment()
+	_blueprint()
+	_heat_module()
+	_projector()
+	_rubble_block()
+	_ice_block()
+	_defense_core()
 	_crate()
 	_terminal()
 	_generator()
@@ -32,10 +38,14 @@ func bake() -> void:
 
 func _core() -> void:
 	var m := ModelBuilder.new("Core")
-	var k := MachineKit.new(m, BRONZE, DARK, BRONZE, AMBER)
+	var k := MachineKit.new(m, Color(0.62, 0.64, 0.68), DARK, BRONZE, AMBER)
 	m.part("Body")
-	m.lathe(Transform3D.IDENTITY, [Vector2(0, -0.2), Vector2(0.12, -0.02), Vector2(0.12, 0.02), Vector2(0, 0.2)], k.glow, 6)
-	m.torus(ModelBuilder.facing(Vector3.ZERO, Vector3.UP), 0.17, 0.02, k.shell, 14, 5)
+	# Schlanker Kristall in zwei gekreuzten Haltebügeln
+	m.lathe(Transform3D.IDENTITY, [Vector2(0, -0.185), Vector2(0.062, -0.075), Vector2(0.072, 0.0), Vector2(0.062, 0.075), Vector2(0, 0.185)], k.glow, 6)
+	for tilt: float in [-0.5, 0.5]:
+		m.torus(Transform3D(Basis(Vector3.FORWARD, tilt), Vector3.ZERO), 0.165, 0.0095, k.shell, 28, 6)
+	for side: float in [-1.0, 1.0]:
+		m.tube(Vector3(0, 0, side * 0.150), Vector3(0, 0, side * 0.182), 0.019, k.trim, 0.019, 10)
 	m.save(FOLDER + "core.scn")
 
 
@@ -109,23 +119,137 @@ func _signal_fragment() -> void:
 	m.save(FOLDER + "signal_fragment.scn")
 
 
+## Auftragsgegenstand: Datenplatte mit dem Schnitt durch die Maschine.
+func _blueprint() -> void:
+	var m := ModelBuilder.new("Blueprint")
+	var k := MachineKit.new(m, Color(0.3, 0.32, 0.36), DARK, BRONZE, TEAL)
+	m.part("Body")
+	m.box(Vector3.ZERO, Vector3(0.78, 0.56, 0.06), k.frame, Vector3.ZERO, Vector2.ONE, 0.03)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 0.42, 0, 0), Vector3(0.08, 0.66, 0.12), k.shell, Vector3.ZERO, Vector2.ONE, 0.02)
+		for f: float in [-1.0, 1.0]:
+			m.torus(ModelBuilder.facing(Vector3(0, 0.02, f * 0.035), Vector3.FORWARD), 0.19, 0.014, k.glow, 26, 4)
+			m.torus(ModelBuilder.facing(Vector3(0, 0.02, f * 0.035), Vector3.FORWARD), 0.10, 0.012, k.glow, 20, 4)
+			m.box(Vector3(side * 0.27, 0.02, f * 0.035), Vector3(0.13, 0.014, 0.01), k.glow, Vector3.ZERO, Vector2.ONE, 0.0)
+			m.box(Vector3(side * 0.14, -0.22, f * 0.035), Vector3(0.2, 0.014, 0.01), k.glow, Vector3.ZERO, Vector2.ONE, 0.0)
+	m.save(FOLDER + "blueprint.scn")
+
+
+## Auftragsgegenstand: experimentelles Hitzeschutzmodul, Kühlkern in goldenem Käfig.
+func _heat_module() -> void:
+	var m := ModelBuilder.new("HeatModule")
+	var k := MachineKit.new(m, Color(0.78, 0.56, 0.2), DARK, Color(0.75, 0.78, 0.82), Color(0.35, 0.85, 1.0))
+	m.part("Body")
+	m.ball(Vector3.ZERO, Vector3.ONE * 0.21, k.glow, Vector3.ZERO, -1, 1, 16, 9)
+	for turn: float in [0.0, PI / 3.0, TAU / 3.0]:
+		m.torus(Transform3D(Basis(Vector3.BACK, turn) * Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.32, 0.03, k.shell, 24, 6)
+	for y: float in [-1.0, 1.0]:
+		m.lathe(Transform3D(Basis(Vector3.RIGHT, 0.0 if y > 0.0 else PI), Vector3(0, y * 0.27, 0)), [Vector2(0.24, 0), Vector2(0.2, 0.1), Vector2(0.09, 0.16), Vector2(0, 0.16)], k.trim, 12)
+	for j in 6:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * j / 6.0)
+		m.box(d * 0.36, Vector3(0.05, 0.3, 0.09), k.trim, Vector3(0, TAU * j / 6.0, 0), Vector2.ONE, 0.015)
+	m.save(FOLDER + "heat_module.scn")
+
+
+## Projektionsgenerator: Dreibein mit drehendem Linsenkopf.
+func _projector() -> void:
+	var m := ModelBuilder.new("Projector")
+	var k := MachineKit.new(m, Color(0.62, 0.65, 0.7), DARK, STEEL, Color(0.15, 0.85, 1.0))
+	m.part("Body")
+	for a in 3:
+		var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * a / 3.0)
+		m.tube(Vector3(0, 0.95, 0), d * 0.72 + Vector3.UP * 0.04, 0.075, k.frame, 0.055, 8)
+		m.box(d * 0.74 + Vector3.UP * 0.05, Vector3(0.3, 0.1, 0.22), k.shell, Vector3(0, -TAU * a / 3.0, 0), Vector2.ONE, 0.03)
+	m.lathe(Transform3D(Basis(), Vector3(0, 0.8, 0)), [Vector2(0, 0), Vector2(0.3, 0), Vector2(0.42, 0.16), Vector2(0.3, 0.34), Vector2(0, 0.34)], k.shell, 14)
+	m.part("Ring", Vector3(0, 1.5, 0))
+	m.ball(Vector3.ZERO, Vector3.ONE * 0.36, k.shell, Vector3.ZERO, -1, 1, 16, 9)
+	for a in 3:
+		k.eye(Vector3.RIGHT.rotated(Vector3.UP, TAU * a / 3.0) * 0.36, 0.17, Vector3.RIGHT.rotated(Vector3.UP, TAU * a / 3.0))
+	m.torus(ModelBuilder.facing(Vector3(0, 0.3, 0), Vector3.UP), 0.34, 0.035, k.glow, 22, 5)
+	m.tube(Vector3(0, 0.3, 0), Vector3(0, 0.75, 0), 0.04, k.frame, 0.02, 6)
+	m.save(FOLDER + "projector.scn")
+
+
+## Verschütteter Zugang: Felsbrocken auf einem Schacht, aus dessen Fugen es glüht.
+func _rubble_block() -> void:
+	var m := ModelBuilder.new("RubbleBlock")
+	var k := MachineKit.new(m, Color(0.27, 0.25, 0.28), DARK, Color(0.72, 0.5, 0.12), Color(1.0, 0.5, 0.15))
+	var stone := MeshSculptor.Finish.new(Color(0.2, 0.19, 0.22), 0.0, 0.85)
+	m.part("Body")
+	m.ball(Vector3(0, 0.8, 0), Vector3(0.62, 0.78, 0.62), k.glow, Vector3.ZERO, -1, 1, 10, 6)
+	for j in 13:
+		var a := j * 2.39996
+		var y := 0.22 + 1.75 * (j / 12.0)
+		var reach := 0.78 * sqrt(maxf(1.0 - pow(y / 2.3, 2.0), 0.05))
+		var size := 0.92 - 0.3 * (j / 12.0) + 0.12 * sin(j * 5.0)
+		m.box(Vector3(cos(a) * reach, y, sin(a) * reach), Vector3(size, size * 0.8, size * 0.9), stone if j % 3 else k.shell, Vector3(j * 1.3, j * 2.1, j * 0.7), Vector2(0.72, 0.8), 0.08)
+	m.box(Vector3(0.35, 1.5, 0.5), Vector3(1.7, 0.16, 0.16), k.trim, Vector3(0.3, 0.5, 0.7), Vector2.ONE, 0.02)
+	m.save(FOLDER + "rubble_block.scn")
+
+
+## Vereister Durchgang: Eisblock um ein eingefrorenes Ventil.
+func _ice_block() -> void:
+	var m := ModelBuilder.new("IceBlock")
+	var k := MachineKit.new(m, Color(0.62, 0.78, 0.9), DARK, STEEL, Color(0.35, 0.72, 1.0))
+	var ice := MeshSculptor.Finish.new(Color(0.55, 0.76, 0.92), 0.1, 0.12, 0.16)
+	var snow := MeshSculptor.Finish.new(Color(0.86, 0.92, 0.97), 0.0, 0.8)
+	m.part("Body")
+	m.tube(Vector3(0, 0, 0), Vector3(0, 1.7, 0), 0.3, k.frame, 0.3, 12)
+	m.torus(ModelBuilder.facing(Vector3(0, 1.25, -0.5), Vector3.FORWARD), 0.34, 0.06, MeshSculptor.Finish.new(RED, 0.2, 0.5), 20, 6)
+	for j in 9:
+		var a := j * 2.39996
+		var tall := 2.3 - 0.13 * j
+		var out := Vector3(cos(a), 0, sin(a)) * (0.18 + 0.075 * j)
+		m.lathe(Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), -0.05 - 0.05 * j) * Basis(Vector3.UP, j * 1.1), out), [Vector2(0.4 - 0.018 * j, 0), Vector2(0.44 - 0.022 * j, tall * 0.62), Vector2(0.0, tall)], ice, 6)
+	m.ball(Vector3(0, 0.04, 0), Vector3(1.25, 0.24, 1.15), snow, Vector3.ZERO, 0.0, 1, 14, 4)
+	m.save(FOLDER + "ice_block.scn")
+
+
+## Leitkern der Verteidigungsanlage: gepanzerter Turm mit glühendem Herz.
+func _defense_core() -> void:
+	var m := ModelBuilder.new("DefenseCore")
+	var k := MachineKit.new(m, Color(0.34, 0.31, 0.32), DARK, BRONZE, Color(1.0, 0.36, 0.08))
+	m.part("Body")
+	m.lathe(Transform3D.IDENTITY, [Vector2(0, 0), Vector2(0.92, 0), Vector2(0.92, 0.2), Vector2(0.62, 0.42), Vector2(0.56, 0.6), Vector2(0, 0.6)], k.shell, 8)
+	m.ball(Vector3(0, 1.2, 0), Vector3(0.42, 0.55, 0.42), k.glow, Vector3.ZERO, -1, 1, 14, 9)
+	for a in 4:
+		var spin := Basis(Vector3.UP, a * PI * 0.5 + PI * 0.25)
+		m.box(spin * Vector3(0.52, 1.18, 0), Vector3(0.24, 1.4, 0.4), k.shell, Vector3(0, a * PI * 0.5 + PI * 0.25, 0), Vector2(0.7, 0.7), 0.06)
+	m.lathe(Transform3D(Basis(), Vector3(0, 1.75, 0)), [Vector2(0, 0), Vector2(0.6, 0), Vector2(0.7, 0.16), Vector2(0.36, 0.46), Vector2(0, 0.52)], k.shell, 8)
+	m.part("Ring", Vector3(0, 1.95, 0))
+	for a in 2:
+		var d := Vector3(0, 0, -1.0 if a == 0 else 1.0)
+		m.lathe(ModelBuilder.facing(d * 0.5, d), [Vector2(0.17, 0), Vector2(0.17, 0.2), Vector2(0.11, 0.24), Vector2(0.11, 0.6), Vector2(0.15, 0.62), Vector2(0.15, 0.72), Vector2(0.07, 0.72), Vector2(0, 0.6)], k.trim, 10)
+	m.torus(ModelBuilder.facing(Vector3.ZERO, Vector3.UP), 0.66, 0.05, k.glow, 22, 5)
+	m.save(FOLDER + "defense_core.scn")
+
+
 ## Nachschubkiste, 1,1 m Kantenlänge.
 func _crate() -> void:
 	var m := ModelBuilder.new("Crate")
-	var k := MachineKit.new(m, Color(0.5, 0.42, 0.28), DARK, STEEL, AMBER)
+	var k := MachineKit.new(m, Color(0.30, 0.325, 0.36), Color(0.135, 0.145, 0.165), Color(0.60, 0.62, 0.65), AMBER)
+	var paint := MeshSculptor.Finish.new(Color(0.80, 0.47, 0.13), 0.1, 0.5)
 	m.part("Body")
-	m.box(Vector3(0, 0.55, 0), Vector3(1.0, 1.0, 1.0), k.shell, Vector3.ZERO, Vector2.ONE, 0.05)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			m.box(Vector3(x * 0.47, 0.55, z * 0.47), Vector3(0.16, 1.1, 0.16), k.trim, Vector3.ZERO, Vector2.ONE, 0.03)
-	for y: float in [0.08, 1.02]:
-		for s: float in [-1.0, 1.0]:
-			m.box(Vector3(0, y, s * 0.48), Vector3(0.9, 0.13, 0.12), k.trim, Vector3.ZERO, Vector2.ONE, 0.02)
-			m.box(Vector3(s * 0.48, y, 0), Vector3(0.12, 0.13, 0.9), k.trim, Vector3.ZERO, Vector2.ONE, 0.02)
+	# Transportkoffer: dunkler Kern, helle Schalen oben und unten, dazwischen die Lichtfuge
+	m.box(Vector3(0, 0.55, 0), Vector3(0.96, 0.98, 0.96), k.frame, Vector3.ZERO, Vector2.ONE, 0.07)
+	m.box(Vector3(0, 0.885, 0), Vector3(1.05, 0.40, 1.05), k.shell, Vector3.ZERO, Vector2(0.93, 0.93), 0.05)
+	m.box(Vector3(0, 0.275, 0), Vector3(1.05, 0.50, 1.05), k.shell, Vector3.ZERO, Vector2(1.0, 1.0), 0.05)
+	m.box(Vector3(0, 1.085, 0), Vector3(0.62, 0.03, 0.62), k.frame, Vector3.ZERO, Vector2.ONE, 0.012)
+	m.box(Vector3(0, 1.098, 0), Vector3(0.30, 0.014, 0.07), k.glow, Vector3.ZERO, Vector2.ONE, 0.004)
 	for turn in 4:
-		var spin := Basis(Vector3.UP, turn * PI * 0.5)
-		m.box(spin * Vector3(0, 0.55, 0.5), Vector3(0.5, 0.34, 0.05), k.frame, Vector3(0, turn * PI * 0.5, 0), Vector2.ONE, 0.02)
-		m.box(spin * Vector3(0, 0.55, 0.525), Vector3(0.36, 0.07, 0.03), k.glow, Vector3(0, turn * PI * 0.5, 0), Vector2.ONE, 0.01)
+		var angle := turn * PI * 0.5
+		var spin := Basis(Vector3.UP, angle)
+		var yaw := Vector3(0, angle, 0)
+		m.box(spin * Vector3(0, 0.605, 0.485), Vector3(0.74, 0.035, 0.02), k.glow, yaw, Vector2.ONE, 0.006)
+		m.box(spin * Vector3(0, 0.275, 0.528), Vector3(0.66, 0.29, 0.025), k.frame, yaw, Vector2.ONE, 0.010)
+		m.box(spin * Vector3(-0.13, 0.275, 0.543), Vector3(0.30, 0.19, 0.016), k.shell, yaw, Vector2.ONE, 0.006)
+		m.box(spin * Vector3(0.20, 0.275, 0.543), Vector3(0.20, 0.19, 0.016), paint, yaw, Vector2.ONE, 0.006)
+		# Verschluss über der Fuge
+		m.box(spin * Vector3(0, 0.605, 0.520), Vector3(0.17, 0.26, 0.05), k.trim, yaw, Vector2(0.85, 1.0), 0.014)
+		m.box(spin * Vector3(0, 0.605, 0.549), Vector3(0.07, 0.10, 0.014), k.frame, yaw, Vector2.ONE, 0.004)
+		# Eckschutz
+		for y: float in [0.10, 0.97]:
+			m.box(spin * Vector3(0.462, y, 0.462), Vector3(0.20, 0.20, 0.20), k.trim, yaw, Vector2.ONE * (0.90 if y > 0.5 else 1.0), 0.045)
 	m.save(FOLDER + "crate.scn")
 
 

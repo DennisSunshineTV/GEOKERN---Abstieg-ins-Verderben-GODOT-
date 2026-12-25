@@ -198,7 +198,7 @@ func _fight(director: LevelDirector, target: Node3D) -> void:
 			_use_terminal(encounter._terminals[0])
 			return
 		# Zwischen den Wellen Terminals bedienen und Gegenstände holen.
-		if encounter.kind in [Encounter.Kind.RESTORE, Encounter.Kind.COLLECT] and not encounter._open.is_empty():
+		if encounter.kind in [Encounter.Kind.RESTORE, Encounter.Kind.COLLECT, Encounter.Kind.IDENTIFY] and not encounter._open.is_empty():
 			var task := encounter._find_nearest_task()
 			if task is Terminal:
 				_use_terminal(task)

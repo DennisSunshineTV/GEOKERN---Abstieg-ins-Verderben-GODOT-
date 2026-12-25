@@ -179,12 +179,15 @@ func stairs(height: float, width := 4.0) -> void:
 	_mark(position)
 
 
-## Einzelne Trittfläche, schwebend oder an Seilen.
-func slab(size := 4.0, rise := 0.0, cable := 0.0) -> void:
+## Einzelne Trittfläche, schwebend oder an Seilen. [param glass] legt eine Glasscheibe in den Rahmen.
+func slab(size := 4.0, rise := 0.0, cable := 0.0, glass := false) -> void:
 	position += Vector3.UP * rise
 	var center := at(0, size * 0.5)
 	g.push(center, yaw)
-	works.platform(Vector3.ZERO, Vector2(size, size), 0.5)
+	if glass:
+		_glass(size)
+	else:
+		works.platform(Vector3.ZERO, Vector2(size, size), 0.5)
 	for side: float in [-1.0, 1.0]:
 		kit.light_strip(Vector3(side * (size * 0.5 + 0.16), -0.25, -size * 0.3), Vector3(side * (size * 0.5 + 0.16), -0.25, size * 0.3), Vector3(side, 0, 0), accent, 8.0, 0.2, 9.0)
 		if cable > 0.0:
@@ -195,6 +198,18 @@ func slab(size := 4.0, rise := 0.0, cable := 0.0) -> void:
 		_hover(center + Vector3.DOWN * 0.5, size)
 	_mark(center)
 	position = at(0, size)
+
+
+func _glass(size: float) -> void:
+	var h := size * 0.5
+	for side: float in [-1.0, 1.0]:
+		g.box(Surface.STEEL, Vector3(side * (h - 0.15), -0.25, 0), Vector3(0.3, 0.5, size), 0.04, true, DARK)
+		g.box(Surface.STEEL, Vector3(0, -0.25, side * (h - 0.15)), Vector3(size - 0.6, 0.5, 0.3), 0.04, true, DARK)
+	g.box(Surface.STEEL, Vector3(0, -0.3, 0), Vector3(0.16, 0.3, size - 0.6), 0.0, false, DARK)
+	g.box(Surface.STEEL, Vector3(0, -0.3, 0), Vector3(size - 0.6, 0.3, 0.16), 0.0, false, DARK)
+	var r := h - 0.3
+	g.quad(Surface.PANE, Vector3(-r, -0.02, r), Vector3(r, -0.02, r), Vector3(r, -0.02, -r), Vector3(-r, -0.02, -r), Color(accent.lerp(LevelKit.TEAL, 0.8) * 0.6, 0.34), 9.0)
+	g.add_box_solid(Vector3(0, -0.25, 0), Vector3(size, 0.5, size))
 
 
 ## Entgleister Güterwagen, über dessen Dach der Weg führt.
@@ -249,6 +264,27 @@ func belt(length: float, speed := 2.4, width := 3.8) -> void:
 		_mark(at(0, k * 6.0))
 	position = target
 	_mark(at(0, -0.7))
+
+
+## Steg, dessen Bodenfelder nacheinander im Takt schalten. [param beat] ist der Versatz
+## von Feld zu Feld in Sekunden, dazwischen bleibt sicherer Boden.
+func trap_deck(count: int, width := 5.0, beat := 0.9, length := 4.2, rest := 2.2) -> void:
+	for k in count:
+		traps(at(0, rest + length * 0.5 + k * (length + rest)), Vector2(width - 0.7, length), k * beat)
+	deck(rest + count * (length + rest), 0.0, width)
+
+
+## Einzelnes Bodenfeld in Blickrichtung des Wegs.
+func traps(center: Vector3, size: Vector2, phase: float) -> void:
+	path.plates.append(Vector4(center.x, center.y, center.z, phase))
+	path.plate_sizes.append(Vector3(size.x, size.y, yaw))
+
+
+## Holowand quer über den Weg, [param ahead] Meter vor dem Anschluss.
+func holo(ahead: float, width := 5.2, height := 3.2) -> void:
+	var spot := at(0, ahead)
+	path.holo_gates.append(Vector4(spot.x, spot.y, spot.z, path.holo_gates.size() * 1.1))
+	path.holo_sizes.append(Vector3(width, height, yaw))
 
 
 ## Gebogener Steg um einen Abgrund. [param turn] im Bogenmaß, positiv = nach links.

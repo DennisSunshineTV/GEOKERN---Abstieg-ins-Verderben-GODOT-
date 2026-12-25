@@ -4,16 +4,20 @@ extends Node3D
 
 signal started(encounter: Encounter)
 signal finished(encounter: Encounter)
+## Beim Aussortieren wurde ein echtes Signal abgeschaltet.
+signal mistaken
 
 ## CLEAR: alle besiegen. HACK: Terminal starten und schützen. SABOTAGE: Generatoren
 ## zerstören. HOLD: eine Zeit lang durchhalten. RESTORE: mehrere Terminals aktivieren.
-## COLLECT: Gegenstände einsammeln.
-enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT }
+## COLLECT: Gegenstände einsammeln. IDENTIFY: falsche Funksignale unter echten finden.
+enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT, IDENTIFY }
 enum State { WAITING, ACTIVE, DONE }
 
 const HACK_TIME := 26.0
 const HOLD_TIME := 32.0
 const WAVE_PAUSE := 1.4
+## So viele echte Signale stehen zwischen den falschen.
+const REAL_SIGNALS := 2
 ## So lange darf ein Gegner außer Sicht bleiben, bevor er an einer freien Stelle auftaucht.
 const HIDE_TIME := 9.0
 
@@ -56,9 +60,22 @@ func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Co
 
 
 func _ready() -> void:
-	if kind == Kind.HACK or kind == Kind.RESTORE:
-		for place in spot.pick_posts(1 if kind == Kind.HACK else int(step.get("count", 3))):
+	if kind in [Kind.HACK, Kind.RESTORE, Kind.IDENTIFY]:
+		var count: int = step.get("count", 3)
+		var places := spot.pick_posts(1 if kind == Kind.HACK else count + (REAL_SIGNALS if kind == Kind.IDENTIFY else 0))
+		# Die echten Signale stehen je Level an festen, aber nicht erkennbaren Stellen.
+		var draw := RandomNumberGenerator.new()
+		draw.seed = GameSession.current_level * 53 + number
+		var forged: Array[int] = []
+		while forged.size() < mini(count, places.size()):
+			var pick := draw.randi_range(0, places.size() - 1)
+			if pick not in forged:
+				forged.append(pick)
+		for index in places.size():
+			var place := places[index]
 			var terminal := Terminal.new()
+			if kind == Kind.IDENTIFY:
+				terminal.show_signal(index in forged)
 			terminal.prompt = step.get("prompt", "Hacken")
 			terminal.hold_time = 1.6
 			terminal.position = place - position
@@ -88,8 +105,9 @@ func start() -> void:
 	_barrier.set_closed(true)
 	match kind:
 		Kind.SABOTAGE:
-			for place in spot.pick_posts(3):
+			for place in spot.pick_posts(step.get("count", 3)):
 				var generator := FieldGenerator.new()
+				generator.skin = step.get("skin", &"")
 				generator.destroyed.connect(_on_task_done.bind(generator))
 				_add_task(generator, place)
 		Kind.COLLECT:
@@ -99,6 +117,8 @@ func start() -> void:
 				_add_task(item, place)
 		Kind.RESTORE:
 			_open.assign(_terminals)
+		Kind.IDENTIFY:
+			_open.assign(_terminals.filter(func(terminal: Terminal) -> bool: return terminal.is_forged))
 	started.emit(self)
 	if kind != Kind.HACK:
 		_next_wave()
@@ -140,7 +160,7 @@ func get_objective() -> String:
 				return "%s (%d übrig)" % [step.get("goal", "Zerstöre die Generatoren"), _open.size()]
 			Kind.HOLD:
 				return step.get("goal", "Halte die Stellung")
-			Kind.RESTORE, Kind.COLLECT:
+			Kind.RESTORE, Kind.COLLECT, Kind.IDENTIFY:
 				var count: int = step.get("count", 3)
 				return "%s (%d von %d)" % [step.get("goal", ""), count - _open.size(), count]
 	if waves.size() < 2:
@@ -164,7 +184,8 @@ func get_progress() -> float:
 func get_marker() -> Vector3:
 	if kind == Kind.HACK and not _is_hacking:
 		return _terminals[0].global_position + Vector3.UP * 2.2
-	if state == State.ACTIVE and not _open.is_empty():
+	# Welche Signale falsch sind, muss man selbst sehen.
+	if state == State.ACTIVE and not _open.is_empty() and kind != Kind.IDENTIFY:
 		return _find_nearest_task().global_position + Vector3.UP * 2.4
 	return global_position + Vector3.UP * 1.6
 
@@ -263,7 +284,11 @@ func _on_terminal_used(terminal: Terminal) -> void:
 		start()
 	if state != State.ACTIVE:
 		return
-	if kind == Kind.RESTORE:
+	if kind == Kind.IDENTIFY and not terminal.is_forged:
+		terminal.set_state(Terminal.BUSY, false)
+		_queue.append_array(waves[0].slice(0, 3))
+		mistaken.emit()
+	elif kind == Kind.RESTORE or kind == Kind.IDENTIFY:
 		terminal.set_state(Terminal.DONE, false)
 		Sound.play_ui(&"hack_done", -3.0)
 		_on_task_done(terminal)

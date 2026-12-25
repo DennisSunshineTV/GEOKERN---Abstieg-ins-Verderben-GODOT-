@@ -3,7 +3,8 @@ extends RefCounted
 ## Baut ein geskinntes Mesh aus Lofts, abgeschrägten Platten, Ellipsoiden und Schläuchen.
 ##
 ## Alles landet in einer Oberfläche mit einem Material, also in einem Draw Call.
-## Farbe steckt in COLOR, Metall und Rauheit in UV, Leuchtkraft in UV2.x.
+## Farbe steckt in COLOR, Metall und Rauheit in UV, Leuchtkraft in UV2.x, Gewebe in UV2.y.
+## Geskinnte Meshes tragen in CUSTOM0 die Lage in der Ruhehaltung.
 
 ## Oberflächeneigenschaften eines Bauteils.
 class Finish:
@@ -11,12 +12,16 @@ class Finish:
 	var metallic: float
 	var roughness: float
 	var emission: float
+	## 1 = gewebter Stoff oder Leder mit sichtbarer Struktur.
+	var fabric: float
 
-	func _init(p_color: Color, p_metallic := 0.0, p_roughness := 0.9, p_emission := 0.0) -> void:
+	func _init(p_color: Color, p_metallic := 0.0, p_roughness := 0.9, p_emission := 0.0,
+			p_fabric := 0.0) -> void:
 		color = p_color
 		metallic = p_metallic
 		roughness = p_roughness
 		emission = p_emission
+		fabric = p_fabric
 
 
 ## Querschnitt eines Lofts. [member weights] ordnet Knochen Gewichte zu.
@@ -51,13 +56,26 @@ func build(skinned := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _uv2s
+	var format := 0
 	if skinned:
+		arrays[Mesh.ARRAY_CUSTOM0] = _rest_positions()
+		format = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		arrays[Mesh.ARRAY_BONES] = _bones
 		arrays[Mesh.ARRAY_WEIGHTS] = _bone_weights
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
 	return mesh
+
+
+func _rest_positions() -> PackedFloat32Array:
+	var values := PackedFloat32Array()
+	values.resize(_positions.size() * 3)
+	for k in _positions.size():
+		values[k * 3] = _positions[k].x
+		values[k * 3 + 1] = _positions[k].y
+		values[k * 3 + 2] = _positions[k].z
+	return values
 
 
 func get_triangle_count() -> int:
@@ -120,7 +138,7 @@ func surface(grid: Array[PackedVector3Array], row_weights: Array, paint: Callabl
 func plate(center: Vector3, size: Vector3, finish: Finish, weights: Dictionary,
 		rotation := Vector3.ZERO, taper := Vector2.ONE, bevel := 0.008) -> void:
 	var worn := Finish.new(finish.color.lerp(Color(0.62, 0.6, 0.57), 0.32 if finish.metallic > 0.3 else 0.08),
-			minf(finish.metallic + 0.1, 1.0), finish.roughness * 0.8, finish.emission)
+			minf(finish.metallic + 0.1, 1.0), finish.roughness * 0.8, finish.emission, finish.fabric)
 	var frame := Transform3D(Basis.from_euler(rotation), center)
 	var half := size * 0.5
 	var cut := minf(bevel, minf(half.x, minf(half.y, half.z)) * 0.7)
@@ -248,8 +266,8 @@ func _flat(points: Array[Vector3], finish: Finish, weights: Dictionary, inside: 
 
 
 func _vertex(position: Vector3, normal: Vector3, finish: Finish, weights: Dictionary) -> int:
-	var key := "%.5v|%.3v|%s|%.3f|%.3f|%s" % [
-			position, normal, finish.color, finish.metallic, finish.emission, weights]
+	var key := "%.5v|%.3v|%s|%.3f|%.3f|%.1f|%s" % [
+			position, normal, finish.color, finish.metallic, finish.emission, finish.fabric, weights]
 	if _lookup.has(key):
 		return _lookup[key]
 	var id := _positions.size()
@@ -258,7 +276,7 @@ func _vertex(position: Vector3, normal: Vector3, finish: Finish, weights: Dictio
 	_normals.append(normal)
 	_colors.append(finish.color)
 	_uvs.append(Vector2(finish.metallic, finish.roughness))
-	_uv2s.append(Vector2(finish.emission, 0.0))
+	_uv2s.append(Vector2(finish.emission, finish.fabric))
 	var total := 0.0
 	for weight: float in weights.values():
 		total += weight
