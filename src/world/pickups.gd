@@ -97,7 +97,7 @@ func _physics_process(delta: float) -> void:
 				if item.kind != Kind.HEALTH or player.health.get_ratio() < 1.0:
 					_collect(item)
 					continue
-			elif distance < MAGNET and item.age > 0.45 and item.kind != Kind.HEALTH:
+			elif distance < MAGNET + player.pickup_range and item.age > 0.45 and item.kind != Kind.HEALTH:
 				item.is_drawn = true
 		if item.is_drawn:
 			# Einmal erfasst, folgt das Stück der Figur bis zum Ende.
@@ -149,7 +149,7 @@ func _collect(item: Item) -> void:
 			_last_core = _time
 			Sound.play_ui(&"pickup_core", -9.0, 0.0, 1.0 + minf(_combo, 12) * 0.045)
 		Kind.HEALTH:
-			Battle.current.player.health.heal(40.0)
+			Battle.current.player.health.heal(40.0 * Battle.current.player.healing_scale)
 			Sound.play_ui(&"pickup_health", -4.0)
 		Kind.DATA:
 			Sound.play_ui(&"pickup_data", -2.0)

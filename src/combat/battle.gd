@@ -46,8 +46,7 @@ func _ready() -> void:
 	add_child(effects)
 	var progress := GameSession.progress
 	difficulty = DIFFICULTY[progress.difficulty if progress else SaveData.Difficulty.NORMAL]
-	var level := GameSession.current_level
-	enemy_health_scale = 1.0 + 0.05 * maxi(level - 1, 0)
+	enemy_health_scale = 1.0 + 0.05 * (CampaignData.get_threat(GameSession.current_level) - 1.0)
 
 
 func take_attack_slot() -> bool:

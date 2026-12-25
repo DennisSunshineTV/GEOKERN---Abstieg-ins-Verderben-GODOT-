@@ -12,6 +12,10 @@ extends Resource
 @export var arena_radius := 30.0
 ## Drehung der Arena, der Eingang liegt bei lokal +Z.
 @export var arena_yaw := 0.0
+## Laufende Förderbänder: je zwei Einträge für Anfang und Ende der Oberkante.
+@export var belts := PackedVector3Array()
+## Breite und Tempo je Förderband. Negatives Tempo läuft dem Weg entgegen.
+@export var belt_motion := PackedVector2Array()
 
 
 func get_length() -> float:

@@ -35,12 +35,14 @@ func _ready() -> void:
 		_add_row(box, "Bestzeit", "%d:%02d" % [best / 60, best % 60])
 	_add_row(box, "Energiekerne gefunden", str(_director.cores_found))
 	_add_row(box, "Datenkerne", "%d von 3" % (progress.count_data_cores(_director.number) if progress else 0))
+	var next := GameSession.CAMPAIGN.get_next_built(_director.number)
 	for weapon in PlayerCombat.WEAPONS:
-		if weapon.unlock_level == _director.number + 1:
+		if weapon.unlock_level > _director.number and weapon.unlock_level <= next:
 			_add(box, "Neue Waffe freigeschaltet: %s" % weapon.display_name, &"WarningLabel")
 	_next.name = "Next"
 	_next.text = "Nächstes Level"
-	_next.pressed.connect(GameSession.play_level.bind(mini(_director.number + 1, SaveData.LEVEL_COUNT)))
+	_next.visible = next > 0
+	_next.pressed.connect(GameSession.play_level.bind(next))
 	box.add_child(_next)
 	_shop.name = "Workshop"
 	_shop.text = "Werkstatt"
@@ -54,7 +56,7 @@ func _ready() -> void:
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_menu.create_tween().tween_property(_menu, ^"modulate:a", 1.0, 0.4).from(0.0)
-	_next.grab_focus()
+	(_next if next > 0 else _shop).grab_focus()
 
 
 func _open_workshop() -> void:

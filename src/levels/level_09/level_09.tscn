@@ -4,16 +4,43 @@
 [ext_resource type="PackedScene" path="res://src/levels/level_09/level_09_environment.scn" id="2"]
 [ext_resource type="Script" path="res://src/levels/environment/motes.gd" id="3"]
 [ext_resource type="Resource" path="res://src/levels/level_09/level_09_path.tres" id="4"]
+[ext_resource type="Shader" path="res://src/levels/environment/shaders/overcast_sky.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="6"]
+
+[ext_resource type="PackedScene" path="res://src/levels/level_09/level_09_part_station.scn" id="p0"]
+[ext_resource type="PackedScene" path="res://src/levels/level_09/level_09_part_tunnel.scn" id="p1"]
+[ext_resource type="PackedScene" path="res://src/levels/level_09/level_09_part_depot.scn" id="p2"]
+[ext_resource type="PackedScene" path="res://src/levels/level_09/level_09_part_collapse.scn" id="p3"]
+[ext_resource type="Script" path="res://src/levels/level_09/train_ride.gd" id="ride"]
+[ext_resource type="Material" path="res://src/levels/environment/materials/rock.tres" id="rock"]
+[ext_resource type="AudioStream" path="res://src/audio/sounds/train.res" id="rumble"]
+
+[sub_resource type="ShaderMaterial" id="sky_material"]
+shader = ExtResource("5")
+shader_parameter/noise_map = ExtResource("6")
+shader_parameter/zenith = Color(0.05, 0.055, 0.065, 1)
+shader_parameter/horizon = Color(0.11, 0.12, 0.14, 1)
+shader_parameter/ground = Color(0.05, 0.055, 0.065, 1)
+shader_parameter/glow_color = Color(0.1, 0.09, 0.07, 1)
+shader_parameter/mountain_height = 0.00
+shader_parameter/rock_color = Color(0.12, 0.14, 0.17, 1)
+shader_parameter/snow_color = Color(0.3, 0.33, 0.37, 1)
+shader_parameter/haze_color = Color(0.11, 0.12, 0.14, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+process_mode = 1
+radiance_size = 2
 
 [sub_resource type="Environment" id="environment"]
-background_mode = 1
-background_color = Color(0.13, 0.05, 0.03, 1)
+background_mode = 2
+sky = SubResource("sky")
 ambient_light_source = 2
-ambient_light_color = Color(0.80, 0.66, 0.62, 1)
-ambient_light_energy = 0.85
-reflected_light_source = 1
+ambient_light_color = Color(0.88, 0.92, 1, 1)
+ambient_light_energy = 1.4
+reflected_light_source = 2
 tonemap_mode = 3
-tonemap_exposure = 1.0
+tonemap_exposure = 1.00
 tonemap_white = 6.0
 ssao_enabled = true
 glow_enabled = true
@@ -21,8 +48,8 @@ glow_intensity = 0.7
 glow_bloom = 0.05
 glow_hdr_threshold = 0.95
 fog_enabled = true
-fog_light_color = Color(0.26, 0.095, 0.05, 1)
-fog_density = 0.0055
+fog_light_color = Color(0.12, 0.13, 0.15, 1)
+fog_density = 0.0085
 fog_sky_affect = 0.0
 
 [node name="Level09" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
@@ -30,7 +57,7 @@ script = ExtResource("1")
 world_environment = NodePath("WorldEnvironment")
 sun = NodePath("Sun")
 spawn_point = NodePath("SpawnPoint")
-fall_limit = -60.0
+fall_limit = -14.0
 path = ExtResource("4")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -38,18 +65,27 @@ environment = SubResource("environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, 0.383, -0.321, 0, 0.643, 0.766, 0.5, -0.663, 0.557, 0, 30, 0)
-light_color = Color(1, 0.8, 0.7, 1)
-light_energy = 0.12
+light_color = Color(0.85, 0.9, 1, 1)
+light_energy = 0.0
+shadow_enabled = true
+shadow_opacity = 0.55
 
 [node name="SpawnPoint" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 14)
 
 [node name="Environment" parent="." instance=ExtResource("2")]
 
 [node name="Motes" type="MeshInstance3D" parent="."]
 script = ExtResource("3")
-count = 900
-color = Color(1, 0.5, 0.15, 1)
+count = 400
+color = Color(1, 0.8, 0.6, 1)
 opacity = 0.4
 size = 0.03
-drift = Vector3(0.2, 0.5, 0.1)
+drift = Vector3(0.2, 0.05, 0.1)
+
+[node name="TrainRide" type="Node3D" parent="."]
+script = ExtResource("ride")
+pieces = Array[PackedScene]([ExtResource("p1"), ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p1")])
+spark_spots = PackedVector3Array(-8.6, -3.4, 12, 8.6, -3.4, 12, -6.2, -3.4, -16, 6.2, -3.4, -16, -6.2, -3.4, -46, 6.2, -3.4, -46, -8.6, -3.4, -78, 8.6, -3.4, -78, -6.2, -3.4, -100, 6.2, -3.4, -100, -8.6, -3.4, -132, 8.6, -3.4, -132, -6.2, -3.4, -160, 6.2, -3.4, -160, -8.6, -3.4, -200, 8.6, -3.4, -200, -6.2, -3.4, -222, 6.2, -3.4, -222, -6.2, -3.4, -234, 6.2, -3.4, -234)
+rock_material = ExtResource("rock")
+rumble = ExtResource("rumble")

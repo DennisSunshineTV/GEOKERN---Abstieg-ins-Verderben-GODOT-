@@ -1,163 +1,320 @@
 [gd_resource type="Resource" script_class="CampaignData" format=3]
 
-[ext_resource type="Script" path="res://src/campaign/chapter_data.gd" id="1_vqkoc"]
-[ext_resource type="Script" path="res://src/campaign/level_data.gd" id="2_p1h3r"]
-[ext_resource type="Script" path="res://src/campaign/campaign_data.gd" id="3_0xb5w"]
+[ext_resource type="Script" path="res://src/campaign/chapter_data.gd" id="1"]
+[ext_resource type="Script" path="res://src/campaign/level_data.gd" id="2"]
+[ext_resource type="Script" path="res://src/campaign/campaign_data.gd" id="3"]
 
-[sub_resource type="Resource" id="Resource_uqrml"]
-script = ExtResource("2_p1h3r")
+[sub_resource type="Resource" id="level_01"]
+script = ExtResource("2")
+number = 1
 title = "Nullpunkt"
 scene_path = "res://src/levels/level_01/level_01.tscn"
 
-[sub_resource type="Resource" id="Resource_nv3a4"]
-script = ExtResource("2_p1h3r")
+[sub_resource type="Resource" id="level_02"]
+script = ExtResource("2")
 number = 2
 title = "Tiefentor"
 scene_path = "res://src/levels/level_02/level_02.tscn"
 
-[sub_resource type="Resource" id="Resource_xdday"]
-script = ExtResource("2_p1h3r")
+[sub_resource type="Resource" id="level_03"]
+script = ExtResource("2")
 number = 3
 title = "Schwarzer Schacht"
 scene_path = "res://src/levels/level_03/level_03.tscn"
 
-[sub_resource type="Resource" id="Resource_7w8ku"]
-script = ExtResource("2_p1h3r")
+[sub_resource type="Resource" id="level_04"]
+script = ExtResource("2")
 number = 4
 title = "Unter der Welt"
 scene_path = "res://src/levels/level_04/level_04.tscn"
 
-[sub_resource type="Resource" id="Resource_kar0v"]
-script = ExtResource("1_vqkoc")
+[sub_resource type="Resource" id="level_05"]
+script = ExtResource("2")
+number = 5
+title = "Trümmertrasse"
+scene_path = "res://src/levels/level_05/level_05.tscn"
+
+[sub_resource type="Resource" id="level_06"]
+script = ExtResource("2")
+number = 6
+title = "Signalbruch"
+scene_path = "res://src/levels/level_06/level_06.tscn"
+
+[sub_resource type="Resource" id="level_07"]
+script = ExtResource("2")
+number = 7
+title = "Schwarzes Depot"
+scene_path = "res://src/levels/level_07/level_07.tscn"
+
+[sub_resource type="Resource" id="level_08"]
+script = ExtResource("2")
+number = 8
+title = "Sicherheitsring"
+scene_path = "res://src/levels/level_08/level_08.tscn"
+
+[sub_resource type="Resource" id="level_09"]
+script = ExtResource("2")
+number = 9
+title = "Tiefenexpress"
+scene_path = "res://src/levels/level_09/level_09.tscn"
+
+[sub_resource type="Resource" id="level_10"]
+script = ExtResource("2")
+number = 10
+title = "Krustentor"
+scene_path = "res://src/levels/level_10/level_10.tscn"
+
+[sub_resource type="Resource" id="chapter_1"]
+script = ExtResource("1")
 numeral = "I"
 title = "Der Abstieg"
 region = "Erdoberfläche"
-levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_uqrml"), SubResource("Resource_nv3a4"), SubResource("Resource_xdday"), SubResource("Resource_7w8ku")])
+levels = Array[ExtResource("2")]([SubResource("level_01"), SubResource("level_02"), SubResource("level_03"), SubResource("level_04"), SubResource("level_05"), SubResource("level_06"), SubResource("level_07"), SubResource("level_08"), SubResource("level_09"), SubResource("level_10")])
 
-[sub_resource type="Resource" id="Resource_2kf2h"]
-script = ExtResource("2_p1h3r")
-number = 5
+[sub_resource type="Resource" id="level_11"]
+script = ExtResource("2")
+number = 11
 title = "Verlorene Station"
-scene_path = "res://src/levels/level_05/level_05.tscn"
+scene_path = "res://src/levels/level_11/level_11.tscn"
 
-[sub_resource type="Resource" id="Resource_8flwx"]
-script = ExtResource("2_p1h3r")
-number = 6
+[sub_resource type="Resource" id="level_12"]
+script = ExtResource("2")
+number = 12
 title = "Kristallabgrund"
-scene_path = "res://src/levels/level_06/level_06.tscn"
+scene_path = "res://src/levels/level_12/level_12.tscn"
 
-[sub_resource type="Resource" id="Resource_6acco"]
-script = ExtResource("2_p1h3r")
-number = 7
+[sub_resource type="Resource" id="level_13"]
+script = ExtResource("2")
+number = 13
 title = "Flutkammer"
-scene_path = "res://src/levels/level_07/level_07.tscn"
+scene_path = "res://src/levels/level_13/level_13.tscn"
 
-[sub_resource type="Resource" id="Resource_02qj7"]
-script = ExtResource("2_p1h3r")
-number = 8
+[sub_resource type="Resource" id="level_14"]
+script = ExtResource("2")
+number = 14
 title = "Verbotene Zone"
-scene_path = "res://src/levels/level_08/level_08.tscn"
+scene_path = "res://src/levels/level_14/level_14.tscn"
 
-[sub_resource type="Resource" id="Resource_rnx5b"]
-script = ExtResource("1_vqkoc")
+[sub_resource type="Resource" id="level_15"]
+script = ExtResource("2")
+number = 15
+title = "Gedächtniskammer"
+
+[sub_resource type="Resource" id="level_16"]
+script = ExtResource("2")
+number = 16
+title = "Falsches Echo"
+
+[sub_resource type="Resource" id="level_17"]
+script = ExtResource("2")
+number = 17
+title = "Kernbus"
+
+[sub_resource type="Resource" id="level_18"]
+script = ExtResource("2")
+number = 18
+title = "Gesteinslabor"
+
+[sub_resource type="Resource" id="level_19"]
+script = ExtResource("2")
+number = 19
+title = "Kühlreserve"
+
+[sub_resource type="Resource" id="level_20"]
+script = ExtResource("2")
+number = 20
+title = "Mantelpforte"
+
+[sub_resource type="Resource" id="chapter_2"]
+script = ExtResource("1")
 numeral = "II"
 title = "Die vergessene Tiefe"
 region = "Erdkruste"
-levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_2kf2h"), SubResource("Resource_8flwx"), SubResource("Resource_6acco"), SubResource("Resource_02qj7")])
+levels = Array[ExtResource("2")]([SubResource("level_11"), SubResource("level_12"), SubResource("level_13"), SubResource("level_14"), SubResource("level_15"), SubResource("level_16"), SubResource("level_17"), SubResource("level_18"), SubResource("level_19"), SubResource("level_20")])
 
-[sub_resource type="Resource" id="Resource_38d04"]
-script = ExtResource("2_p1h3r")
-number = 9
+[sub_resource type="Resource" id="level_21"]
+script = ExtResource("2")
+number = 21
 title = "Feuergrenze"
-scene_path = "res://src/levels/level_09/level_09.tscn"
+scene_path = "res://src/levels/level_21/level_21.tscn"
 
-[sub_resource type="Resource" id="Resource_new6s"]
-script = ExtResource("2_p1h3r")
-number = 10
+[sub_resource type="Resource" id="level_22"]
+script = ExtResource("2")
+number = 22
 title = "Magmastrom"
-scene_path = "res://src/levels/level_10/level_10.tscn"
+scene_path = "res://src/levels/level_22/level_22.tscn"
 
-[sub_resource type="Resource" id="Resource_0bj1w"]
-script = ExtResource("2_p1h3r")
-number = 11
+[sub_resource type="Resource" id="level_23"]
+script = ExtResource("2")
+number = 23
 title = "Höllenschmiede"
-scene_path = "res://src/levels/level_11/level_11.tscn"
+scene_path = "res://src/levels/level_23/level_23.tscn"
 
-[sub_resource type="Resource" id="Resource_fr1b6"]
-script = ExtResource("2_p1h3r")
-number = 12
+[sub_resource type="Resource" id="level_24"]
+script = ExtResource("2")
+number = 24
 title = "Brennender Abgrund"
-scene_path = "res://src/levels/level_12/level_12.tscn"
+scene_path = "res://src/levels/level_24/level_24.tscn"
 
-[sub_resource type="Resource" id="Resource_i6ssp"]
-script = ExtResource("1_vqkoc")
+[sub_resource type="Resource" id="level_25"]
+script = ExtResource("2")
+number = 25
+title = "Aschestollen"
+
+[sub_resource type="Resource" id="level_26"]
+script = ExtResource("2")
+number = 26
+title = "Kühladern"
+
+[sub_resource type="Resource" id="level_27"]
+script = ExtResource("2")
+number = 27
+title = "Glasgrenze"
+
+[sub_resource type="Resource" id="level_28"]
+script = ExtResource("2")
+number = 28
+title = "Seismisches Feld"
+
+[sub_resource type="Resource" id="level_29"]
+script = ExtResource("2")
+number = 29
+title = "Thermischer Knoten"
+
+[sub_resource type="Resource" id="level_30"]
+script = ExtResource("2")
+number = 30
+title = "Druckschwelle"
+
+[sub_resource type="Resource" id="chapter_3"]
+script = ExtResource("1")
 numeral = "III"
 title = "Das glühende Reich"
 region = "Oberer Erdmantel"
-levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_38d04"), SubResource("Resource_new6s"), SubResource("Resource_0bj1w"), SubResource("Resource_fr1b6")])
+levels = Array[ExtResource("2")]([SubResource("level_21"), SubResource("level_22"), SubResource("level_23"), SubResource("level_24"), SubResource("level_25"), SubResource("level_26"), SubResource("level_27"), SubResource("level_28"), SubResource("level_29"), SubResource("level_30")])
 
-[sub_resource type="Resource" id="Resource_v5dv6"]
-script = ExtResource("2_p1h3r")
-number = 13
+[sub_resource type="Resource" id="level_31"]
+script = ExtResource("2")
+number = 31
 title = "Druckzone"
-scene_path = "res://src/levels/level_13/level_13.tscn"
+scene_path = "res://src/levels/level_31/level_31.tscn"
 
-[sub_resource type="Resource" id="Resource_70w8i"]
-script = ExtResource("2_p1h3r")
-number = 14
+[sub_resource type="Resource" id="level_32"]
+script = ExtResource("2")
+number = 32
 title = "Schwerkraftbruch"
-scene_path = "res://src/levels/level_14/level_14.tscn"
+scene_path = "res://src/levels/level_32/level_32.tscn"
 
-[sub_resource type="Resource" id="Resource_dcj0p"]
-script = ExtResource("2_p1h3r")
-number = 15
+[sub_resource type="Resource" id="level_33"]
+script = ExtResource("2")
+number = 33
 title = "Tiefenfestung"
-scene_path = "res://src/levels/level_15/level_15.tscn"
+scene_path = "res://src/levels/level_33/level_33.tscn"
 
-[sub_resource type="Resource" id="Resource_vff4b"]
-script = ExtResource("2_p1h3r")
-number = 16
+[sub_resource type="Resource" id="level_34"]
+script = ExtResource("2")
+number = 34
 title = "Letzter Aufzug"
-scene_path = "res://src/levels/level_16/level_16.tscn"
+scene_path = "res://src/levels/level_34/level_34.tscn"
 
-[sub_resource type="Resource" id="Resource_t4w8o"]
-script = ExtResource("1_vqkoc")
+[sub_resource type="Resource" id="level_35"]
+script = ExtResource("2")
+number = 35
+title = "Zerscherter Ring"
+
+[sub_resource type="Resource" id="level_36"]
+script = ExtResource("2")
+number = 36
+title = "Druckschatten"
+
+[sub_resource type="Resource" id="level_37"]
+script = ExtResource("2")
+number = 37
+title = "Polarknoten"
+
+[sub_resource type="Resource" id="level_38"]
+script = ExtResource("2")
+number = 38
+title = "Die blinde Kammer"
+
+[sub_resource type="Resource" id="level_39"]
+script = ExtResource("2")
+number = 39
+title = "Sektor Null"
+
+[sub_resource type="Resource" id="level_40"]
+script = ExtResource("2")
+number = 40
+title = "Kernabstieg"
+
+[sub_resource type="Resource" id="chapter_4"]
+script = ExtResource("1")
 numeral = "IV"
 title = "Jenseits der Finsternis"
 region = "Unterer Erdmantel"
-levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_v5dv6"), SubResource("Resource_70w8i"), SubResource("Resource_dcj0p"), SubResource("Resource_vff4b")])
+levels = Array[ExtResource("2")]([SubResource("level_31"), SubResource("level_32"), SubResource("level_33"), SubResource("level_34"), SubResource("level_35"), SubResource("level_36"), SubResource("level_37"), SubResource("level_38"), SubResource("level_39"), SubResource("level_40")])
 
-[sub_resource type="Resource" id="Resource_d355h"]
-script = ExtResource("2_p1h3r")
-number = 17
+[sub_resource type="Resource" id="level_41"]
+script = ExtResource("2")
+number = 41
 title = "Kernschleuse"
-scene_path = "res://src/levels/level_17/level_17.tscn"
+scene_path = "res://src/levels/level_41/level_41.tscn"
 
-[sub_resource type="Resource" id="Resource_qhwqu"]
-script = ExtResource("2_p1h3r")
-number = 18
+[sub_resource type="Resource" id="level_42"]
+script = ExtResource("2")
+number = 42
 title = "Überladung"
-scene_path = "res://src/levels/level_18/level_18.tscn"
+scene_path = "res://src/levels/level_42/level_42.tscn"
 
-[sub_resource type="Resource" id="Resource_37t64"]
-script = ExtResource("2_p1h3r")
-number = 19
+[sub_resource type="Resource" id="level_43"]
+script = ExtResource("2")
+number = 43
 title = "Letzte Barriere"
-scene_path = "res://src/levels/level_19/level_19.tscn"
+scene_path = "res://src/levels/level_43/level_43.tscn"
 
-[sub_resource type="Resource" id="Resource_bu6c7"]
-script = ExtResource("2_p1h3r")
-number = 20
+[sub_resource type="Resource" id="level_44"]
+script = ExtResource("2")
+number = 44
 title = "Herz der Erde"
-scene_path = "res://src/levels/level_20/level_20.tscn"
+scene_path = "res://src/levels/level_44/level_44.tscn"
 
-[sub_resource type="Resource" id="Resource_rkskj"]
-script = ExtResource("1_vqkoc")
+[sub_resource type="Resource" id="level_45"]
+script = ExtResource("2")
+number = 45
+title = "Zerfallener Reaktorring"
+
+[sub_resource type="Resource" id="level_46"]
+script = ExtResource("2")
+number = 46
+title = "Notkühlung"
+
+[sub_resource type="Resource" id="level_47"]
+script = ExtResource("2")
+number = 47
+title = "Energiefalle"
+
+[sub_resource type="Resource" id="level_48"]
+script = ExtResource("2")
+number = 48
+title = "Befehlsarchiv"
+
+[sub_resource type="Resource" id="level_49"]
+script = ExtResource("2")
+number = 49
+title = "Letzter Zugang"
+
+[sub_resource type="Resource" id="level_50"]
+script = ExtResource("2")
+number = 50
+title = "Die letzte Sekunde"
+
+[sub_resource type="Resource" id="chapter_5"]
+script = ExtResource("1")
 numeral = "V"
 title = "Das Herz der Erde"
 region = "Kernregion"
-levels = Array[ExtResource("2_p1h3r")]([SubResource("Resource_d355h"), SubResource("Resource_qhwqu"), SubResource("Resource_37t64"), SubResource("Resource_bu6c7")])
+levels = Array[ExtResource("2")]([SubResource("level_41"), SubResource("level_42"), SubResource("level_43"), SubResource("level_44"), SubResource("level_45"), SubResource("level_46"), SubResource("level_47"), SubResource("level_48"), SubResource("level_49"), SubResource("level_50")])
 
 [resource]
-script = ExtResource("3_0xb5w")
-chapters = Array[ExtResource("1_vqkoc")]([SubResource("Resource_kar0v"), SubResource("Resource_rnx5b"), SubResource("Resource_i6ssp"), SubResource("Resource_t4w8o"), SubResource("Resource_rkskj")])
+script = ExtResource("3")
+chapters = Array[ExtResource("1")]([SubResource("chapter_1"), SubResource("chapter_2"), SubResource("chapter_3"), SubResource("chapter_4"), SubResource("chapter_5")])

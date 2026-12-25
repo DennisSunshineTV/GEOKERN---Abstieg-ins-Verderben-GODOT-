@@ -6,7 +6,7 @@
 | --- | --- |
 | `src/core/` | Systeme, die in jeder Szene verfügbar sind (Autoloads) |
 | `src/core/sound/` | Klänge, Musik und Umgebungsgeräusche abspielen |
-| `src/campaign/` | Kapitel- und Leveldaten, Texte der Geschichte, Verbesserungen |
+| `src/campaign/` | Kapitel- und Leveldaten, Aufträge, Texte der Geschichte, Verbesserungen |
 | `src/player/` | Spielfigur, Kamera, Modell und Animation |
 | `src/combat/` | Treffer, Leben, Geschosse und Waffen |
 | `src/enemies/`, `src/bosses/` | Gegner und Endgegner |
@@ -14,7 +14,7 @@
 | `src/effects/` | Funken, Trümmer, Rauch, Strahlen |
 | `src/audio/` | Fertig erzeugte Klänge und Musik |
 | `src/levels/` | Levelbasis, Level, Testgelände und Rohbau-Bausteine |
-| `src/levels/director/` | Ablauf eines Levels: Kampfzonen, Finale, Zwischensequenzen |
+| `src/levels/director/` | Ablauf eines Levels: Kampfzonen, Boss, Zwischensequenzen |
 | `src/levels/environment/` | Texturen, Materialien, Shader, Regen und Himmel für alle Level |
 | `src/ui/` | Theme, Menüs und wiederverwendbare UI-Bausteine |
 | `tests/` | Tests, Bot für ganze Level und Benchmark |
@@ -115,7 +115,8 @@ Umgebungen entstehen aus Code und werden fertig gebacken, wie das Mesh der Figur
 | `LevelStation` | Innenräume: Wände mit Öffnungen, Glasfronten, Labor, Rundhallen, Roboterfabrik |
 | `LevelDepths` | Natur unter der Erde: Kristalle, Felssäulen, Felsbrücken, Wasser, Wasserfälle |
 | `LevelMantle` | Erdmantel und Kern: Lava, Panzertore, Öfen, Festungswerke, Energiesäulen |
-| `LevelPlan`, `LevelRoute` | Ab Level 9: bauen die Strecke Stück für Stück und zeichnen den Laufweg mit auf |
+| `LevelCrust` | Erdkruste: Zugwagen, Container, Förderbänder, Serverschränke, Alarmlampen |
+| `LevelPlan`, `LevelRoute` | Level 5–10 und ab 21: bauen die Strecke Stück für Stück und zeichnen den Laufweg mit auf |
 | `LevelGeometry` | Sammelt Flächen, Kollision und Lampen |
 | `LevelLighting` | Berechnet Lampenlicht, sichtbaren Himmel und Nässe je Vertex |
 | `LevelOverlaps` | Gibt aufeinander liegenden Flächen einen Vorrang, damit nichts flackert |
@@ -128,9 +129,10 @@ godot --headless --path . --script res://tools/bake_level.gd -- 1
 godot --headless --path . --script res://tools/bake_layout.gd -- 1
 ```
 
-Der zweite Aufruf verteilt Gegner und Gegenstände neu (siehe „Levelablauf“). Bei Level 1 bis 8 davor `bake_paths.gd` ausführen, falls sich der Laufweg geändert hat.
+Der zweite Aufruf verteilt Gegner und Gegenstände neu (siehe „Levelablauf“). Bei Level 1–4 und 11–14 davor `bake_paths.gd` ausführen, falls sich der Laufweg geändert hat.
 
 - **Die gebackene Szene nie von Hand ändern.** Zusätzliche Knoten gehören in `level_01.tscn`.
+- **Bewegliche Teile:** Ein Bauplan kann mit `get_parts()` und `build_part()` eigene Stücke liefern. `bake_level.gd` legt sie als `level_XX_part_<name>.scn` ab, nur Meshes mit Licht, ohne Kollision. Level 9 nutzt das für den Tunnel: Der Zug steht still, `TrainRide` zieht die Stücke an ihm vorbei. So läuft die Figur wie auf festem Boden.
 - **Texturen** werden beim Import auf dem Prozessor komprimiert (`compress_with_gpu=false` in den Projekteinstellungen). Auf der Grafikkarte erzeugt der alte Treiber des Laptops dabei Datenmüll. `test_textures.gd` prüft das Ergebnis.
 - **Lampen:** Ihr Licht steckt in den Vertexdaten, die Anzahl ist deshalb egal. Zusätzlich entstehen wenige echte Lichter, die nur Render-Ebene 2 beleuchten. Alles Bewegliche (Figur, Gegner) gehört auf Ebene 2. So taucht es auch nicht in den einmalig aufgenommenen Spiegelungen auf.
 - **Aufeinander liegende Flächen** aus Beton, Stahl, Platten, Fels, Asphalt oder Gitter sind erlaubt. Der Backvorgang regelt, welche vorn ist. Leuchtflächen und Glas brauchen mindestens 1 cm Abstand zum Untergrund, sonst warnt er.
@@ -152,13 +154,15 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 
 | Ressource | Inhalt | Erzeugt von |
 | --- | --- | --- |
-| `level_XX_path.tres` (`LevelPath`) | Laufweg, freie Flächen, Arena | `bake_paths.gd` (Level 1–8), `bake_level.gd` (ab 9) |
-| `level_XX_layout.tres` (`LevelLayout`) | Kampfzonen, Finale, Sammelstücke, Fallen, Plattformen, Kisten | `bake_layout.gd` |
+| `level_XX_path.tres` (`LevelPath`) | Laufweg, freie Flächen, Arena | `bake_paths.gd` (Level 1–4, 11–14), `bake_level.gd` (übrige) |
+| `level_XX_layout.tres` (`LevelLayout`) | Kampfzonen, Sammelstücke, Fallen, Plattformen, Kisten | `bake_layout.gd` |
 
 `Level` startet damit den `LevelDirector`. Er führt durch die Abschnitte `INTRO`, `EXPLORE`, `BOSS_INTRO`, `BOSS` und `VICTORY`.
 
-- **Kampfzonen** (`Encounter`) schließen ein Kraftfeld und schicken Gegnerwellen. Es gibt vier Aufgaben: alle besiegen, Terminal hacken, Generatoren zerstören, durchhalten. Wer 9 s außer Sicht feststeckt, taucht an einer freien Stelle neu auf. So kann keine Zone hängen bleiben.
-- **Finale:** Sind alle Zonen geschafft, öffnet sich das Tor zur Arena. Im letzten Level eines Kapitels (`CampaignData.is_chapter_end()`) wartet dort der Boss. Alle anderen Level enden mit einer letzten, größeren Kampfzone. Ihre Aufgabe steht in `FINALE_KINDS`.
+- **Kampfzonen** (`Encounter`) schließen ein Kraftfeld und schicken Gegnerwellen. Es gibt sechs Aufgaben: alle besiegen, Terminal hacken, Generatoren zerstören, durchhalten, mehrere Terminals bedienen, Gegenstände einsammeln. Wer 9 s außer Sicht feststeckt, taucht an einer freien Stelle neu auf. So kann keine Zone hängen bleiben.
+- **Aufträge:** `missions.gd` legt je Kampfzone Aufgabe und Texte fest. Level ohne Eintrag wechseln die Aufgaben selbst ab. Die Zahl der Einträge muss zur Zahl der Zonen passen.
+- **Boss:** Sind alle Zonen geschafft, öffnet sich das Tor zur Arena. Dort wartet in jedem Level ein Boss. Ob es ein Hauptboss ist, sagt `CampaignData.is_main_boss()` (jedes fünfte Level).
+- **Förderbänder** stehen im `LevelPath` (`belts`, `belt_motion`) und schieben die Figur.
 - **Gegnerauswahl:** `_roster` im `LevelDirector` nennt je Gegner Punkte und erstes Level.
 - **Niederlage:** weiter am letzten Rücksetzpunkt. Er zählt erst, wenn die Kampfzonen davor geschafft sind (`allows_checkpoint()`). Der Boss gibt bei jedem Phasenwechsel Heilung frei. Ab der dritten Niederlage im selben Level sinkt der erlittene Schaden um je 10 %, höchstens um 40 %, und der Bosskampf beginnt in der bereits erreichten Phase (`HELP_AFTER`).
 - **Zwischensequenzen** laufen über `Cinematic` und lassen sich immer überspringen.
@@ -173,13 +177,13 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 - **Geschosse, Effekte und Sammelstücke** haben keine eigenen Knoten. `Projectiles`, `Effects` und `Pickups` zeichnen sie gesammelt.
 - **Waffen** sind Ressourcen in `src/combat/weapons/` (`WeaponData`), dazu ein Modell aus `tools/models/weapon_models.gd` und ein Eintrag in `PlayerCombat.WEAPONS`.
 - **Schwierigkeitsgrade:** `Battle.DIFFICULTY` legt erlittenen Schaden, Leben und Tempo der Gegner fest.
-- **Verbesserungen** stehen in `upgrades.gd`. `Upgrades.apply()` überträgt sie auf die Figur.
+- **Verbesserungen** stehen in `upgrades.gd`. `Upgrades.apply()` überträgt sie auf die Figur. `GROUPS` sind die Reiter der Werkstatt, je Reiter höchstens zehn Einträge. Kennungen nicht umbenennen, sie stehen im Spielstand.
 
 ### Gegner und Bosse
 
 - Verhalten ist ein Ablauf mit `await` in `_behave()`. Er wartet auf `ticked`. Bei Betäubung oder Zerstörung bleibt der Takt aus, und der Ablauf steht von selbst still.
 - Neuer Gegner: Klasse in `src/enemies/types/` von `Enemy` ableiten, Modell in `tools/models/enemy_models.gd` formen, in `_roster` eintragen.
-- Bosse liegen in `src/bosses/types/boss_XX_name.gd`. Die Nummer ordnet sie dem Level zu, gespielt werden nur 04, 08, 12, 16 und 20. Die übrigen sind fertig, aber ohne Einsatz. `Boss` bringt drei Phasen, Schwachstellen und fertige Angriffe mit. `MechBoss`, `SpiderBoss` und `FloatBoss` sind Grundlagen für Zweibeiner, Mehrbeiner und Flieger.
+- Bosse liegen in `src/bosses/types/boss_XX_name.gd`. Die Nummer ordnet sie dem Level zu. `Boss` bringt drei Phasen, Schwachstellen und fertige Angriffe mit. `MechBoss`, `SpiderBoss` und `FloatBoss` sind Grundlagen für Zweibeiner, Mehrbeiner und Flieger.
 - Modelle neu erzeugen: `godot --headless --path . --script res://tools/bake_models.gd`
 
 ### Physikebenen
@@ -201,6 +205,8 @@ Ohne Namen erzeugt `bake_sounds.gd` alle Klänge. Je Kapitel laufen `explore_N` 
 
 `Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet Leben, Waffe, Fadenkreuz, Bossleiste und Zielmarke direkt.
 
+Hinter dem Hauptmenü steht `MenuStage` (`src/ui/main_menu/stage/`): Taven vor einer Explosion, berechnet in `explosion.gdshader`.
+
 ## Szenen laden
 
 Szenen wechselt nur `SceneRouter.go_to()`. Er kompiliert zuerst alle Skripte der Zielszene im Haupt-Thread und lädt den Rest im Hintergrund. Kompiliert Godot 4.8 Skripte in einem Lade-Thread, bleibt der Ladebildschirm in seltenen Fällen hängen (vgl. godot#125416). Deshalb `ResourceLoader.load_threaded_request()` nicht an anderer Stelle für Szenen mit Skripten verwenden.
@@ -210,7 +216,7 @@ Szenen wechselt nur `SceneRouter.go_to()`. Er kompiliert zuerst alle Skripte der
 1. Bauplan `tools/levels/level_XX.gd` schreiben (Basis: `LevelPlan`) und backen, danach `bake_layout.gd` ausführen.
 2. Neue Szene mit `Level` (`src/levels/level.gd`) an der Wurzel anlegen und `world_environment`, `sun` und `spawn_point` zuweisen.
 3. In `src/campaign/campaign.tres` beim passenden Level `title` und `scene_path` eintragen.
-4. Am Kapitelende einen Boss in `src/bosses/types/`, sonst bei Bedarf eine Aufgabe in `FINALE_KINDS` und immer Texte in `story.gd` ergänzen. `test_content.gd` meldet, was fehlt.
+4. Einen Boss in `src/bosses/types/`, Texte in `story.gd` und bei Bedarf Aufträge in `missions.gd` ergänzen. `test_content.gd` meldet, was fehlt.
 
 Auswertung, Speichern und Freischalten übernimmt der `LevelDirector`.
 

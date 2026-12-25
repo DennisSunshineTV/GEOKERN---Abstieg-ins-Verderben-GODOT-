@@ -1,6 +1,6 @@
 class_name LevelPlan
 extends RefCounted
-## Gemeinsame Grundlage der Baupläne ab Level 9: legt die Baukästen an, baut die Strecke
+## Gemeinsame Grundlage der neueren Baupläne: legt die Baukästen an, baut die Strecke
 ## über [LevelRoute] und übergibt am Ende alles dem Baker.
 
 const Surface := LevelGeometry.Surface
@@ -24,6 +24,7 @@ var works: LevelIndustry
 var station: LevelStation
 var depths: LevelDepths
 var mantle: LevelMantle
+var crust: LevelCrust
 var route: LevelRoute
 
 
@@ -35,7 +36,9 @@ func _setup(geometry: LevelGeometry, number: int, start: Vector3, base: float) -
 	station = LevelStation.new(g, kit, works)
 	depths = LevelDepths.new(g)
 	mantle = LevelMantle.new(g, kit, works)
+	crust = LevelCrust.new(g, kit, works)
 	route = LevelRoute.new(g, kit, works, start)
+	route.crust = crust
 	route.base = base
 
 

@@ -75,6 +75,40 @@ func test_player_can_be_defeated_and_revived() -> void:
 	check(not _player.is_down and _player.health.get_ratio() >= 1.0, "Figur steht wieder mit vollem Leben")
 
 
+func test_every_upgrade_changes_the_player() -> void:
+	for id in Upgrades.ENTRIES:
+		var progress := SaveData.new()
+		Upgrades.apply(_player, progress)
+		var before := _collect_values()
+		progress.upgrades[id] = 1
+		Upgrades.apply(_player, progress)
+		check(_collect_values() != before, "%s wirkt" % Upgrades.ENTRIES[id].title)
+	Upgrades.apply(_player, SaveData.new())
+
+
+func test_emergency_core_saves_once() -> void:
+	var progress := SaveData.new()
+	progress.upgrades[&"last_stand"] = 1
+	Upgrades.apply(_player, progress)
+	_player.health.hurt(5000.0)
+	check(not _player.is_down and _player.health.health > 0.0, "Der Notfallkern rettet")
+	Upgrades.apply(_player, progress)
+	_player.health.hurt(5000.0)
+	check(_player.is_down, "Beim zweiten Mal nicht mehr")
+	_player.revive()
+	check_equal(_player.health.rescues, 1, "Im nächsten Leben ist er wieder bereit")
+
+
+func test_bigger_magazine_and_battery_fill_up() -> void:
+	var progress := SaveData.new()
+	progress.upgrades[&"magazine"] = 2
+	progress.upgrades[&"capacitor"] = 2
+	Upgrades.apply(_player, progress)
+	check_equal(_player.combat.get_ammo(), _player.combat.get_magazine(), "Volles Magazin wächst mit")
+	check(_player.combat.get_magazine() > _player.combat.weapon.magazine, "Mehr Munition")
+	check_close(_player.combat.energy, 130.0, "Mehr Energie")
+
+
 func test_boss_can_start_in_a_later_phase() -> void:
 	var boss: Boss = STEEL_WARDEN.new()
 	boss.arena = _player.global_position
@@ -121,6 +155,17 @@ func test_generator_does_not_hide_itself_from_aiming() -> void:
 	await _wait(3)
 	var target := _level.battle.find_target(eye, eye.direction_to(generator.get_aim_position()), 0.1, 30.0)
 	check_equal(target, generator, "Zielerfassung findet den Generator")
+
+
+## Alle Zahlen, die Verbesserungen verändern können.
+func _collect_values() -> Array:
+	var result := []
+	for node: Node in [_player, _player.combat, _player.health]:
+		for property in node.get_script().get_script_property_list():
+			if property.type in [TYPE_INT, TYPE_FLOAT, TYPE_DICTIONARY] and property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				var value: Variant = node.get(property.name)
+				result.append(value.duplicate() if value is Dictionary else value)
+	return result
 
 
 func _hit(team: Hit.Team, damage: float) -> Hit:

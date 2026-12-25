@@ -1,5 +1,5 @@
 extends LevelTestCase
-## Läuft Level 9 „Feuergrenze“ mit simuliertem Controller vom Start bis in die Bossarena.
+## Läuft Level 9 „Tiefenexpress“ mit simuliertem Controller vom Start bis in die Bossarena.
 
 const LEVEL := preload("res://src/levels/level_09/level_09.tscn")
 

@@ -22,6 +22,8 @@ var base := -20.0
 var support := Support.TRESTLE
 var accent := AMBER
 var rail := LevelKit.YELLOW
+## Aus für Flächen in geschlossenen Räumen, dort halten die Wände.
+var has_railing := true
 var stone := Color.WHITE
 var stone_surface := Surface.ROCK
 ## Farbe der Tunnelwände und Rahmen.
@@ -31,6 +33,8 @@ var g: LevelGeometry
 var kit: LevelKit
 var works: LevelIndustry
 var depths: LevelDepths
+## Nur in Bauplänen gesetzt, die Güterwagen und Betonbrücken verwenden.
+var crust: LevelCrust
 var _tunnels: Array[Array] = []
 var _count := 0
 
@@ -107,6 +111,8 @@ func platform(length: float, width: float, exit := 0, shift := 0.0, dressed := t
 
 ## Geländer von a nach b mit einer Öffnung im Abstand [param gate] (INF = keine).
 func _edge(a: Vector3, b: Vector3, gate: float) -> void:
+	if not has_railing:
+		return
 	var length := a.distance_to(b)
 	var along := (b - a) / length
 	var inward := Vector3(along.z, 0, -along.x) * -0.12
@@ -191,6 +197,112 @@ func slab(size := 4.0, rise := 0.0, cable := 0.0) -> void:
 	position = at(0, size)
 
 
+## Entgleister Güterwagen, über dessen Dach der Weg führt.
+func wagon(length := 9.0, rise := 0.0, color := LevelCrust.RED_PAINT) -> void:
+	position += Vector3.UP * rise
+	var center := at(0, length * 0.5)
+	crust.freight(center + Vector3.DOWN * LevelCrust.FREIGHT_HEIGHT, yaw, length, color)
+	_count += 1
+	if center.y - LevelCrust.FREIGHT_HEIGHT > base + 1.0:
+		depths.mesa(center + Vector3.DOWN * (LevelCrust.FREIGHT_HEIGHT + 0.1), length * 0.42, center.y - LevelCrust.FREIGHT_HEIGHT - base, 260 + _count, stone, 1.35, stone_surface)
+	_mark(at(0, 0.8))
+	position = at(0, length)
+	_mark(at(0, -0.8))
+
+
+## Betonbrücke mit [param breaks] Bruchstellen zum Überspringen.
+func bridge(length: float, breaks := 0, width := 5.0) -> void:
+	var piece := (length - breaks * 2.1) / (breaks + 1)
+	for k in breaks + 1:
+		crust.concrete_deck(position, at(0, piece), width, base, k > 0, k < breaks)
+		position = at(0, piece)
+		_mark(at(0, -0.7))
+		if k < breaks:
+			gap(2.1)
+
+
+## Container, über dessen Dach der Weg führt. Darunter stehen weitere bis zum Boden.
+func cargo(length := 6.4, rise := 0.0, color := LevelCrust.RED_PAINT) -> void:
+	position += Vector3.UP * rise
+	var size := Vector3(3.4, 2.9, length)
+	var center := at(0, length * 0.5)
+	_count += 1
+	var colors: Array[Color] = [LevelCrust.GREY_PAINT, LevelCrust.BLUE_PAINT, LevelCrust.RED_PAINT]
+	var level := 0
+	while center.y - size.y * (level + 1) > base - 1.0:
+		var tone := color if level == 0 else colors[(_count + level) % 3]
+		crust.container(center + Vector3.DOWN * size.y * (level + 1), yaw + (0.0 if level == 0 else 0.06 * sin(_count * 2.3 + level)), tone, size, level == 0)
+		level += 1
+	_mark(at(0, 0.8))
+	position = at(0, length)
+	_mark(at(0, -0.8))
+
+
+## Laufendes Förderband. [param speed] in m/s, negativ läuft es dem Weg entgegen.
+func belt(length: float, speed := 2.4, width := 3.8) -> void:
+	var target := at(0, length)
+	crust.roller_belt(position, target, width, base)
+	path.belts.append_array([position, target])
+	path.belt_motion.append(Vector2(width - 0.3, speed))
+	_mark(at(0, 0.7))
+	for k in range(1, floori(length / 6.0)):
+		_mark(at(0, k * 6.0))
+	position = target
+	_mark(at(0, -0.7))
+
+
+## Gebogener Steg um einen Abgrund. [param turn] im Bogenmaß, positiv = nach links.
+func arc(radius: float, turn: float, width := 6.0) -> Vector3:
+	var center := position - right() * radius * signf(turn)
+	var start := atan2(position.z - center.z, position.x - center.x)
+	var end := start - turn
+	var low := minf(start, end)
+	var high := maxf(start, end)
+	var parts := maxi(3, roundi(absf(turn) * radius / 2.4))
+	var h := width * 0.5
+	g.push(center)
+	g.ring(Surface.PLATES, radius - h, radius + h, -0.5, 0.0, low, high, parts, true)
+	for edge: float in [radius - h, radius + h]:
+		g.ring(Surface.STEEL, edge - 0.16, edge + 0.16, -0.9, 0.05, low, high, parts, false, DARK)
+		var rail_points := PackedVector3Array()
+		var inside := 0.2 if edge < radius else -0.2
+		for k in parts + 1:
+			rail_points.append(LevelGeometry.polar(edge + inside, lerpf(low, high, float(k) / parts)))
+		kit.railing(rail_points, rail)
+	kit.paint_ring(Vector3.ZERO, radius - h + 0.7, 0.5, low, high, LevelKit.HAZARD)
+	for k in parts:
+		var a := lerpf(low, high, (k + 0.5) / parts)
+		if k % 3 == 1:
+			var spot := LevelGeometry.polar(radius - h + 0.4, a, 0.2)
+			var side := LevelGeometry.polar(0.5, a + PI * 0.5)
+			kit.light_strip(spot - side, spot + side, LevelGeometry.polar(1.0, a), accent, 9.0, 0.16, 12.0)
+			g.push(LevelGeometry.polar(radius + h * 0.35, a), -a)
+			works.grate(Vector3.ZERO, Vector2(1.6, 3.4))
+			g.pop()
+	g.pop()
+	for k in maxi(1, roundi(absf(turn) * radius / 15.0)):
+		var a := lerpf(start, end, (k + 0.5) / maxi(1, roundi(absf(turn) * radius / 15.0)))
+		_hold(center + LevelGeometry.polar(radius, a) + Vector3.DOWN * 0.5, Vector2(3, 3), true)
+	for k in range(1, parts + 1):
+		_mark(center + LevelGeometry.polar(radius, lerpf(start, end, float(k) / parts)))
+	position = center + LevelGeometry.polar(radius, end)
+	yaw += turn
+	return center
+
+
+## Dach eines Zugwagens. Davor bleibt die Kupplung als Lücke.
+func car(length := 18.0, gear := 0, engine := false) -> void:
+	var center := at(0, length * 0.5)
+	g.push(center, yaw)
+	crust.express_car(Vector3.ZERO, length, engine)
+	for k in gear:
+		crust.roof_gear(Vector3((1.15 if k % 2 else -1.15), 0, length * (0.32 - 0.64 * (k + 0.5) / gear)), k)
+	g.pop()
+	_mark(at(0, 0.8))
+	position = at(0, length)
+	_mark(at(0, -0.8))
+
+
 ## Felsblock im Weg, oben eben.
 func rock(radius := 2.7, rise := 0.0) -> void:
 	position += Vector3.UP * rise
@@ -250,6 +362,11 @@ func is_tunnel(point: Vector3) -> bool:
 		if absf(local.x) < item[3] and local.y > -3.0 and local.y < item[4] and local.z < 5.0 and local.z > -item[2] - 5.0:
 			return true
 	return false
+
+
+## Wie [method is_tunnel], aber für Punkte relativ zu [param origin] in Blickrichtung.
+func is_tunnel_from(point: Vector3, origin: Vector3) -> bool:
+	return is_tunnel(origin + point.rotated(Vector3.UP, yaw))
 
 
 ## Ringsteg um ein Bauwerk. Führt links ([param side] = 1) oder rechts (-1) herum und

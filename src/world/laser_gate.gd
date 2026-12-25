@@ -1,7 +1,8 @@
 class_name LaserGate
 extends Node3D
 ## Laserschranke quer zum Weg. Der untere Strahl lässt sich überspringen, der obere
-## unterrollen. Beide schalten im Takt ab.
+## unterrollen. Beide schalten im Takt ab. Mit [member travel] fährt die Schranke
+## stattdessen am Weg hin und her und bleibt an.
 
 const MODEL := preload("res://src/world/models/emitter.scn")
 const COLOR := Color(1.0, 0.14, 0.06)
@@ -13,9 +14,12 @@ var pattern := Pattern.LOW
 var on_time := 1.9
 var off_time := 1.5
 var damage := 14.0
+## So weit fährt die Schranke nach beiden Seiten. 0 = fest.
+var travel := 0.0
 
 var _length := 4.0
 var _time := 0.0
+var _home := Vector3.ZERO
 var _beams: Array[MeshInstance3D] = []
 
 
@@ -31,6 +35,7 @@ static func create(from: Vector3, to: Vector3, p_pattern: Pattern, phase: float)
 
 
 func _ready() -> void:
+	_home = position
 	for side in 2:
 		var model := MODEL.instantiate() as Node3D
 		model.position.x = 0.0 if side == 0 else _length
@@ -61,6 +66,9 @@ func _physics_process(delta: float) -> void:
 	var cycle := on_time + off_time
 	var t := fmod(_time, cycle)
 	var turn := int(_time / cycle) % 2
+	if travel > 0.0:
+		position = _home + basis.z * sin(_time * 0.9) * travel
+		t = 0.0
 	var is_near := false
 	if Battle.current:
 		is_near = Battle.current.player.global_position.distance_to(global_position) < 40.0

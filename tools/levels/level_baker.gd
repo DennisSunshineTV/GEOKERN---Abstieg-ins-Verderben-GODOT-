@@ -65,8 +65,14 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 	lighting.lamp_scale = lamp_scale
 	lighting.lamp_limit = lamp_limit
 	var visuals := _add_group(root, root, "Visuals")
+	var lit: Array[LevelGeometry.Chunk] = []
 	for key: Vector3i in geometry.chunks:
-		_add_mesh(root, visuals, key, geometry.chunks[key], lighting)
+		if geometry.chunks[key].surface not in UNLIT:
+			lit.append(geometry.chunks[key])
+	var baked := lighting.bake_all(lit)
+	for key: Vector3i in geometry.chunks:
+		var chunk: LevelGeometry.Chunk = geometry.chunks[key]
+		_add_mesh(root, visuals, key, chunk, [] if chunk.surface in UNLIT else baked[lit.find(chunk)])
 	_add_lamps(root, geometry.lamps)
 	_add_occluder(root, geometry.occluders)
 	_add_probes(root)
@@ -79,7 +85,7 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 
 
 func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chunk,
-		lighting: LevelLighting) -> void:
+		baked: Array) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = chunk.positions
@@ -92,7 +98,6 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 	arrays[Mesh.ARRAY_INDEX] = chunk.indices
 	var format := 0
 	if chunk.surface not in UNLIT:
-		var baked := lighting.bake(chunk)
 		arrays[Mesh.ARRAY_TANGENT] = chunk.tangents
 		arrays[Mesh.ARRAY_TEX_UV] = chunk.uvs
 		arrays[Mesh.ARRAY_CUSTOM0] = baked[0]

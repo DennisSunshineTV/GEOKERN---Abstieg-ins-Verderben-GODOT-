@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(box)
 	var progress := GameSession.progress
 	var heading := Label.new()
-	heading.text = "Archiv   –   %d von 60 Datenkernen" % (progress.count_data_cores() if progress else 0)
+	heading.text = "Archiv   –   %d von %d Datenkernen" % [progress.count_data_cores() if progress else 0, SaveData.LEVEL_COUNT * 3]
 	heading.theme_type_variation = &"HeadingLabel"
 	box.add_child(heading)
 	var columns := HBoxContainer.new()
@@ -39,7 +39,7 @@ func _ready() -> void:
 	details.add_child(_title)
 	_texts.add_theme_constant_override(&"separation", 14)
 	details.add_child(_texts)
-	for number in range(1, SaveData.LEVEL_COUNT + 1):
+	for number: int in Story.LEVELS:
 		var button := Button.new()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_size_override(&"font_size", 24)

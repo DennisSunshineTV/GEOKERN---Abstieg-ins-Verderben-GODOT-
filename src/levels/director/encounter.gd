@@ -6,8 +6,9 @@ signal started(encounter: Encounter)
 signal finished(encounter: Encounter)
 
 ## CLEAR: alle besiegen. HACK: Terminal starten und schützen. SABOTAGE: Generatoren
-## zerstören. HOLD: eine Zeit lang durchhalten.
-enum Kind { CLEAR, HACK, SABOTAGE, HOLD }
+## zerstören. HOLD: eine Zeit lang durchhalten. RESTORE: mehrere Terminals aktivieren.
+## COLLECT: Gegenstände einsammeln.
+enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT }
 enum State { WAITING, ACTIVE, DONE }
 
 const HACK_TIME := 26.0
@@ -23,8 +24,10 @@ var waves: Array[Array] = []
 var state := State.WAITING
 var number := 0
 
+## Texte und Anzahl aus [Missions], leer bei freien Aufgaben.
+var step: Dictionary = {}
+
 var _barrier: Barrier
-var _reach := 0.0
 var _alive: Array[Enemy] = []
 var _queue: Array = []
 var _wave := -1
@@ -32,45 +35,42 @@ var _next_spawn := 0.0
 var _time := 0.0
 var _task := 0.0
 var _is_hacking := false
-var _terminal: Terminal
-var _generators: Array[FieldGenerator] = []
+var _terminals: Array[Terminal] = []
+## Noch offene Generatoren, Terminals oder Gegenstände.
+var _open: Array[Node3D] = []
 var _task_done := false
 var _hidden: Dictionary[Enemy, float] = {}
 var _next_look := 0.0
 
 
-## Ohne [param gate] umschließt ein eigenes Kraftfeld die Zone. Im Finale sperrt das Tor
-## der Arena den Kampf ab.
-func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Color, gate: Barrier = null) -> void:
+func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Color, p_step := {}) -> void:
 	spot = p_spot
 	kind = p_kind
 	waves = p_waves
+	step = p_step
 	if kind != Kind.CLEAR and kind != Kind.HOLD and spot.posts.is_empty():
 		kind = Kind.CLEAR
 	position = spot.center
-	if gate:
-		_reach = spot.radius + 6.0
-		_barrier = gate
-	else:
-		# Auf kleinen Flächen reicht das Kraftfeld über den Rand hinaus.
-		_reach = clampf(spot.radius + 1.2, 6.8, 13.5)
-		_barrier = Barrier.ring(_reach, color)
-		add_child(_barrier)
+	_barrier = Barrier.ring(get_reach(), color)
+	add_child(_barrier)
 
 
 func _ready() -> void:
-	if kind == Kind.HACK:
-		_terminal = Terminal.new()
-		_terminal.prompt = "Hacken"
-		_terminal.hold_time = 1.6
-		_terminal.position = _find_post() - position
-		_terminal.rotation.y = atan2(-_terminal.position.x, -_terminal.position.z)
-		add_child(_terminal)
-		_terminal.used.connect(_on_terminal_used)
+	if kind == Kind.HACK or kind == Kind.RESTORE:
+		for place in spot.pick_posts(1 if kind == Kind.HACK else int(step.get("count", 3))):
+			var terminal := Terminal.new()
+			terminal.prompt = step.get("prompt", "Hacken")
+			terminal.hold_time = 1.6
+			terminal.position = place - position
+			terminal.rotation.y = atan2(-terminal.position.x, -terminal.position.z)
+			add_child(terminal)
+			terminal.used.connect(_on_terminal_used.bind(terminal))
+			_terminals.append(terminal)
 
 
+## Radius des Kraftfelds. Auf kleinen Flächen reicht es über den Rand hinaus.
 func get_reach() -> float:
-	return _reach
+	return clampf(spot.radius + 1.2, 6.8, 13.5)
 
 
 func contains(point: Vector3, margin := 0.0) -> bool:
@@ -86,13 +86,19 @@ func start() -> void:
 	_task_done = kind == Kind.CLEAR
 	_is_hacking = false
 	_barrier.set_closed(true)
-	if kind == Kind.SABOTAGE:
-		for k in mini(spot.posts.size(), 3):
-			var generator := FieldGenerator.new()
-			generator.position = spot.posts[(k * 2) % spot.posts.size() if spot.posts.size() > 4 else k] - position
-			generator.destroyed.connect(_on_generator_destroyed.bind(generator))
-			add_child(generator)
-			_generators.append(generator)
+	match kind:
+		Kind.SABOTAGE:
+			for place in spot.pick_posts(3):
+				var generator := FieldGenerator.new()
+				generator.destroyed.connect(_on_task_done.bind(generator))
+				_add_task(generator, place)
+		Kind.COLLECT:
+			for place in spot.pick_posts(step.get("count", 3)):
+				var item := QuestItem.create(step.get("item", &"energy_cell"))
+				item.taken.connect(_on_task_done.bind(item))
+				_add_task(item, place)
+		Kind.RESTORE:
+			_open.assign(_terminals)
 	started.emit(self)
 	if kind != Kind.HACK:
 		_next_wave()
@@ -109,31 +115,34 @@ func reset() -> void:
 	_alive.clear()
 	_hidden.clear()
 	_queue.clear()
-	for generator in _generators:
-		if is_instance_valid(generator):
-			generator.queue_free()
-	_generators.clear()
-	if _terminal:
-		_terminal.set_state(Terminal.READY, true)
+	for task in _open:
+		if is_instance_valid(task) and not task is Terminal:
+			task.queue_free()
+	_open.clear()
+	for terminal in _terminals:
+		terminal.set_state(Terminal.READY, true)
 	_barrier.set_closed(false)
 
 
 ## Bereits erledigt, etwa beim Fortsetzen an einem späteren Rücksetzpunkt.
 func skip() -> void:
 	state = State.DONE
-	if _terminal:
-		_terminal.set_state(Terminal.DONE, false)
+	for terminal in _terminals:
+		terminal.set_state(Terminal.DONE, false)
 
 
 func get_objective() -> String:
 	if not _task_done:
 		match kind:
 			Kind.HACK:
-				return "Schütze die Übertragung" if _is_hacking else "Starte den Zugriff am Terminal"
+				return step.get("goal", "Schütze die Übertragung") if _is_hacking else step.get("way", "Starte den Zugriff am Terminal")
 			Kind.SABOTAGE:
-				return "Zerstöre die Generatoren (%d übrig)" % _generators.size()
+				return "%s (%d übrig)" % [step.get("goal", "Zerstöre die Generatoren"), _open.size()]
 			Kind.HOLD:
-				return "Halte die Stellung"
+				return step.get("goal", "Halte die Stellung")
+			Kind.RESTORE, Kind.COLLECT:
+				var count: int = step.get("count", 3)
+				return "%s (%d von %d)" % [step.get("goal", ""), count - _open.size(), count]
 	if waves.size() < 2:
 		return "Besiege alle Gegner"
 	if _wave + 1 >= waves.size() and kind != Kind.CLEAR:
@@ -154,10 +163,9 @@ func get_progress() -> float:
 ## Wohin die Zielmarke zeigt.
 func get_marker() -> Vector3:
 	if kind == Kind.HACK and not _is_hacking:
-		return _terminal.global_position + Vector3.UP * 2.2
-	if state == State.ACTIVE:
-		if kind == Kind.SABOTAGE and not _generators.is_empty():
-			return _generators[0].get_aim_position() + Vector3.UP * 1.6
+		return _terminals[0].global_position + Vector3.UP * 2.2
+	if state == State.ACTIVE and not _open.is_empty():
+		return _find_nearest_task().global_position + Vector3.UP * 2.4
 	return global_position + Vector3.UP * 1.6
 
 
@@ -176,8 +184,8 @@ func _physics_process(delta: float) -> void:
 		_task += delta
 		if not _task_done and _task >= (HACK_TIME if kind == Kind.HACK else HOLD_TIME):
 			_task_done = true
-			if _terminal:
-				_terminal.set_state(Terminal.DONE, false)
+			if kind == Kind.HACK:
+				_terminals[0].set_state(Terminal.DONE, false)
 				Sound.play_ui(&"hack_done", -3.0)
 	if kind == Kind.HACK and not _is_hacking:
 		return
@@ -250,20 +258,37 @@ func _finish() -> void:
 	finished.emit(self)
 
 
-func _find_post() -> Vector3:
-	return spot.posts[0] if not spot.posts.is_empty() else spot.center
-
-
-func _on_terminal_used() -> void:
+func _on_terminal_used(terminal: Terminal) -> void:
 	if state == State.WAITING:
 		start()
-	if state == State.ACTIVE and not _is_hacking:
+	if state != State.ACTIVE:
+		return
+	if kind == Kind.RESTORE:
+		terminal.set_state(Terminal.DONE, false)
+		Sound.play_ui(&"hack_done", -3.0)
+		_on_task_done(terminal)
+	elif not _is_hacking:
 		_is_hacking = true
-		_terminal.set_state(Terminal.BUSY, false)
+		terminal.set_state(Terminal.BUSY, false)
 		Sound.play_ui(&"hack_start", -3.0)
 		_next_wave()
 
 
-func _on_generator_destroyed(generator: FieldGenerator) -> void:
-	_generators.erase(generator)
-	_task_done = _generators.is_empty()
+func _on_task_done(task: Node3D) -> void:
+	_open.erase(task)
+	_task_done = _open.is_empty()
+
+
+func _add_task(task: Node3D, place: Vector3) -> void:
+	task.position = place - position
+	add_child(task)
+	_open.append(task)
+
+
+func _find_nearest_task() -> Node3D:
+	var at := Battle.current.player.global_position
+	var best := _open[0]
+	for task in _open:
+		if task.global_position.distance_to(at) < best.global_position.distance_to(at):
+			best = task
+	return best

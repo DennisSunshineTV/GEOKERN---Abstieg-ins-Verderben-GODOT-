@@ -42,6 +42,16 @@ var is_down := false
 var damage_taken_scale := 1.0
 ## Hilfe nach mehreren Niederlagen im selben Level, siehe [LevelDirector].
 var assist_scale := 1.0
+## Ab hier von Verbesserungen gesetzt (siehe [Upgrades]).
+var dodge_cooldown_scale := 1.0
+var fall_damage_scale := 1.0
+## Zusätzliche Reichweite des Kernmagneten in Metern.
+var pickup_range := 0.0
+## Anteil zusätzlicher Energiekerne.
+var core_bonus := 0.0
+var crate_bonus := 0
+var healing_scale := 1.0
+var healing_luck := 1.0
 
 var _jump_buffer := 0.0
 var _dodge_buffer := 0.0
@@ -70,6 +80,7 @@ func _ready() -> void:
 	rotation = Vector3.ZERO
 	_previous_facing = facing
 	landed.connect(_on_landed)
+	health.rescued.connect(_on_rescued)
 	dodged.connect(GameInput.rumble.bind(0.25, 0.0, 0.09))
 	dodged.connect(func() -> void:
 		Sound.play_ui(&"dodge", -9.0, 0.08)
@@ -150,6 +161,14 @@ func take_hit(hit: Hit) -> bool:
 	hurt.emit(hit.direction.rotated(Vector3.UP, -facing), strength)
 	health.hurt(amount)
 	return true
+
+
+## Der Notfallkern zündet: kurzer Schutz und Luft zum Atmen.
+func _on_rescued() -> void:
+	_hurt_pause = 1.2
+	combat.burst(5.0, 30.0)
+	Sound.play_ui(&"shield_on")
+	GameInput.rumble(0.8, 1.0, 0.4)
 
 
 ## Stößt die Figur weg. Der Schwung klingt von selbst ab.
@@ -331,7 +350,7 @@ func _process_dodge(wish: Vector3, delta: float) -> void:
 	if not _is_grounded:
 		_apply_gravity(delta)
 	if _dodge_time >= movement.dodge_duration:
-		_dodge_cooldown = movement.dodge_cooldown
+		_dodge_cooldown = movement.dodge_cooldown * dodge_cooldown_scale
 		state = State.GROUND if _is_grounded else State.AIR
 
 

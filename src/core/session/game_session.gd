@@ -110,7 +110,7 @@ func complete_level() -> void:
 	if current_level == 0 or progress == null:
 		return
 	progress.play_time_seconds += level_time
-	progress.complete_level(current_level, level_time)
+	progress.complete_level(current_level, level_time, CAMPAIGN.get_next_built(current_level))
 	SaveService.save_campaign(progress)
 	_start_index = -1
 

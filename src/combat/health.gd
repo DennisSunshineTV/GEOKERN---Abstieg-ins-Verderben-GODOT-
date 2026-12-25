@@ -7,15 +7,22 @@ signal changed
 signal damaged(amount: float, absorbed: float)
 signal shield_broken
 signal died
+## Ein tödlicher Treffer wurde abgefangen.
+signal rescued
 
 @export var max_health := 100.0
 @export var max_shield := 0.0
 @export var shield_delay := 4.0
 @export var shield_rate := 25.0
+## Lebenspunkte je Sekunde, bis zur Hälfte und nur nach der Schildpause.
+@export var regeneration := 0.0
 
 var health := 0.0
 var shield := 0.0
 var is_dead := false
+## So oft fängt der Notfallkern noch einen tödlichen Treffer ab.
+var rescues := 0
+var max_rescues := 0
 
 var _since_hit := 0.0
 
@@ -26,7 +33,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_since_hit += delta
-	if is_dead or shield >= max_shield or _since_hit < shield_delay:
+	if is_dead or _since_hit < shield_delay:
+		return
+	if regeneration > 0.0 and health < max_health * 0.5:
+		heal(minf(regeneration * delta, max_health * 0.5 - health))
+	if shield >= max_shield:
 		return
 	shield = minf(shield + shield_rate * delta, max_shield)
 	changed.emit()
@@ -42,8 +53,15 @@ func refill() -> void:
 	is_dead = false
 	health = max_health
 	shield = max_shield
+	rescues = max_rescues
 	_since_hit = 0.0
 	changed.emit()
+
+
+## Ein neu gekaufter Notfallkern ist sofort bereit, ein verbrauchter bleibt es.
+func set_max_rescues(count: int) -> void:
+	rescues = maxi(rescues + count - max_rescues, 0)
+	max_rescues = count
 
 
 func heal(amount: float) -> void:
@@ -60,6 +78,10 @@ func hurt(amount: float) -> void:
 	var absorbed := minf(amount, shield)
 	shield -= absorbed
 	health = maxf(health - (amount - absorbed), 0.0)
+	if health <= 0.0 and rescues > 0:
+		rescues -= 1
+		health = max_health * 0.3
+		rescued.emit()
 	changed.emit()
 	damaged.emit(amount, absorbed)
 	if absorbed > 0.0 and shield <= 0.0:

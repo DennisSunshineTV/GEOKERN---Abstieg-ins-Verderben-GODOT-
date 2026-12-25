@@ -19,7 +19,9 @@ func _bake(arguments: PackedStringArray) -> void:
 	root.add_child(host)
 	var geometry := LevelGeometry.new()
 	var baker := LevelBaker.new()
-	load("res://tools/levels/%s.gd" % id).new().build(geometry, baker)
+	var script: GDScript = load("res://tools/levels/%s.gd" % id)
+	var plan: Object = script.new()
+	plan.build(geometry, baker)
 	var built := Time.get_ticks_msec()
 	var environment := await baker.bake(geometry, host)
 
@@ -37,4 +39,28 @@ func _bake(arguments: PackedStringArray) -> void:
 			geometry.lamps.size()])
 	print("Bauen %.1f s, Licht und Speichern %.1f s" % [(built - started) / 1000.0,
 			(Time.get_ticks_msec() - built) / 1000.0])
+	host.free()
+	if plan.has_method(&"get_parts"):
+		for part: String in plan.get_parts():
+			await _bake_part(script.new(), part, "%s/%s_part_%s.scn" % [folder, id, part])
 	quit(0 if error == OK else 1)
+
+
+## Bewegliches Stück der Umgebung: nur die Meshes samt Licht, ohne Kollision und Lampen.
+func _bake_part(plan: Object, part: String, path: String) -> void:
+	var host := Node3D.new()
+	root.add_child(host)
+	var geometry := LevelGeometry.new()
+	var baker := LevelBaker.new()
+	plan.build_part(part, geometry, baker)
+	var piece := await baker.bake(geometry, host)
+	for child in piece.get_children():
+		if child.name != &"Visuals":
+			child.free()
+	piece.set_script(null)
+	piece.name = part.capitalize()
+	var scene := PackedScene.new()
+	scene.pack(piece)
+	var error := ResourceSaver.save(scene, path, ResourceSaver.FLAG_COMPRESS)
+	print("%s: %s, %d Vertices" % [path, error_string(error), geometry.get_vertex_count()])
+	host.free()

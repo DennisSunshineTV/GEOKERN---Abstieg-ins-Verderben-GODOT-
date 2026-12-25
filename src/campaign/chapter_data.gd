@@ -1,6 +1,6 @@
 class_name ChapterData
 extends Resource
-## Ein Kapitel mit seinen vier Leveln.
+## Ein Kapitel mit seinen zehn Leveln.
 
 @export var numeral := ""
 @export var title := ""

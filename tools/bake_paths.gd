@@ -1,6 +1,7 @@
 extends SceneTree
-## Leitet für die Level 1 bis 8 den [LevelPath] aus ihrem Laufweg ab. Freie Flächen für
-## Kämpfe findet das Werkzeug selbst. Ab Level 9 schreibt tools/bake_level.gd den Verlauf.
+## Leitet für die Level 1 bis 4 und 11 bis 14 den [LevelPath] aus ihrem Laufweg ab. Freie Flächen für
+## Kämpfe findet das Werkzeug selbst. Bei allen anderen schreibt
+## tools/bake_level.gd den Verlauf.
 ##
 ## godot --headless --path . --script res://tools/bake_paths.gd
 
@@ -140,7 +141,7 @@ const LEVELS := {
 		Vector3(0, -9, -306),
 		Vector3(0, -9, -325),
 	]},
-	5: {"arena": Vector3(6, 5, -236), "radius": 33.0, "route": [
+	11: {"arena": Vector3(6, 5, -236), "radius": 33.0, "route": [
 		Vector3(-2, 0, 0),
 		Vector3(1, 0, -12),
 		Vector3(1, 0, -24),
@@ -169,7 +170,7 @@ const LEVELS := {
 		Vector3(6, 5, -205),
 		Vector3(6, 5, -220),
 	]},
-	6: {"arena": Vector3(0, -4, -272), "radius": 33.0, "route": [
+	12: {"arena": Vector3(0, -4, -272), "radius": 33.0, "route": [
 		Vector3(0, 0, 0),
 		Vector3(-2.5, 0, -4),
 		Vector3(-10.6, 1.1, -24),
@@ -194,7 +195,7 @@ const LEVELS := {
 		Vector3(0, -4, -230),
 		Vector3(0, -4, -245),
 	]},
-	7: {"arena": Vector3(4, 6, -270), "radius": 29.5, "route": [
+	13: {"arena": Vector3(4, 6, -270), "radius": 29.5, "route": [
 		Vector3(-14, 0, 0),
 		Vector3(-14, 3, -10),
 		Vector3(-14, 3, -40),
@@ -220,7 +221,7 @@ const LEVELS := {
 		Vector3(4, 6, -235),
 		Vector3(4, 6, -250),
 	]},
-	8: {"arena": Vector3(0, 0, -257), "radius": 33.0, "route": [
+	14: {"arena": Vector3(0, 0, -257), "radius": 33.0, "route": [
 		Vector3(0, 0, 0),
 		Vector3(0, 0, -20),
 		Vector3(-14, 0, -32),

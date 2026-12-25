@@ -5,7 +5,8 @@ extends SceneTree
 ## Ohne Angabe: alle Level. Nach jedem Backen eines Levels neu ausführen.
 
 const PLAYER_HEIGHT := 1.9
-const CAMPAIGN: CampaignData = preload("res://src/campaign/campaign.tres")
+## So weit darf die Mitte einer Kampfzone höchstens neben dem Weg liegen.
+const MAX_ASIDE := 3.5
 
 var _space: PhysicsDirectSpaceState3D
 var _path: LevelPath
@@ -26,8 +27,10 @@ func _initialize() -> void:
 func _bake(arguments: PackedStringArray) -> void:
 	var numbers: Array = Array(arguments).map(func(text: String) -> int: return text.to_int())
 	if numbers.is_empty():
-		numbers = range(1, 21)
+		numbers = range(1, 51)
 	for number: int in numbers:
+		if not DirAccess.dir_exists_absolute("res://src/levels/level_%02d" % number):
+			continue
 		var folder := "res://src/levels/level_%02d/level_%02d" % [number, number]
 		var environment: LevelEnvironment = load(folder + "_environment.scn").instantiate()
 		root.add_child(environment)
@@ -40,12 +43,9 @@ func _bake(arguments: PackedStringArray) -> void:
 		_layout = LevelLayout.new()
 		_taken.clear()
 		_plan()
-		if not CAMPAIGN.is_chapter_end(number):
-			_plan_finale()
 		var error := ResourceSaver.save(_layout, folder + "_layout.tres")
-		print("%2d: %d Kämpfe %s, Finale %s, %d Streifen, %d Kerne, %d Leben, %d Daten, %d Kisten, %d Felder, %d Lifte, %d Laser, %d Düsen  %s" % [
+		print("%2d: %d Kämpfe %s, %d Streifen, %d Kerne, %d Leben, %d Daten, %d Kisten, %d Felder, %d Lifte, %d Laser, %d Düsen  %s" % [
 				number, _layout.encounters.size(), _layout.encounters.map(func(e: EncounterSpot) -> String: return "%.0f/%d" % [e.radius, e.spawns.size()]),
-				"%.0f/%d/%d" % [_layout.finale.radius, _layout.finale.spawns.size(), _layout.finale.posts.size()] if _layout.finale else "Boss",
 				_layout.patrols.size(), _layout.cores.size(), _layout.health.size(), _layout.data.size(),
 				_layout.crates.size(), _layout.pads.size(), _layout.movers_from.size(), _layout.lasers_from.size(),
 				_layout.vents.size(), error_string(error)])
@@ -91,6 +91,10 @@ func _plan_encounters() -> void:
 		var step := _nearest_step(center)
 		if field.w < 4.0 or step < 16 or _flat_distance(center, _path.arena) < _path.arena_radius + field.w + 4.0:
 			continue
+		# Liegt das Feld neben dem Weg, rückt der Kampf heran: Wer dem Weg folgt, muss ihn auslösen.
+		var aside := _way[step] - center
+		aside.y = 0.0
+		center += aside.limit_length(maxf(aside.length() - MAX_ASIDE, 0.0))
 		var spot := EncounterSpot.new()
 		spot.center = Vector3(center.x, _floor(center, 1.5, 3.0), center.z)
 		if is_nan(spot.center.y):
@@ -103,17 +107,6 @@ func _plan_encounters() -> void:
 			_layout.encounters.append(spot)
 			_take(spot.center, field.w + 1.5)
 	_layout.encounters.sort_custom(func(a: EncounterSpot, b: EncounterSpot) -> bool: return a.distance < b.distance)
-
-
-## Letzter Kampf in der Mitte der Arena.
-func _plan_finale() -> void:
-	var spot := EncounterSpot.new()
-	var ground := _floor(_path.arena, 2.5, 3.0)
-	spot.center = Vector3(_path.arena.x, _path.arena.y if is_nan(ground) else ground, _path.arena.z)
-	spot.radius = minf(_path.arena_radius - 8.0, 20.0)
-	spot.distance = _way.size()
-	_fill(spot)
-	_layout.finale = spot
 
 
 ## Sucht Stellen für Gegner und Aufbauten.
@@ -140,7 +133,9 @@ func _plan_platforms() -> void:
 		var from := int(lerpf(14, _length - _path.arena_radius - 12, float(section) / sections))
 		var to := int(lerpf(14, _length - _path.arena_radius - 12, float(section + 1) / sections))
 		if not _find_platform(from, to, section % 2 == 1):
-			_find_nook(from, to)
+			# Findet der Abschnitt keine Nische, darf es eine irgendwo am Weg sein.
+			if not _find_nook(from, to):
+				_find_nook(14, int(_length - _path.arena_radius - 12))
 
 
 func _find_platform(from: int, to: int, wants_mover: bool) -> bool:
@@ -187,7 +182,7 @@ func _find_platform(from: int, to: int, wants_mover: bool) -> bool:
 
 
 ## Ohne Platz nach oben: Versteck so weit wie möglich abseits des Wegs.
-func _find_nook(from: int, to: int) -> void:
+func _find_nook(from: int, to: int) -> bool:
 	var best := Vector3.INF
 	var best_score := 0.0
 	for step in range(from, to, 2):
@@ -204,9 +199,11 @@ func _find_nook(from: int, to: int) -> void:
 			if score > best_score:
 				best_score = score
 				best = last
-	if best_score > 0.0:
-		_layout.data.append(best + Vector3.UP * 1.0)
-		_take(best, 1.5)
+	if best_score <= 0.0:
+		return false
+	_layout.data.append(best + Vector3.UP * 1.0)
+	_take(best, 1.5)
+	return true
 
 
 ## Laserschranken quer zum Weg, mit Anlauf davor und dahinter.

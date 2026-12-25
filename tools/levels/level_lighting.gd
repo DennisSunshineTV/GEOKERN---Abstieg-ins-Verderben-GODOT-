@@ -19,15 +19,12 @@ var lamp_scale := 1.0
 var lamp_limit := 0.0
 
 var _space: PhysicsDirectSpaceState3D
-var _ray := PhysicsRayQueryParameters3D.new()
 var _lamps: Dictionary[Vector3i, Array] = {}
 var _directions := PackedVector3Array()
 
 
 func _init(space: PhysicsDirectSpaceState3D, lamps: Array[LevelGeometry.Lamp]) -> void:
 	_space = space
-	_ray.collision_mask = WORLD_LAYER
-	_ray.hit_from_inside = true
 	for lamp in lamps:
 		var low := Vector3i(((lamp.position - Vector3.ONE * lamp.reach) / LAMP_CELL).floor())
 		var high := Vector3i(((lamp.position + Vector3.ONE * lamp.reach) / LAMP_CELL).floor())
@@ -43,8 +40,29 @@ func _init(space: PhysicsDirectSpaceState3D, lamps: Array[LevelGeometry.Lamp]) -
 				sqrt(1.0 - radius * radius)))
 
 
+## Berechnet alle Teilstücke auf mehreren Kernen. Zwei bleiben frei, damit der Rechner
+## bedienbar bleibt. Reihenfolge und Werte entsprechen genau der Rechnung nacheinander.
+func bake_all(chunks: Array[LevelGeometry.Chunk]) -> Array[Array]:
+	var results: Array[Array] = []
+	results.resize(chunks.size())
+	if chunks.is_empty():
+		return results
+	# Die erste Abfrage baut den Suchbaum der Physik auf und muss allein laufen.
+	_is_blocked(_create_ray(), Vector3.ZERO, Vector3.UP)
+	var lock := Mutex.new()
+	var work := func(index: int) -> void:
+		var baked := bake(chunks[index])
+		lock.lock()
+		results[index] = baked
+		lock.unlock()
+	var group := WorkerThreadPool.add_group_task(work, chunks.size(), maxi(1, OS.get_processor_count() - 2), true)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	return results
+
+
 ## Liefert CUSTOM0 und CUSTOM1 als halbgenaue Werte.
 func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
+	var query := _create_ray()
 	var count := chunk.positions.size()
 	var light_data := PackedByteArray()
 	var direction_data := PackedByteArray()
@@ -72,7 +90,7 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 			var received := strength * 0.10
 			var facing := normal.dot(ray)
 			if facing > 0.0 and strength * facing > 0.004 \
-					and not _is_blocked(origin, lamp.position - ray * 0.2):
+					and not _is_blocked(query, origin, lamp.position - ray * 0.2):
 				received += strength * facing
 				toward += ray * strength * facing
 				weight += strength * facing
@@ -82,8 +100,8 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 		var peak := maxf(light.x, maxf(light.y, light.z))
 		if lamp_limit > 0.0 and peak > lamp_limit:
 			light *= lamp_limit * (2.0 - exp(1.0 - peak / lamp_limit)) / peak
-		var values: Array[float] = [light.x, light.y, light.z, _get_sky(origin, normal),
-				toward.x, toward.y, toward.z, _get_wetness(origin, normal)]
+		var values: Array[float] = [light.x, light.y, light.z, _get_sky(query, origin, normal),
+				toward.x, toward.y, toward.z, _get_wetness(query, origin, normal)]
 		for v in 4:
 			light_data.encode_half(k * 8 + v * 2, values[v])
 			direction_data.encode_half(k * 8 + v * 2, values[v + 4])
@@ -93,33 +111,41 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 ## Höhe der obersten Fläche je Quadratmeter. Regen endet dort.
 func bake_cover(area: Rect2i, lowest: float) -> Image:
 	var image := Image.create_empty(area.size.x, area.size.y, false, Image.FORMAT_RF)
-	_ray.hit_from_inside = false
+	var query := _create_ray()
+	query.hit_from_inside = false
 	for z in area.size.y:
 		for x in area.size.x:
 			var point := Vector3(area.position.x + x + 0.5, 90.0, area.position.y + z + 0.5)
-			_ray.from = point
-			_ray.to = Vector3(point.x, lowest, point.z)
-			var hit := _space.intersect_ray(_ray)
+			query.from = point
+			query.to = Vector3(point.x, lowest, point.z)
+			var hit := _space.intersect_ray(query)
 			image.set_pixel(x, z, Color(hit.position.y if hit else lowest, 0.0, 0.0))
-	_ray.hit_from_inside = true
 	return image
 
 
-func _is_blocked(from: Vector3, to: Vector3) -> bool:
-	_ray.from = from
-	_ray.to = to
-	return not _space.intersect_ray(_ray).is_empty()
+## Jede Aufgabe braucht eine eigene Abfrage, sonst überschreiben sie sich gegenseitig.
+func _create_ray() -> PhysicsRayQueryParameters3D:
+	var query := PhysicsRayQueryParameters3D.new()
+	query.collision_mask = WORLD_LAYER
+	query.hit_from_inside = true
+	return query
 
 
-func _get_sky(origin: Vector3, normal: Vector3) -> float:
+func _is_blocked(query: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3) -> bool:
+	query.from = from
+	query.to = to
+	return not _space.intersect_ray(query).is_empty()
+
+
+func _get_sky(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vector3) -> float:
 	var side := normal.cross(Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT).normalized()
 	var up := side.cross(normal)
 	var sum := 0.0
-	_ray.from = origin
+	query.from = origin
 	for d in _directions:
 		var direction := side * d.x + up * d.y + normal * d.z
-		_ray.to = origin + direction * SKY_DISTANCE
-		var hit := _space.intersect_ray(_ray)
+		query.to = origin + direction * SKY_DISTANCE
+		var hit := _space.intersect_ray(query)
 		if hit.is_empty():
 			sum += 1.0
 		else:
@@ -128,11 +154,11 @@ func _get_sky(origin: Vector3, normal: Vector3) -> float:
 	return lerpf(min_sky, 1.0, sum / SKY_RAYS)
 
 
-func _get_wetness(origin: Vector3, normal: Vector3) -> float:
+func _get_wetness(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vector3) -> float:
 	if normal.y < -0.3:
 		return damp
 	var open := 0.0
 	for offset: Vector3 in [Vector3(0, 40, 0), Vector3(7, 40, 3), Vector3(-5, 40, 6), Vector3(-2, 40, -8)]:
-		if not _is_blocked(origin, origin + offset):
+		if not _is_blocked(query, origin, origin + offset):
 			open += 0.25
 	return lerpf(damp, wet, open)

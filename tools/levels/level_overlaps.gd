@@ -42,8 +42,8 @@ static func resolve(geometry: LevelGeometry) -> PackedStringArray:
 			else:
 				ordered.append(pair)
 		elif low.chunk.surface != high.chunk.surface or _get_color(low) != _get_color(high):
-			unsolved.append("%s auf %s bei %s" % [Surface.find_key(high.chunk.surface),
-					Surface.find_key(low.chunk.surface), high.corners[0].snappedf(0.1)])
+			unsolved.append("%s auf %s bei %s und %s" % [Surface.find_key(high.chunk.surface),
+					Surface.find_key(low.chunk.surface), high.corners[0].snappedf(0.1), low.corners[0].snappedf(0.1)])
 	free.sort()
 	for step in MAX_PASSES:
 		var is_done := true

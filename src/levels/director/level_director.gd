@@ -1,7 +1,7 @@
 class_name LevelDirector
 extends Node3D
 ## Regie eines Levels: stellt Gegner, Sammelstücke und Fallen auf, führt durch Kampfzonen
-## zum Finale und kümmert sich um Niederlage, Fortschritt und Levelende.
+## und Bosskampf und kümmert sich um Niederlage, Fortschritt und Levelende.
 
 signal level_finished
 
@@ -9,15 +9,10 @@ enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY }
 
 const FALL_DAMAGE := 20.0
 const GATE_WIDTH := 26.0
-const FINALE_CORES := 60
+const MINI_BOSS_CORES := 40
+const MAIN_BOSS_CORES := 90
 ## Ab so vielen Niederlagen hilft das Spiel nach.
 const HELP_AFTER := 3
-## Aufgabe im Finale der Level ohne Boss. Nicht genannt: alle Wellen besiegen.
-const FINALE_KINDS: Dictionary[int, Encounter.Kind] = {
-	2: Encounter.Kind.HACK, 5: Encounter.Kind.HACK, 6: Encounter.Kind.HOLD, 7: Encounter.Kind.SABOTAGE,
-	10: Encounter.Kind.HACK, 11: Encounter.Kind.SABOTAGE, 13: Encounter.Kind.HOLD, 15: Encounter.Kind.HACK,
-	17: Encounter.Kind.HOLD, 18: Encounter.Kind.SABOTAGE,
-}
 ## Leuchtfarbe der Kraftfelder und Düsen je Kapitel.
 const CHAPTER_COLORS: Array[Color] = [
 	Color(1.0, 0.5, 0.14), Color(0.2, 0.8, 1.0), Color(1.0, 0.36, 0.08), Color(0.45, 0.55, 1.0), Color(1.0, 0.7, 0.2),
@@ -25,11 +20,13 @@ const CHAPTER_COLORS: Array[Color] = [
 const VENT_COLORS: Array[Color] = [
 	Color(0.62, 0.72, 0.8), Color(0.15, 0.8, 1.0), Color(1.0, 0.4, 0.08), Color(0.5, 0.45, 1.0), Color(1.0, 0.66, 0.2),
 ]
+## Level, deren Laserschranken hin und her fahren.
+const MOVING_LASERS: Array[int] = [8]
 ## Gegner nach Gefährlichkeit: Klasse, Punkte, erstes Level, am Boden.
 static var _roster: Array[Array] = [
 	[DroneEnemy, 1.0, 1, false], [CrawlerEnemy, 1.0, 1, true], [TrooperEnemy, 2.0, 2, true],
-	[RollerEnemy, 1.0, 3, true], [TurretEnemy, 2.0, 4, true], [ChargerEnemy, 3.0, 5, true],
-	[BulwarkEnemy, 3.0, 7, true], [StalkerEnemy, 2.0, 9, true],
+	[RollerEnemy, 1.0, 3, true], [TurretEnemy, 2.0, 4, true], [ChargerEnemy, 3.0, 8, true],
+	[BulwarkEnemy, 3.0, 13, true], [StalkerEnemy, 2.0, 21, true],
 ]
 
 var level: Level
@@ -39,11 +36,11 @@ var pickups := Pickups.new()
 var cinematic := Cinematic.new()
 var stage := Stage.INTRO
 var number := 1
+## Stärke der Gegner, siehe [method CampaignData.get_threat].
+var threat := 1.0
 var chapter := 0
 var encounters: Array[Encounter] = []
 var active: Encounter
-## Letzter Kampf in der Arena. Null am Kapitelende, dort wartet der Boss.
-var finale: Encounter
 var boss: Boss
 ## In diesem Durchgang gefundene Energiekerne.
 var cores_found := 0
@@ -59,16 +56,18 @@ var _random := RandomNumberGenerator.new()
 var _way := PackedVector3Array()
 var _progress := 0
 var _has_seen_boss := false
-var _has_entered_finale := false
 var _lines_used := 0
 var _is_resetting := false
 var _is_warned := false
+## Angesparter Bruchteil des Kernsammlers.
+var _core_change := 0.0
 
 
 func _init(p_level: Level, p_layout: LevelLayout) -> void:
 	level = p_level
 	layout = p_layout
 	number = maxi(GameSession.current_level, 1)
+	threat = CampaignData.get_threat(number)
 	chapter = maxi(GameSession.CAMPAIGN.get_chapter_index(number), 0)
 	_story = Story.get_level(number)
 
@@ -114,9 +113,10 @@ func get_objective() -> String:
 		return active.get_objective()
 	if _is_gate_near() and _count_open() > 0:
 		return "Das Tor ist gesperrt: noch %d Kampfzone%s offen" % [_count_open(), "" if _count_open() == 1 else "n"]
-	if _has_entered_finale:
-		return finale.get_objective()
-	return _story.objective
+	for encounter in encounters:
+		if encounter.state != Encounter.State.DONE:
+			return encounter.step.get("way", _story.objective)
+	return Missions.LAST_WAY.get(number, _story.objective)
 
 
 func get_progress() -> float:
@@ -132,8 +132,6 @@ func get_marker() -> Vector3:
 	for encounter in encounters:
 		if encounter.state != Encounter.State.DONE:
 			return encounter.get_marker()
-	if _has_entered_finale:
-		return finale.get_marker()
 	return Vector3(layout.gate.x, layout.gate.y + 2.0, layout.gate.z)
 
 
@@ -165,19 +163,7 @@ func _physics_process(_delta: float) -> void:
 		if _count_open() == 0:
 			var offset := at - level.path.arena
 			if Vector2(offset.x, offset.z).length() < level.path.arena_radius - 6.0 and absf(offset.y) < 4.0:
-				if finale:
-					_enter_finale()
-				else:
-					_start_boss()
-
-
-## Am Terminal beginnt der Kampf erst mit dem Hacken.
-func _enter_finale() -> void:
-	if not _has_entered_finale:
-		_has_entered_finale = true
-		hud.radio([_story.finale], true)
-	if finale.kind != Encounter.Kind.HACK:
-		finale.start()
+				_start_boss()
 
 
 func _start_boss() -> void:
@@ -202,8 +188,7 @@ func _start_boss() -> void:
 
 ## Modelle, die [Prewarm] beim Laden einmal zeigt.
 func get_models() -> Array[PackedScene]:
-	if finale == null:
-		_boss_type = _load_boss_type()
+	_boss_type = _load_boss_type()
 	return [FieldGenerator.MODEL, preload("res://src/enemies/models/crawler.scn")]
 
 
@@ -252,8 +237,9 @@ func _win(at: Vector3, pause: float) -> void:
 	Sound.play_music(&"", chapter)
 	level.player.health.heal(1000.0)
 	await get_tree().create_timer(pause, false).timeout
-	pickups.scatter(Pickups.Kind.CORE, at, FINALE_CORES / 2)
-	_add_cores(FINALE_CORES - FINALE_CORES / 2)
+	var cores := MAIN_BOSS_CORES if CampaignData.is_main_boss(number) else MINI_BOSS_CORES
+	pickups.scatter(Pickups.Kind.CORE, at, cores / 2)
+	_add_cores(cores - cores / 2)
 	Sound.play_music(&"victory", chapter)
 	hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
 	await get_tree().create_timer(4.2, false).timeout
@@ -412,9 +398,10 @@ func on_player_fell() -> void:
 	var health := level.player.health
 	if stage == Stage.VICTORY or level.player.is_down:
 		return
-	if health.health > FALL_DAMAGE:
+	var damage := FALL_DAMAGE * level.player.fall_damage_scale
+	if health.health > damage:
 		health.shield = 0.0
-		health.hurt(FALL_DAMAGE)
+		health.hurt(damage)
 	Sound.play_ui(&"hurt", -4.0)
 	hud.flash_fade()
 
@@ -464,12 +451,14 @@ func _place_props() -> void:
 		add_child(HoverPlatform.create(layout.movers_from[k], layout.movers_to[k]))
 	for k in layout.lasers_from.size():
 		var pattern := LaserGate.Pattern.LOW
-		if number >= 5 and k % 2 == 1:
+		if threat >= 5.0 and k % 2 == 1:
 			pattern = LaserGate.Pattern.ALTERNATE
-		elif number >= 3 and k % 3 == 2:
+		elif threat >= 3.0 and k % 3 == 2:
 			pattern = LaserGate.Pattern.HIGH
 		var gate := LaserGate.create(layout.lasers_from[k], layout.lasers_to[k], pattern, k * 0.9)
-		gate.off_time = lerpf(1.8, 1.2, number / 20.0)
+		gate.off_time = lerpf(1.8, 1.2, threat / 20.0)
+		if number in MOVING_LASERS:
+			gate.travel = 2.6
 		add_child(gate)
 	for k in layout.vents.size():
 		add_child(FireVent.create(layout.vents[k], VENT_COLORS[chapter], (k % 3) * 1.1))
@@ -482,7 +471,7 @@ func _place_props() -> void:
 
 
 func _place_patrol(spot: Vector3) -> void:
-	for type: GDScript in _pick_group(2.0 + number * 0.08, false):
+	for type: GDScript in _pick_group(2.0 + threat * 0.08, false):
 		var enemy: Enemy = type.new()
 		enemy.position = spot + Vector3(_random.randf_range(-1.2, 1.2), 0.2, _random.randf_range(-1.2, 1.2))
 		enemy.territory = Vector4(spot.x, spot.y, spot.z, 6.5)
@@ -495,18 +484,12 @@ func _place_encounters() -> void:
 		var spot := layout.encounters[k]
 		var encounter := Encounter.new()
 		encounter.number = k
-		encounter.setup(spot, _choose_kind(k, spot), _create_waves(k, spot), color)
+		var step := Missions.get_step(number, k)
+		encounter.setup(spot, step.kind if step else _choose_kind(k, spot), _create_waves(k, spot), color, step)
 		encounter.started.connect(_on_encounter_started)
 		encounter.finished.connect(_on_encounter_finished)
 		add_child(encounter)
 		encounters.append(encounter)
-	if not GameSession.CAMPAIGN.is_chapter_end(number):
-		finale = Encounter.new()
-		finale.number = encounters.size()
-		finale.setup(layout.finale, FINALE_KINDS.get(number, Encounter.Kind.CLEAR), _create_finale_waves(), color, _gate)
-		finale.started.connect(_on_finale_started)
-		finale.finished.connect(_on_finale_finished)
-		add_child(finale)
 
 
 ## Die erste Kampfzone ist immer schlicht, danach wechseln die Aufgaben ab.
@@ -525,8 +508,8 @@ func _choose_kind(index: int, spot: EncounterSpot) -> Encounter.Kind:
 
 func _create_waves(index: int, spot: EncounterSpot) -> Array[Array]:
 	var is_small := spot.radius < 5.5
-	var budget := (3.4 + number * 0.24 + index * 0.45) * (0.7 if is_small else 1.0)
-	var count := 1 if number == 1 and index == 0 else (2 if number < 9 or is_small else 3)
+	var budget := (3.4 + threat * 0.24 + index * 0.45) * (0.7 if is_small else 1.0)
+	var count := 1 if number == 1 and index == 0 else (2 if threat < 9.0 or is_small else 3)
 	var waves: Array[Array] = []
 	for wave in count:
 		var group := _pick_group(budget * (0.85 + wave * 0.25), is_small)
@@ -536,15 +519,6 @@ func _create_waves(index: int, spot: EncounterSpot) -> Array[Array]:
 				if entry[2] == number and number > 1 and entry[0] not in group:
 					group[0] = entry[0]
 		waves.append(group)
-	return waves
-
-
-## Mehr und größere Wellen als in jeder Kampfzone davor.
-func _create_finale_waves() -> Array[Array]:
-	var budget := 4.4 + number * 0.24 + encounters.size() * 0.45
-	var waves: Array[Array] = []
-	for wave in 4 if number < 9 else 5:
-		waves.append(_pick_group(budget * (0.85 + wave * 0.15), false))
 	return waves
 
 
@@ -606,7 +580,7 @@ func _on_encounter_finished(encounter: Encounter) -> void:
 	active = null
 	Sound.play_music(&"explore", chapter)
 	Sound.play_ui(&"zone_clear", -3.0)
-	hud.toast("Bereich gesichert", "+%d Energiekerne" % _get_reward())
+	hud.toast(encounter.step.get("done", "Bereich gesichert"), "+%d Energiekerne" % _get_reward())
 	_add_cores(_get_reward())
 	level.player.combat.add_energy(50.0)
 	pickups.scatter(Pickups.Kind.HEALTH, level.player.global_position + Vector3(0, 1.5, 0), 1)
@@ -614,18 +588,8 @@ func _on_encounter_finished(encounter: Encounter) -> void:
 		_is_warned = true
 
 
-func _on_finale_started(encounter: Encounter) -> void:
-	active = encounter
-	Sound.play_music(&"combat", chapter)
-
-
-func _on_finale_finished(_encounter: Encounter) -> void:
-	active = null
-	_win(level.player.global_position + Vector3.UP * 1.5, 1.2)
-
-
 func _get_reward() -> int:
-	return 10 + number
+	return 10 + roundi(threat)
 
 
 func _on_enemy_defeated(enemy: Node3D) -> void:
@@ -634,14 +598,14 @@ func _on_enemy_defeated(enemy: Node3D) -> void:
 	var fallen := enemy as Enemy
 	if fallen.cores > 0:
 		pickups.scatter(Pickups.Kind.CORE, fallen.get_aim_position(), fallen.cores)
-	level.player.combat.add_energy(9.0)
+	level.player.combat.add_energy(level.player.combat.kill_energy)
 	var ratio := level.player.health.get_ratio()
-	if randf() < (0.22 if ratio < 0.4 else 0.09):
+	if randf() < (0.22 if ratio < 0.4 else 0.09) * level.player.healing_luck:
 		pickups.scatter(Pickups.Kind.HEALTH, fallen.get_aim_position(), 1)
 
 
 func _on_crate_broken(crate: Crate) -> void:
-	pickups.scatter(Pickups.Kind.CORE, crate.get_aim_position(), 3)
+	pickups.scatter(Pickups.Kind.CORE, crate.get_aim_position(), 3 + level.player.crate_bonus)
 	if randf() < 0.25:
 		pickups.scatter(Pickups.Kind.HEALTH, crate.get_aim_position(), 1)
 
@@ -659,6 +623,11 @@ func _on_collected(kind: Pickups.Kind, index: int) -> void:
 
 
 func _add_cores(count: int) -> void:
+	# Bruchteile des Bonus sammeln sich, bis ein ganzer Kern daraus wird.
+	_core_change += count * level.player.core_bonus
+	var extra := floori(_core_change)
+	_core_change -= extra
+	count += extra
 	cores_found += count
 	if GameSession.progress:
 		GameSession.progress.cores += count

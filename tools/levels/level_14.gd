@@ -1,178 +1,324 @@
-extends LevelPlan
-## Level 14 „Schwerkraftbruch“: Gravitationsreaktor im blauen Dunst. Stege um den Reaktor,
-## schwebende Plattformen zwischen Energiesäulen und Felsen, Ringarena.
+extends RefCounted
+## Level 14 „Verbotene Zone“: die geheime Roboterfabrik rund um den Schmelzturm.
+##
+## Weg (Richtung -Z): Panzertor, Werkhalle mit Fertigungsstraßen, Treppe zum Laufsteg,
+## hinüber zum Schmelzturm über der Glut, Treppe hinab, Tunnel, Bossarena.
 
-const BLUE := LevelMantle.PLASMA
+const Surface := LevelGeometry.Surface
+const DARK := LevelKit.DARK
+const LIGHT := LevelKit.LIGHT
+const AMBER := LevelKit.AMBER
+const YELLOW := LevelKit.YELLOW
+const HAZARD := LevelKit.HAZARD
+const METAL := Color(0.86, 0.80, 0.74)
+const MOLTEN := Color(1.0, 0.52, 0.12)
+
+## Laufhöhe der Stege.
+const UP := 4.2
+const TOWER := Vector3(12, 0, -127)
+const ARENA := Vector3(0, 0, -257)
+
+var g: LevelGeometry
+var kit: LevelKit
+var works: LevelIndustry
+var station: LevelStation
 
 
 func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
-	_setup(geometry, 14, Vector3(0, 0, 14), -44.0)
-	route.stone = Color(0.75, 0.8, 0.95)
-	baker.lamp_scale = 1.7
-	baker.lamp_limit = 0.7
+	g = geometry
+	g.random.seed = 8
+	kit = LevelKit.new(g)
+	works = LevelIndustry.new(g, kit)
+	station = LevelStation.new(g, kit, works)
+	baker.cover_area = Rect2i(-55, -305, 110, 330)
+	baker.lamp_scale = 1.9
+	baker.lamp_limit = 0.55
 	baker.min_sky = 0.45
-	baker.damp = 0.6
-
-	_threshold()
-	route.checkpoint()
-	route.support = LevelRoute.Support.NONE
-	route.deck(24)
-	_reactor()
-	route.deck(20)
-	route.support = LevelRoute.Support.FLOAT
-	route.accent = BLUE
-	route.platform(16, 16, -1)
-	route.checkpoint()
-	var from := route.position
-	for k in 6:
-		route.gap(2.15, [0.4, 0.5, -0.4, 0.6, 0.4, -0.5][k])
-		route.slab([5.0, 4.0, 4.4, 4.0, 5.0, 4.4][k])
-	route.gap(2.1)
-	route.platform(14, 14, 0)
-	_columns(from, route.position)
-	route.checkpoint()
-	route.broken_deck(28, 2, 2.0)
-	route.support = LevelRoute.Support.ROCK
-	_gatehouse()
-	route.support = LevelRoute.Support.FLOAT
-	route.checkpoint()
-	for k in 4:
-		route.gap(2.2, 0.0)
-		if k % 2 == 0:
-			route.rock(2.8)
-		else:
-			route.slab(4.4)
-	route.gap(2.1)
-	route.platform(14, 14, 0)
-	route.support = LevelRoute.Support.NONE
-	route.deck(18, 0.0, 5.0)
-	route.checkpoint(-3.0)
+	baker.damp = 0.55
+	baker.probes = [
+		[Vector3(0, 6, -2), Vector3(30, 18, 36), 2.6],
+		[Vector3(0, 14, -61), Vector3(96, 46, 88), 3.0],
+		[Vector3(0, 10, -127), Vector3(96, 60, 48), 7.0],
+		[Vector3(0, 14, -173), Vector3(96, 46, 48), 3.0],
+		[ARENA + Vector3(0, 14, 0), Vector3(78, 40, 78), 3.0],
+	]
+	baker.checkpoints = [
+		[Vector3(-14, 0.05, -40), Vector3(-20, 0, -60)],
+		[Vector3(-20, UP + 0.05, -107), Vector3(0, UP, -122)],
+		[Vector3(3.2, UP + 0.05, -127), Vector3(12, UP, -140)],
+		[Vector3(12, 0.05, -166), Vector3(0, 0, -190)],
+		[Vector3(0, 0.05, -204), Vector3(0, 0, -230)],
+	]
+	_gate()
+	_hall()
+	_production()
+	_tower()
+	_route()
+	_exit()
 	_arena()
-	_void()
-	_finish(baker)
 
 
-## Panzerportal links, davor der Balkon über dem Reaktor (Bild 1).
-func _threshold() -> void:
-	route.support = LevelRoute.Support.ROCK
-	route.platform(20, 22, 0, 0.0, false)
-	g.push(route.position, route.yaw)
-	mantle.gate(Vector3(0, 0, 20.4), PI, 9.0, 8.0, 1.0, AMBER)
-	g.push(Vector3(0, 0, 20.4), PI)
-	works.tunnel(LevelIndustry.chamfer(9, 8, 2.2), 22, 5.4, 0.45, LIGHT, AMBER, Surface.ARMOR)
-	g.box(Surface.PLATES, Vector3(0, -0.5, -11), Vector3(10, 1, 22.4), 0.0, true)
-	g.box(Surface.ARMOR, Vector3(0, 4, -22), Vector3(11, 9, 0.8), 0.1, true, DARK)
+# --- Panzertor (Bild 1) ------------------------------------------------------
+
+func _gate() -> void:
+	var profile := LevelIndustry.chamfer(24, 13, 5)
+	g.box(Surface.PLATES, Vector3(0, -0.5, 0), Vector3(28, 1, 37), 0.0, true)
+	g.push(Vector3(0, 0, 16))
+	works.tunnel(profile, 34.0, 8.5, 1.0, METAL, AMBER, Surface.ARMOR)
 	g.pop()
-	for x: float in [-1.0, 1.0]:
-		g.box(Surface.ARMOR, Vector3(x * 12.0, 9, 22.4), Vector3(12, 22, 4), 0.4, true, DARK * 1.3)
-		kit.light_strip(Vector3(x * 8.2, 11, 20.36), Vector3(x * 8.2, 17, 20.36), Vector3.FORWARD, TEAL, 14.0, 0.4, 20.0)
-	kit.crate_stack(Vector3(-8.0, 0, 16), 0.2)
-	kit.crate_stack(Vector3(-8.2, 0, 11), 1.5, false)
-	kit.bollard(Vector3(9.4, 0, 2.4))
-	kit.bollard(Vector3(-9.4, 0, 2.4))
-	works.grate(Vector3(2.0, 0, 11), Vector2(4, 12))
-	kit.paint_line([Vector3(-3.0, 0, 19), Vector3(-3.0, 0, 1)], 0.4, HAZARD)
+	g.push(Vector3(0, 0, 16.2), PI)
+	g.box(Surface.STEEL, Vector3(0, 6.5, 0), Vector3(26, 13.4, 0.8), 0.1, true, DARK)
+	for k in 7:
+		g.box(Surface.STEEL, Vector3(-9 + k * 3.0, 6.0, 0.5), Vector3(0.6, 12, 0.5), 0.08, false, METAL)
+	g.quad(Surface.PAINT, Vector3(-10, 0.4, 0.8), Vector3(10, 0.4, 0.8), Vector3(10, 1.6, 0.8), Vector3(-10, 1.6, 0.8), HAZARD)
 	g.pop()
-
-
-## Ringsteg um den Reaktor mit schwebenden Riesenringen.
-func _reactor() -> void:
-	var center := route.ring(6.4, 10.4, -PI * 0.5)
-	mantle.lift_column(center, 6.42, route.base, center.y + 48.0, BLUE, 12, 9.0)
-	mantle.orbit_ring(center + Vector3.UP * 13.0, 21.0, 0.16, 0.4, BLUE, 22)
-	mantle.orbit_ring(center + Vector3.UP * 20.0, 31.0, -0.12, 1.2, AMBER, 30)
-	mantle.orbit_ring(center + Vector3.DOWN * 16.0, 18.0, 0.1, 0.0, BLUE, 20)
-	for k in 9:
-		var a := TAU * k / 9.0
-		mantle.lightning(center + LevelGeometry.polar(7.0, a, 12.0 + k), center + LevelGeometry.polar(20.0, a + 0.4, 13.0 + 3.0 * sin(a)), BLUE, 1.6, 0.16)
+	# Warnbalken am Übergang zur Halle, von innen lesbar
+	g.box(Surface.STEEL, Vector3(0, 12.0, -15.0), Vector3(16, 1.8, 1.0), 0.15, true, DARK)
+	g.quad(Surface.PAINT, Vector3(-6.6, 11.4, -14.47), Vector3(6.6, 11.4, -14.47), Vector3(6.6, 12.6, -14.47), Vector3(-6.6, 12.6, -14.47), HAZARD)
+	# Schräge Panzerplatten mit Leuchten
+	for side: float in [-1.0, 1.0]:
+		for k in 4:
+			var z := 11.0 - k * 8.0
+			g.hexahedron(Surface.ARMOR, [Vector3(side * 10.6 - 1.4, 0, z + 2.6), Vector3(side * 10.6 + 1.4, 0, z + 2.6), Vector3(side * 10.6 + 1.4, 0, z - 2.6), Vector3(side * 10.6 - 1.4, 0, z - 2.6),
+					Vector3(side * 11.4 - 0.6, 4.6, z + 2.0), Vector3(side * 11.4 + 0.6, 4.6, z + 2.0), Vector3(side * 11.4 + 0.6, 4.6, z - 2.0), Vector3(side * 11.4 - 0.6, 4.6, z - 2.0)], true, METAL)
+			kit.light_strip(Vector3(side * 9.16, 0.7, z - 1.1), Vector3(side * 9.16, 0.7, z + 1.1), Vector3(-side, 0.12, 0), AMBER, 12.0, 0.3, 15.0)
 	for k in 3:
-		var a := 2.2 + k * 0.75
-		mantle.outpost(center + LevelGeometry.polar(42.0, a, -3.0 + k * 4.0), 7.0, 12.0, route.base, false, AMBER if k % 2 else TEAL)
+		kit.pipe([Vector3(-10.4 + k * 0.7, 4.6, 14), Vector3(-10.6 + k * 0.7, 8.2 + k * 0.4, 14), Vector3(-9.2 + k * 0.7, 10.6 + k * 0.3, 10), Vector3(-9.2 + k * 0.7, 10.6 + k * 0.3, -14)], 0.28, LevelIndustry.RUST)
+	for x: float in [-4.0, 4.0]:
+		works.grate(Vector3(x, 0, -4), Vector2(1.0, 24))
+	kit.paint_line([Vector3(-7.4, 0, 15), Vector3(-7.4, 0, -19)], 0.5, HAZARD)
+	kit.paint_line([Vector3(7.4, 0, 15), Vector3(7.4, 0, -19)], 0.5, HAZARD)
+	kit.crate_stack(Vector3(6.6, 0, 2), 1.3)
+	kit.crate_stack(Vector3(-6.8, 0, -6), 1.7)
+	kit.crate_stack(Vector3(6.8, 0, -13), 1.45)
 
 
-## Energiesäulen zwischen Strahlern beiderseits der Schwebeplatten (Bild 2).
-func _columns(from: Vector3, to: Vector3) -> void:
-	var along := (to - from).normalized()
-	var side := along.cross(Vector3.UP)
+# --- Werkhalle ---------------------------------------------------------------
+
+func _hall() -> void:
+	var height := 42.0
+	works.platform(Vector3(0, 0, -61), Vector2(93, 86), 1.0)
+	works.platform(Vector3(0, 0, -173.2), Vector2(93, 46.4), 1.0)
+	for z: float in [-103.5, -150.5]:
+		g.box(Surface.CONCRETE, Vector3(0, -9.6, z), Vector3(93, 17, 1.2), 0.1, true, DARK)
+	station.wall(Vector3(-46, 0, -18), Vector3(46, 0, -18), height, [Vector4(34, 24, 0, 13)], METAL, Surface.ARMOR)
+	station.wall(Vector3(-46, 0, -196), Vector3(46, 0, -196), height, [Vector4(41, 10, 0, 7.5)], METAL, Surface.ARMOR)
+	for side: float in [-1.0, 1.0]:
+		station.wall(Vector3(side * 46, -18, -18), Vector3(side * 46, -18, -196), height + 18.0, [], METAL, Surface.ARMOR)
+		for k in 9:
+			var z := -27.0 - k * 20.0
+			var x := side * 44.6
+			g.box(Surface.ARMOR, Vector3(x, 12, z), Vector3(2.4, 60, 3.6), 0.4, true, DARK)
+			for y: float in [2.0, 13.0, 24.0]:
+				kit.light_strip(Vector3(x - side * 1.23, y, z), Vector3(x - side * 1.23, y + 4.2, z), Vector3(-side, 0, 0), AMBER, 17.0, 0.42, 21.0)
+		# Galerien in zwei Höhen
+		for y: float in [11.0, 22.0]:
+			works.deck(Vector3(side * 41, y, -20), Vector3(side * 41, y, -194), 4.0)
+	station.ceiling(Vector3(0, height, -107), Vector2(93, 178), 16.0, Color(1.0, 0.86, 0.66), 330.0, 3)
+	# Rückwand mit Strebepfeilern, Leitungen und Leuchtbändern
+	for x: float in [-37.0, -23.0, -10.0, 10.0, 23.0, 37.0]:
+		g.box(Surface.ARMOR, Vector3(x, 21, -194.6), Vector3(3.6, 42, 2.4), 0.4, true, DARK)
+		for y: float in [3.0, 15.0, 27.0]:
+			kit.light_strip(Vector3(x, y, -193.37), Vector3(x, y + 4.0, -193.37), Vector3.BACK, AMBER, 16.0, 0.42, 21.0)
+	works.deck(Vector3(-39, 11, -192), Vector3(39, 11, -192), 3.4)
+	works.deck(Vector3(-39, 22, -192), Vector3(39, 22, -192), 3.4)
+	for y: float in [17.0, 18.6]:
+		kit.pipe([Vector3(-45, y, -194), Vector3(45, y, -194)], 0.5, LevelIndustry.RUST)
+	for k in 3:
+		g.box(Surface.STEEL, Vector3(-16.5 + k * 16.5, 30, -195.4), Vector3(9, 6, 0.6), 0.1, false, DARK * 0.7)
+		kit.light_strip(Vector3(-19.5 + k * 16.5, 32, -195.0), Vector3(-13.5 + k * 16.5, 32, -195.0), Vector3.BACK, AMBER, 20.0, 0.4, 24.0)
+	# Frontwand über dem Tor
+	for x: float in [-26.0, 26.0]:
+		kit.light_strip(Vector3(x, 6, -18.44), Vector3(x, 12, -18.44), Vector3.FORWARD, AMBER, 17.0, 0.5, 22.0)
+	# Stahljoch wie im Bild
+	for z: float in [-34.0, -88.0]:
+		g.box(Surface.STEEL, Vector3(-6, 12.4, z), Vector3(70, 2.2, 3.0), 0.3, true, DARK)
+		works.deck(Vector3(-41, 13.6, z), Vector3(29, 13.6, z), 3.0)
+		for x: float in [-37.0, -8.0, 27.0]:
+			g.box(Surface.ARMOR, Vector3(x, 5.8, z), Vector3(2.6, 11.6, 2.6), 0.35, true, METAL)
+			kit.light_strip(Vector3(x, 1.4, z + 1.33), Vector3(x, 4.4, z + 1.33), Vector3.BACK, AMBER, 12.0, 0.36, 16.0)
+
+
+## Fertigungsstraßen, Arme, Regale (Bild 2).
+func _production() -> void:
+	for x: float in [2.0, 24.0]:
+		station.assembly_line(Vector3(x, 0, -40), 0.0, 60.0)
+		station.gantry(Vector3(x + 5.0, 10.4, -38), 0.0, 64.0)
+		for k in 5:
+			var z := -47.0 - k * 12.0
+			station.robot_arm(Vector3(x + 5.0, 9.4, z), Vector3(-4.8, -7.2, 1.2 * sin(k * 2.0 + x)), k % 2 == 0)
+			station.drone(Vector3(x, 1.22, z + 1.5 * sin(k * 2.0 + x)), PI * 0.5 + 0.2 * sin(k * 3.0), 1.1)
+			kit.crate(Vector3(x, 1.22, z - 5.5), 0.1, Vector3(1.5, 0.5, 1.2))
+		for z: float in [-39.0, -101.0]:
+			for side: float in [-3.4, 3.4]:
+				works.beam(Vector3(x + 5.0 + side * 0.3, 10.0, z), Vector3(x + 5.0 + side * 0.3, 0.0, z), 0.7, DARK, true)
+	for k in 5:
+		station.shelf(Vector3(-39.5, 0, -44 - k * 11.5), PI * 0.5, 9.0, 4)
+	for spot: Array in [[-10, -48, 0.3], [-9, -72, 0.0], [13, -58, 0.1], [12, -86, 3.0], [-28, -30, 1.2]]:
+		station.cart(Vector3(spot[0], 0, spot[1]), spot[2])
+	for spot: Array in [[-30, -52, 0.4], [-29, -78, 1.4], [14, -28, 0.1], [36, -40, 1.6], [37, -66, 1.5], [-13, -96, 0.0], [34, -92, 0.2], [-34, -24, 0.0]]:
+		kit.crate_stack(Vector3(spot[0], 0, spot[1]), spot[2])
+	for z: float in [-26.0, -96.0]:
+		kit.paint_line([Vector3(-32, 0, z), Vector3(32, 0, z)], 0.24)
+	kit.paint_line([Vector3(-5, 0, -20), Vector3(-5, 0, -98)], 0.24)
+	kit.paint_line([Vector3(-14, 0, -30), Vector3(-14, 0, -98)], 0.24)
+	for k in 3:
+		# Pfeile auf der Fahrspur
+		var z := -44.0 - k * 20.0
+		for side: float in [-1.0, 1.0]:
+			kit.paint_line([Vector3(-9.5 + side * 1.3, 0, z + 1.2), Vector3(-9.5, 0, z)], 0.4, HAZARD)
+	for spot: Vector3 in [Vector3(-9, 0, -60), Vector3(13, 0, -44), Vector3(13, 0, -74), Vector3(0, 0, -24)]:
+		works.grate(spot, Vector2(3, 7))
+
+
+# --- Schmelzturm -------------------------------------------------------------
+
+func _tower() -> void:
+	g.quad(Surface.ENERGY, Vector3(-47, -15.5, -103), Vector3(47, -15.5, -103), Vector3(47, -15.5, -151), Vector3(-47, -15.5, -151), MOLTEN, 9.0)
+	for k in 12:
+		g.add_lamp(Vector3(-38 + (k % 6) * 15, -11, -115 - (k / 6) * 24.0), MOLTEN, 210.0, 28.0)
+	for spot: Array in [[-28, -122, 26], [-8, -138, 24], [32, -124, 26], [30, -142, 22]]:
+		works.light_shaft(Vector3(spot[0], -15.5, spot[1]), 24.0, spot[2], Color(0.26, 0.125, 0.035), Color.BLACK, 0.64)
+	station.core_column(TOWER + Vector3(0, -18, 0), 6.4, 60.0, Color(1.0, 0.62, 0.2))
+	works.ring_walk(TOWER + Vector3(0, UP, 0), 6.8, 11.0, [_angle(Vector3(-18, 0, -109.4)), -PI * 0.5])
+	for y: float in [14.0, 28.0]:
+		g.push(TOWER)
+		g.ring(Surface.STEEL, 6.4, 9.4, y - 0.8, y, 0, TAU, 32, true, DARK)
+		g.pop()
+		station.ring_light(TOWER + Vector3(0, y - 0.85, 0), 8.6, 0.5, AMBER, 13.0, 24, 0)
+	station.ring_light(TOWER + Vector3(0, 36, 0), 20.0, 0.7, AMBER, 34.0, 40, 8)
+	# Abgeknickte Zuleitungen
 	for k in 4:
-		var spot := from.lerp(to, (k + 0.4) / 4.0) + side * (13.0 if k % 2 == 0 else -14.0)
-		mantle.emitter(spot + Vector3.DOWN * 9.0, 3.4, BLUE)
-		mantle.emitter(spot + Vector3.UP * 17.0, 3.4, BLUE, true)
-		mantle.energy_column(spot + Vector3.DOWN * 8.6, 1.7, 25.4, BLUE, 220.0)
-		mantle.lightning(spot + Vector3.DOWN * 8.0, spot + Vector3.UP * 16.0, BLUE, 1.0, 0.16)
-		mantle.buttress(spot + Vector3.DOWN * 44.0, spot + Vector3.DOWN * 10.4, Vector2(6, 6), Vector2(4, 4), k * 0.7, DARK * 1.3, false)
+		var a := PI * 0.25 + k * PI * 0.5
+		var hip := TOWER + LevelGeometry.polar(5.4, a, 19.0)
+		var knee := TOWER + LevelGeometry.polar(16.0, a, 25.0)
+		var foot := TOWER + LevelGeometry.polar(19.0, a, -16.0)
+		works.beam(hip, knee, 2.0, METAL, false, Surface.ARMOR)
+		works.beam(knee, foot, 2.2, METAL, true, Surface.ARMOR)
+		works.beam(hip.lerp(knee, 0.2), hip.lerp(knee, 0.8), 2.5, DARK)
+		for m in 4:
+			var spot := knee.lerp(foot, 0.12 + m * 0.2)
+			var out := LevelGeometry.polar(1.0, a)
+			kit.light_strip(spot - out * 1.16 - Vector3.UP, spot - out * 1.16 + Vector3.UP, -out, AMBER, 13.0, 0.36, 17.0)
+	for k in 9:
+		g.add_lamp(TOWER + LevelGeometry.polar(17.0, TAU * k / 9.0, 9.0), AMBER, 60.0, 24.0)
 
 
-## Torhaus am Fels.
-func _gatehouse() -> void:
-	route.platform(18, 14, 0, 0.0, false)
-	g.push(route.position, route.yaw)
-	for x: float in [-1.0, 1.0]:
-		mantle.bastion(Vector3(x * 12.0, -10, -7), 0.0, Vector3(11, 36, 13), AMBER, LIGHT)
-		kit.light_strip(Vector3(x * 6.2, 11, 0.9), Vector3(x * 6.2, 15, 0.9), Vector3.BACK, TEAL, 14.0, 0.5, 20.0)
-		kit.bollard(Vector3(x * 7.8, 0, 12))
-	g.box(Surface.ARMOR, Vector3(0, 14.0, -7), Vector3(15, 9, 14), 0.8, false, DARK * 1.4)
-	mantle.gate(Vector3(0, 0, 0.8), 0.0, 9.0, 7.6, 1.0, AMBER)
-	g.pop()
-	route.tunnel(18, PackedVector2Array(), 3.0, AMBER)
-	route.platform(16, 14, -1)
+static func _angle(from: Vector3) -> float:
+	return atan2(from.z - TOWER.z, from.x - TOWER.x)
 
 
-func _void() -> void:
-	var box := mantle.enclose(route, 44.0, 96.0, Surface.ROCK, 0.25, 9.0, Color(0.62, 0.68, 0.9), -1, true)
-	var area := Rect2(box.position.x - 60, box.position.z - 60, box.size.x + 120, box.size.z + 120)
-	mantle.lava(area, route.base, Color(0.16, 0.34, 0.95), 170.0, 36.0)
-	var wide := box.grow(24.0)
-	_scatter(wide, 34, 9.0, 8.0, func(spot: Vector3, _yaw: float) -> void:
-		var size := g.random.randf_range(1.6, 7.0)
-		mantle.floating_rock(spot + Vector3.UP * g.random.randf_range(30.0, 68.0), Vector3(size, size * 1.3, size * 0.9), BLUE))
-	_scatter(wide, 5, 22.0, 30.0, func(spot: Vector3, yaw: float) -> void:
-		mantle.obelisk(spot, yaw, 78.0, 6.0, BLUE, false))
+func _route() -> void:
+	# Aufgang zum Laufsteg
+	kit.stairs(Vector3(-20, 0, -48), 0.0, 4.0, UP, 0.34, Surface.PLATES)
+	works.broken_deck(Vector3(-20, UP, -55.5), Vector3(-20, UP, -104), [0.36, 0.68])
+	for z: float in [-60.0, -80.0, -98.0]:
+		works.trestle(Vector3(-20, UP - 1.4, z), UP - 1.4, Vector2(3, 2))
+	works.platform(Vector3(-20, UP, -107), Vector2(7, 6), 0.6)
+	works.trestle(Vector3(-20, UP - 0.6, -108), UP + 17.0, Vector2(3, 3))
+	kit.railing([Vector3(-22.2, UP, -104.1), Vector3(-23.4, UP, -104.1), Vector3(-23.4, UP, -109.9), Vector3(-20.4, UP, -109.9)], YELLOW, true)
+	kit.railing([Vector3(-17.8, UP, -104.1), Vector3(-16.6, UP, -104.1), Vector3(-16.6, UP, -106.6)], YELLOW, true)
+	kit.bollard(Vector3(-22.6, UP, -105), 2.0)
+	# Hinüber zum Schmelzturm
+	var from := Vector3(-18, UP, -109.4)
+	var angle := _angle(from)
+	var to := TOWER + LevelGeometry.polar(10.8, angle, UP)
+	works.broken_deck(from, to, [0.32, 0.72])
+	works.trestle(from.lerp(to, 0.52) + Vector3.DOWN * 1.4, UP + 16.0, Vector2(3, 3), LevelIndustry.yaw_to(from, to))
+	# Hängende Montageplatte, dann die Treppe hinab
+	works.deck(Vector3(12, UP, -137.8), Vector3(12, UP, -141.5))
+	var plate := Vector3(12, UP + 0.5, -145.8)
+	works.platform(plate, Vector2(4.2, 4.2), 0.5)
+	for x: float in [-1.9, 1.9]:
+		for z: float in [-1.9, 1.9]:
+			g.tube(Surface.STEEL, [plate + Vector3(x, 0, z), plate + Vector3(0, 7, 0)], 0.05, 5, Color(0.12, 0.12, 0.13))
+	g.box(Surface.STEEL, plate + Vector3(0, 7.4, 0), Vector3(1.1, 1.0, 1.1), 0.12, false, YELLOW)
+	g.tube(Surface.STEEL, [plate + Vector3(0, 7.6, 0), plate + Vector3(0, 37, 0)], 0.1, 6, Color(0.12, 0.12, 0.13))
+	works.deck(Vector3(12, UP, -150.1), Vector3(12, UP, -154))
+	kit.stairs(Vector3(12, 0, -154.0 - 0.34 * 22), PI, 4.0, UP, 0.34, Surface.PLATES)
+	# Geländer an der Glut
+	kit.railing([Vector3(-45, 0, -103.7), Vector3(45, 0, -103.7)], YELLOW, true)
+	kit.railing([Vector3(-45, 0, -150.3), Vector3(45, 0, -150.3)], YELLOW, true)
 
 
-## Ringarena mit Leuchtpylonen und kreisenden Ringen (Bild 3).
-func _arena() -> void:
-	var center := route.arena(35.0)
-	g.push(center, route.yaw)
-	mantle.arena_floor(35.0, AMBER, false, BLUE)
-	mantle.arena_props(35.0, 6, BLUE)
-	mantle.lathe(Surface.ARMOR, Vector3(0, -1.2, 0), [Vector2(6, -26), Vector2(20, -10), Vector2(36.2, -1.2), Vector2(36.2, 1.2)], 40, DARK * 1.3)
-	for r: float in [6.0, 12.5, 24.5]:
-		for k in 40:
-			var a := TAU * k / 40.0
-			var b := TAU * (k + 0.9) / 40.0
-			var up := Vector3.UP * 0.02
-			if k % 10 != 9:
-				g.quad(Surface.GLOW, LevelGeometry.polar(r, b) + up, LevelGeometry.polar(r + 0.3, b) + up, LevelGeometry.polar(r + 0.3, a) + up, LevelGeometry.polar(r, a) + up, Color(BLUE if r != 12.5 else AMBER, 1.0), 9.0)
-		for k in 6:
-			g.add_lamp(LevelGeometry.polar(r, TAU * k / 6.0, 1.0), BLUE if r != 12.5 else AMBER, 16.0, 9.0)
-	for k in 40:
-		var a := PI * 0.5 + 0.08 + (TAU - 0.16) * k / 40.0
-		var b := PI * 0.5 + 0.08 + (TAU - 0.16) * (k + 1) / 40.0
-		kit.railing([LevelGeometry.polar(35.4, a), LevelGeometry.polar(35.4, b)], DARK * 1.7)
-	for k in 8:
-		var a := PI * 0.5 + TAU * (k + 0.5) / 8.0
-		_ring_pylon(LevelGeometry.polar(31.5, a), 17.0)
-	mantle.orbit_ring(Vector3(0, 21.0, 0), 34.0, 0.08, 0.0, BLUE, 32)
-	mantle.orbit_ring(Vector3(0, 30.0, 0), 25.0, -0.14, 0.7, AMBER, 26)
-	for k in 6:
-		var a := TAU * k / 6.0
-		mantle.lightning(LevelGeometry.polar(31.5, a + 0.39, 17.0), LevelGeometry.polar(33.0, a + 0.95, 21.0), BLUE, 1.6, 0.16)
-	g.add_lamp(Vector3(0, 18, 0), Color(0.6, 0.72, 1.0), 460.0, 54.0)
-	mantle.energy_column(Vector3(0, 36, 0), 2.0, 40.0, BLUE)
-	g.pop()
-
-
-func _ring_pylon(position: Vector3, height: float) -> void:
-	g.push(position)
-	mantle.lathe(Surface.ARMOR, Vector3.ZERO, [Vector2(3.0, 0), Vector2(2.6, 2.6), Vector2(1.7, 3.4), Vector2(1.7, height - 4.0), Vector2(2.3, height - 3.0), Vector2(2.3, height), Vector2(0.01, height + 0.8)], 20, LIGHT)
-	for k in 6:
-		var a := TAU * k / 6.0
-		works.beam(LevelGeometry.polar(1.75, a, 3.0), LevelGeometry.polar(1.75, a, height - 3.6), 0.4, DARK, false, Surface.ARMOR)
-	for y: float in [height - 1.6, height * 0.45]:
-		mantle.torus(Surface.GLOW, Vector3(0, y, 0), 2.45, 0.24, Color(BLUE, 1.0), 26)
+func _exit() -> void:
+	for spot: Array in [[-16, -168, 0.2], [26, -160, 1.4], [-30, -184, 0.0], [30, -182, 1.7]]:
+		kit.crate_stack(Vector3(spot[0], 0, spot[1]), spot[2])
 	for k in 3:
-		g.add_lamp(LevelGeometry.polar(4.0, TAU * k / 3.0, height * 0.75), BLUE, 70.0, 20.0)
-		g.add_lamp(LevelGeometry.polar(4.0, TAU * k / 3.0, 3.0), AMBER, 14.0, 10.0)
-	g.add_box_solid(Vector3(0, height * 0.5, 0), Vector3(4.4, height, 4.4))
+		station.shelf(Vector3(-34 + k * 10.0, 0, -192.4), 0.0, 9.0, 4)
+		station.shelf(Vector3(14 + k * 10.0, 0, -192.4), 0.0, 9.0, 4)
+	station.cart(Vector3(-6, 0, -164), 0.6)
+	station.drone(Vector3(20, 0, -176), 0.7, 1.4)
+	station.drone(Vector3(-20, 0, -176), -0.5, 1.4)
+	kit.paint_line([Vector3(12, 0, -163), Vector3(8, 0, -174), Vector3(0, 0, -182), Vector3(0, 0, -196)], 0.4, HAZARD)
+	var profile := LevelIndustry.chamfer(10, 7.5, 2.2)
+	g.box(Surface.PLATES, Vector3(0, -0.5, -209), Vector3(12, 1, 26.6), 0.0, true)
+	g.push(Vector3(0, 0, -195.8))
+	works.frame(profile, 2.6, 1.6, 2.4, METAL, Surface.ARMOR)
+	works.tunnel(profile, 25.6, 5.2, 0.5, METAL, AMBER, Surface.ARMOR)
+	for x: float in [-6.4, 6.4]:
+		kit.light_strip(Vector3(x, 2.0, 1.63), Vector3(x, 4.6, 1.63), Vector3.BACK, AMBER, 13.0, 0.4, 16.0)
+	kit.light_strip(Vector3(-2.2, 8.8, 1.63), Vector3(2.2, 8.8, 1.63), Vector3.BACK, LevelKit.RED, 14.0, 0.3, 16.0)
+	g.pop()
+
+
+# --- Bossarena (Bild 3) ------------------------------------------------------
+
+func _arena() -> void:
+	g.push(ARENA)
+	g.ring(Surface.PLATES, 0.0, 36.5, -1.0, 0.0, 0, TAU, 60, true)
+	station.round_hall(36.0, 32.0, Vector2(10, 7.5), 11.0, METAL, AMBER, Surface.ARMOR)
+	# Podest mit Treppe, Ruheplatz des Titanen
+	g.push(Vector3(0, 0, -21))
+	g.cylinder(Surface.ARMOR, Vector3.ZERO, 10.5, 10.0, 3.0, 36, true, METAL)
+	g.ring(Surface.STEEL, 9.4, 10.6, 2.7, 3.15, 0, TAU, 36, false, DARK)
+	for k in 26:
+		var a := TAU * k / 26.0
+		var b := TAU * (k + 1) / 26.0
+		if absf(wrapf((a + b) * 0.5 - PI * 0.5, -PI, PI)) > 0.3:
+			kit.railing([LevelGeometry.polar(9.9, a, 3.1), LevelGeometry.polar(9.9, b, 3.1)])
+		if k % 2 == 0:
+			var spot := LevelGeometry.polar(10.35, a, 1.5)
+			kit.light_strip(spot - Vector3.UP * 0.8, spot + Vector3.UP * 0.8, LevelGeometry.polar(1.0, a), AMBER, 9.0, 0.3, 12.0)
+	kit.stairs(Vector3(0, 0, 9.6 + 0.34 * 16), 0.0, 4.4, 3.0, 0.34, Surface.PLATES)
+	works.grate(Vector3(0, 3.0, 0), Vector2(8, 8))
+	g.pop()
+	kit.paint_ring(Vector3(0, 0, 6), 12.0, 0.5, 0, TAU, HAZARD)
+	kit.paint_ring(Vector3.ZERO, 28.0, 0.22)
+	for k in 16:
+		var a := TAU * (k + 0.5) / 16.0
+		var p := LevelGeometry.polar(30.5, a, 0.03)
+		var t := LevelGeometry.polar(0.9, a + PI * 0.5)
+		kit.light_strip(p - t, p + t, Vector3.UP, AMBER, 7.0, 0.28, 10.0)
+	works.grate(Vector3(-9, 0, 14), Vector2(5, 5))
+	works.grate(Vector3(9, 0, 14), Vector2(5, 5))
+	# Kran mit Panzerteil, bereitliegende Rüstungsplatten
+	var hook := Vector3(17, 17, -8)
+	g.tube(Surface.STEEL, [hook, hook + Vector3.UP * 15.0], 0.16, 8, Color(0.12, 0.12, 0.13))
+	g.box(Surface.STEEL, hook, Vector3(1.6, 1.4, 1.6), 0.2, false, YELLOW)
+	_armor(hook + Vector3(0, -6.5, 0), 0.4, 1.7)
+	for x: float in [-3.0, 3.0]:
+		g.tube(Surface.STEEL, [hook, hook + Vector3(x, -4.6, 0)], 0.07, 6, Color(0.12, 0.12, 0.13))
+	for k in 3:
+		var a := 0.15 + k * 0.17
+		var spot := LevelGeometry.polar(28.5, a)
+		station.cart(spot, -a)
+		_armor(spot + Vector3.UP * 1.7, -a, 0.8)
+	for a: float in [2.6, 3.5, 5.5]:
+		kit.crate_stack(LevelGeometry.polar(28.5, a), -a + 0.4)
+	works.light_shaft(Vector3(0, 0, -4), 32.0, 26.0, Color(0.05, 0.045, 0.04), Color(0.22, 0.20, 0.17))
+	g.add_lamp(Vector3(0, 27, 0), Color(1.0, 0.88, 0.7), 620.0, 58.0)
+	g.pop()
+
+
+## Gewölbte Rüstungsplatte des Titanen.
+func _armor(position: Vector3, yaw: float, scale: float) -> void:
+	g.push(position, yaw)
+	for k in 5:
+		var angle := (k - 2) * 0.42
+		g.push(Vector3(sin(angle) * 2.6, cos(angle) * 2.6 - 2.6, 0) * scale, 0.0, 0.0, -angle)
+		g.box(Surface.ARMOR, Vector3.ZERO, Vector3(1.16, 0.4, 2.8 - absf(k - 2) * 0.35) * scale, 0.1, false, METAL * 1.25)
+		if k == 1 or k == 3:
+			kit.light_strip(Vector3(0, 0.21, -0.6) * scale, Vector3(0, 0.21, 0.6) * scale, Vector3.UP, AMBER, 5.0, 0.2 * scale, 8.0)
+		g.pop()
 	g.pop()

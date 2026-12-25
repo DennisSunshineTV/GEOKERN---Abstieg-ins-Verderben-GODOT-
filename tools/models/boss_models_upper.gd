@@ -1,6 +1,6 @@
 class_name BossModelsUpper
 extends RefCounted
-## Endgegner der Level 1 bis 10 nach den Vorlagen in docs/referenz.
+## Endgegner der ersten zehn Level aus docs/referenz (heute Level 1–4, 11–14, 21, 22).
 
 const DARK := Color(0.15, 0.155, 0.17)
 const STEEL := Color(0.43, 0.44, 0.46)

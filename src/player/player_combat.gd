@@ -17,11 +17,9 @@ const WEAPONS: Array[WeaponData] = [
 	preload("res://src/combat/weapons/plasma_thrower.tres"),
 	preload("res://src/combat/weapons/arc_caster.tres"),
 ]
-const MAX_ENERGY := 100.0
 const SHOCKWAVE_COST := 40.0
 const SHOCKWAVE_RADIUS := 7.5
 const SHIELD_COST := 45.0
-const SHIELD_TIME := 4.0
 const SWITCH_TIME := 0.34
 ## So lange blickt die Figur nach einem Schuss aus der Hüfte noch zum Ziel.
 const STANCE_TIME := 0.85
@@ -32,7 +30,7 @@ const VIEW_MASK := 1 | 4
 @export var player: Player
 
 var weapon: WeaponData
-var energy := MAX_ENERGY
+var energy := 100.0
 ## Verbleibende Zeit des Energieschilds.
 var shield_time := 0.0
 ## Fortschritt beim Nachladen von 0 bis 1, sonst -1.
@@ -45,9 +43,30 @@ var weapon_scales: Dictionary[StringName, float] = {}
 var shockwave_scale := 1.0
 var energy_rate := 5.0
 var reload_scale := 1.0
+var max_energy := 100.0
+var ability_cost_scale := 1.0
+## Energie für jeden besiegten Gegner.
+var kill_energy := 9.0
+var shield_duration := 4.0
+## Schaden, mit dem sich der Energieschild am Ende entlädt.
+var shield_burst := 0.0
+var fire_rate_scale := 1.0
+var spread_scale := 1.0
+var switch_scale := 1.0
+## Liest die [HitZone] einer Schwachstelle.
+var weak_point_scale := 1.0
+## Jeder wievielte Schuss des Impulsgewehrs doppelt trifft. 0 = keiner.
+var overload_interval := 0
+var extra_pellets := 0
+## Energie je Ziel, das die Lanze trifft.
+var lance_energy := 0.0
+var blast_scale := 1.0
+var arc_jumps := 3
 
 var _owned: Array[WeaponData] = []
 var _ammo: Dictionary[StringName, int] = {}
+var _magazine_scale := 1.0
+var _shots_fired := 0
 var _cooldown := 0.0
 var _since_shot := 100.0
 var _reload_time := 0.0
@@ -60,7 +79,7 @@ func setup(level_number: int) -> void:
 	for data in WEAPONS:
 		if data.unlock_level <= level_number:
 			_owned.append(data)
-			_ammo[data.id] = data.magazine
+			_ammo[data.id] = get_magazine(data)
 	weapon = _owned[0]
 	weapon_changed.emit()
 
@@ -89,7 +108,9 @@ func _physics_process(delta: float) -> void:
 	_since_shot += delta
 	if shield_time > 0.0:
 		shield_time = maxf(shield_time - delta, 0.0)
-	if energy < MAX_ENERGY:
+		if shield_time <= 0.0 and shield_burst > 0.0:
+			burst(5.5, shield_burst)
+	if energy < max_energy:
 		add_energy(energy_rate * delta)
 	_update_switch(delta)
 	_update_reload(delta)
@@ -115,19 +136,48 @@ func get_ammo() -> int:
 	return _ammo.get(weapon.id, 0)
 
 
+func get_magazine(data := weapon) -> int:
+	return roundi(data.magazine * _magazine_scale)
+
+
+## Volle Magazine wachsen mit, angebrochene behalten ihren Stand.
+func set_magazine_scale(value: float) -> void:
+	for data in _owned:
+		if _ammo[data.id] == get_magazine(data):
+			_ammo[data.id] = roundi(data.magazine * value)
+	_magazine_scale = value
+	ammo_changed.emit()
+
+
+func set_max_energy(value: float) -> void:
+	if energy >= max_energy:
+		energy = value
+	max_energy = value
+	energy = minf(energy, max_energy)
+	energy_changed.emit()
+
+
+func get_shockwave_cost() -> float:
+	return SHOCKWAVE_COST * ability_cost_scale
+
+
+func get_shield_cost() -> float:
+	return SHIELD_COST * ability_cost_scale
+
+
 func get_owned() -> Array[WeaponData]:
 	return _owned
 
 
 func add_energy(amount: float) -> void:
-	energy = clampf(energy + amount, 0.0, MAX_ENERGY)
+	energy = clampf(energy + amount, 0.0, max_energy)
 	energy_changed.emit()
 
 
 func refill() -> void:
 	for data in _owned:
-		_ammo[data.id] = data.magazine
-	energy = MAX_ENERGY
+		_ammo[data.id] = get_magazine(data)
+	energy = max_energy
 	shield_time = 0.0
 	reload_progress = -1.0
 	switch_progress = -1.0
@@ -148,7 +198,7 @@ func cycle(step: int) -> void:
 
 
 func start_reload() -> void:
-	if reload_progress >= 0.0 or switch_progress >= 0.0 or get_ammo() >= weapon.magazine:
+	if reload_progress >= 0.0 or switch_progress >= 0.0 or get_ammo() >= get_magazine():
 		return
 	reload_progress = 0.0
 	_reload_time = weapon.reload_time * reload_scale
@@ -157,9 +207,9 @@ func start_reload() -> void:
 
 
 func use_shockwave() -> void:
-	if energy < SHOCKWAVE_COST or player.state == Player.State.DODGE:
+	if energy < get_shockwave_cost() or player.state == Player.State.DODGE:
 		return
-	add_energy(-SHOCKWAVE_COST)
+	add_energy(-get_shockwave_cost())
 	var center := player.global_position + Vector3.UP * 0.8
 	var radius := SHOCKWAVE_RADIUS * (1.0 + (shockwave_scale - 1.0) * 0.5)
 	var battle := Battle.current
@@ -174,13 +224,22 @@ func use_shockwave() -> void:
 
 
 func use_shield() -> void:
-	if energy < SHIELD_COST or shield_time > 0.0:
+	if energy < get_shield_cost() or shield_time > 0.0:
 		return
-	add_energy(-SHIELD_COST)
-	shield_time = SHIELD_TIME
+	add_energy(-get_shield_cost())
+	shield_time = shield_duration
 	GameInput.rumble(0.4, 0.2, 0.2)
 	Sound.play_ui(&"shield_on")
 	ability_used.emit(&"shield")
+
+
+## Kleiner Schlag um die Figur, ohne Energie zu kosten.
+func burst(radius: float, damage: float) -> void:
+	var battle := Battle.current
+	battle.effects.wave(player.global_position + Vector3.UP * 0.1, radius, 0.35, Color(0.2, 0.95, 0.9))
+	battle.hurt_sphere(Hit.Team.PLAYER, player.global_position + Vector3.UP * 0.8, radius, damage, 9.0)
+	battle.camera.add_shake(0.25)
+	Sound.play_ui(&"shockwave", -7.0)
 
 
 ## Zielpunkt unter dem Fadenkreuz. Mit dem Gamepad rastet er auf nahe Ziele ein.
@@ -206,7 +265,12 @@ func report_hit(critical: bool, lethal: bool) -> void:
 
 
 func _get_damage() -> float:
-	return weapon.damage * weapon_scales.get(weapon.id, 1.0)
+	var damage: float = weapon.damage * weapon_scales.get(weapon.id, 1.0)
+	return damage * 2.0 if _is_overloaded() else damage
+
+
+func _is_overloaded() -> bool:
+	return overload_interval > 0 and weapon.id == &"pulse_rifle" and _shots_fired % overload_interval == 0
 
 
 func _can_fire() -> bool:
@@ -230,7 +294,8 @@ func _try_fire() -> void:
 
 
 func _fire() -> void:
-	_cooldown = weapon.fire_interval
+	_cooldown = weapon.fire_interval / fire_rate_scale
+	_shots_fired += 1
 	_since_shot = 0.0
 	_ammo[weapon.id] -= 1
 	ammo_changed.emit()
@@ -257,15 +322,17 @@ func _fire() -> void:
 
 
 func _fire_projectiles(muzzle: Vector3, direction: Vector3) -> void:
-	for k in weapon.pellets:
+	var strength := 1.7 if _is_overloaded() else 1.0
+	var is_scatter := weapon.pellets > 1
+	for k in weapon.pellets + (extra_pellets if is_scatter else 0):
 		var velocity := _spread(direction) * weapon.projectile_speed
 		if weapon.projectile_gravity > 0.0:
 			velocity.y += 1.2
 		var shot := Battle.current.projectiles.fire(Hit.Team.PLAYER, muzzle, velocity,
-				_get_damage(), weapon.projectile_size, weapon.color)
+				_get_damage(), weapon.projectile_size * strength, weapon.color)
 		shot.force = weapon.force
 		shot.gravity = weapon.projectile_gravity
-		shot.blast_radius = weapon.blast_radius
+		shot.blast_radius = weapon.blast_radius * blast_scale
 		shot.life = weapon.reach / weapon.projectile_speed * (1.0 if weapon.blast_radius == 0.0 else 2.0)
 
 
@@ -291,6 +358,7 @@ func _fire_rail(muzzle: Vector3, direction: Vector3) -> void:
 		struck.append(body)
 		found.collider.take_hit(Hit.create(Hit.Team.PLAYER, _get_damage(),
 				found.position, direction, weapon.force))
+		add_energy(lance_energy)
 		Battle.current.effects.impact(found.position, -direction, weapon.color)
 	Battle.current.effects.beam(muzzle, end, weapon.color, 0.07, 0.35)
 	Battle.current.effects.beam(muzzle, end, Color.WHITE, 0.025, 0.2)
@@ -308,7 +376,7 @@ func _fire_arc(muzzle: Vector3, direction: Vector3) -> void:
 	var from := muzzle
 	var target := first
 	var struck: Array[Node3D] = []
-	for jump in 3:
+	for jump in arc_jumps:
 		var at: Vector3 = target.get_aim_position()
 		battle.effects.lightning(from, at, weapon.color, 0.035 / (jump + 1))
 		battle.effects.flare(at, 0.5, weapon.color, 0.08)
@@ -327,7 +395,7 @@ func _fire_arc(muzzle: Vector3, direction: Vector3) -> void:
 
 
 func _spread(direction: Vector3) -> Vector3:
-	var angle := deg_to_rad(weapon.aim_spread if player.is_aiming else weapon.hip_spread)
+	var angle := deg_to_rad((weapon.aim_spread if player.is_aiming else weapon.hip_spread) * spread_scale)
 	if angle <= 0.0:
 		return direction
 	var side := direction.cross(Vector3.UP).normalized()
@@ -342,7 +410,7 @@ func _update_reload(delta: float) -> void:
 	reload_progress += delta / _reload_time
 	if reload_progress >= 1.0:
 		reload_progress = -1.0
-		_ammo[weapon.id] = weapon.magazine
+		_ammo[weapon.id] = get_magazine()
 		_since_shot = minf(_since_shot, STANCE_TIME)
 		ammo_changed.emit()
 
@@ -350,7 +418,7 @@ func _update_reload(delta: float) -> void:
 func _update_switch(delta: float) -> void:
 	if switch_progress < 0.0:
 		return
-	switch_progress += delta / SWITCH_TIME
+	switch_progress += delta / (SWITCH_TIME * switch_scale)
 	if _switch_to and switch_progress >= 0.5:
 		weapon = _switch_to
 		_switch_to = null

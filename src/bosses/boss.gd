@@ -1,6 +1,7 @@
 class_name Boss
 extends Enemy
-## Basis aller Endgegner: drei Phasen, Schwachstellen und eine Bibliothek von Angriffen.
+## Basis aller Haupt- und Minibosse: drei Phasen, Schwachstellen und eine Bibliothek von
+## Angriffen. Minibosse halten weniger aus.
 ##
 ## Treffer zählen nur auf [HitZone]n. Panzerteile dämpfen, Schwachstellen verstärken.
 ## Unterklassen beschreiben ihren Kampf in [method _fight] als Folge von Angriffen.
@@ -8,6 +9,9 @@ extends Enemy
 signal phase_changed(phase: int)
 
 const PHASE_LIMITS: Array[float] = [0.66, 0.33]
+## Lebenspunkte im Vergleich: Miniboss, Hauptboss.
+const MINI_HEALTH := 0.55
+const MAIN_HEALTH := 1.15
 
 var display_name := ""
 ## Ein Satz für die Einblendung zu Beginn.
@@ -28,6 +32,8 @@ var _minions: Array[Enemy] = []
 var _known_phase := 0
 var _can_fly := false
 var _calm_acceleration := 0.0
+## Schwachstellen, die gerade offen stehen (siehe [method set_open]).
+var _open_zones: Array[HitZone] = []
 
 
 func _ready() -> void:
@@ -36,8 +42,9 @@ func _ready() -> void:
 	# Bosse folgen dem Boden selbst, damit Stufen und Podeste sie nicht aufhalten.
 	collision_mask = 0
 	facing = rotation.y
-	var number := maxi(GameSession.current_level, 1)
-	health.setup((3600.0 + number * 420.0) * Battle.current.difficulty.y * _get_toughness())
+	var threat := CampaignData.get_threat(GameSession.current_level)
+	var size := MAIN_HEALTH if CampaignData.is_main_boss(GameSession.current_level) else MINI_HEALTH
+	health.setup((3600.0 + threat * 420.0) * Battle.current.difficulty.y * size * _get_toughness())
 	model.set_tint(Color(0, 0, 0, 0))
 	weight = 1000.0
 	_can_fly = is_flying
@@ -61,6 +68,12 @@ func begin_fight() -> void:
 
 
 func get_aim_position() -> Vector3:
+	if not _open_zones.is_empty():
+		var best := _open_zones[0].global_position
+		for zone in _open_zones:
+			if zone.global_position.distance_to(get_player_position()) < best.distance_to(get_player_position()):
+				best = zone.global_position
+		return best
 	return _aim_part.global_position if _aim_part else global_position + Vector3.UP * aim_height
 
 
@@ -97,6 +110,17 @@ func add_weak_point(part: String, radius: float, center := Vector3.ZERO, multipl
 	if _aim_part == null:
 		_aim_part = zone
 	return zone
+
+
+## Öffnet Schwachstellen oder verschließt sie wieder. [param factor] ist die Wirkung von
+## Treffern danach. Zielhilfe und Kamera folgen der nächsten offenen Stelle.
+func set_open(zones: Array[HitZone], is_open: bool, factor: float) -> void:
+	for zone in zones:
+		zone.multiplier = factor
+		zone.is_weak_point = is_open
+	_open_zones.clear()
+	if is_open:
+		_open_zones.assign(zones)
 
 
 # --- Für Unterklassen ---------------------------------------------------------

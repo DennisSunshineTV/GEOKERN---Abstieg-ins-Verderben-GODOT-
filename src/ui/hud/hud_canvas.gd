@@ -154,7 +154,8 @@ func _draw_weapon() -> void:
 	var right := size.x - MARGIN
 	var base := size.y - MARGIN
 	var ammo := combat.get_ammo()
-	var low := ammo <= ceili(combat.weapon.magazine * 0.25)
+	var magazine := combat.get_magazine()
+	var low := ammo <= ceili(magazine * 0.25)
 	var ammo_color := RED if low else TEXT
 	if combat.reload_progress >= 0.0:
 		_bar(Vector2(right - 210, base - 20), Vector2(200, 9), 1.0, PANEL)
@@ -162,7 +163,7 @@ func _draw_weapon() -> void:
 		_text_right(Vector2(right, base - 34), "LÄDT NACH", 24, AMBER, _bold)
 	else:
 		_text_right(Vector2(right - 78, base), str(ammo), 64, ammo_color, _bold)
-		_text_right(Vector2(right, base), "/ %d" % combat.weapon.magazine, 26, MUTED)
+		_text_right(Vector2(right, base), "/ %d" % magazine, 26, MUTED)
 	_text_right(Vector2(right, base - 72), combat.weapon.display_name, 24, combat.weapon.color.lerp(TEXT, 0.45), _bold)
 	var owned := combat.get_owned()
 	if owned.size() > 1:
@@ -174,11 +175,11 @@ func _draw_weapon() -> void:
 func _draw_abilities() -> void:
 	var combat := director.level.player.combat
 	var base := Vector2(size.x - MARGIN - 300.0, size.y - MARGIN - 34.0)
-	_draw_ability(base - Vector2(96, 0), combat.energy / PlayerCombat.SHOCKWAVE_COST, InputActions.ABILITY_PRIMARY, false, 0.0)
-	_draw_ability(base, combat.energy / PlayerCombat.SHIELD_COST, InputActions.ABILITY_SECONDARY, true, combat.shield_time / PlayerCombat.SHIELD_TIME)
+	_draw_ability(base - Vector2(96, 0), combat.energy / combat.get_shockwave_cost(), InputActions.ABILITY_PRIMARY, false, 0.0)
+	_draw_ability(base, combat.energy / combat.get_shield_cost(), InputActions.ABILITY_SECONDARY, true, combat.shield_time / combat.shield_duration)
 	# Energie als Balken unter beiden
 	_bar(Vector2(base.x - 134, base.y + 34), Vector2(172, 6), 1.0, PANEL)
-	_bar(Vector2(base.x - 134, base.y + 34), Vector2(172, 6), combat.energy / PlayerCombat.MAX_ENERGY, TEAL)
+	_bar(Vector2(base.x - 134, base.y + 34), Vector2(172, 6), combat.energy / combat.max_energy, TEAL)
 
 
 func _draw_ability(center: Vector2, charge: float, action: StringName, is_shield: bool, active: float) -> void:

@@ -1,5 +1,5 @@
 extends Node
-## Spielt ganze Level samt Kampfzonen, Terminals und Finale mit einem einfachen Bot durch.
+## Spielt ganze Level samt Kampfzonen, Terminals und Boss mit einem einfachen Bot durch.
 ##
 ## godot --headless --fixed-fps 60 --path . res://tests/playthrough.tscn -- 1 2 3
 ## Endet mit Exitcode 0, wenn alle Level geschafft sind.
@@ -53,8 +53,13 @@ func _play(number: int) -> bool:
 	GameSession.progress = SaveData.new()
 	GameSession.progress.highest_unlocked_level = number
 	# Etwa die Verbesserungen, die sich bis hierher bezahlen lassen.
-	for id in Upgrades.get_available(number):
-		GameSession.progress.upgrades[id] = mini(number / 6, Upgrades.ENTRIES[id].max)
+	# Kauft reihum, was sich bis hierher ungefähr verdienen lässt.
+	GameSession.progress.cores = (number - 1) * 240
+	var has_bought := true
+	while has_bought:
+		has_bought = false
+		for id in Upgrades.get_available(number):
+			has_bought = Upgrades.buy(GameSession.progress, id) or has_bought
 	GameSession.current_level = number
 	seed(number)
 	_level = load("res://src/levels/level_%02d/level_%02d.tscn" % [number, number]).instantiate()
@@ -75,7 +80,7 @@ func _play(number: int) -> bool:
 	director.level_finished.connect(func() -> void: _is_done = true)
 	_player.health.died.connect(func() -> void: _deaths += 1)
 	_player.hurt.connect(func(_local: Vector3, _strength: float) -> void: _hits += 1)
-	for encounter in _list_encounters():
+	for encounter in director.encounters:
 		encounter.finished.connect(func(item: Encounter) -> void: _log.append("%s %.0fs" % [Encounter.Kind.keys()[item.kind], _time]))
 	_level.prepare()
 	# Lautlos im Hintergrund laufende Ladearbeiten abwarten.
@@ -95,7 +100,7 @@ func _play(number: int) -> bool:
 			since = _time
 		await get_tree().physics_frame
 		_time += get_physics_process_delta_time()
-		if finale_start == 0.0 and (director.stage == LevelDirector.Stage.BOSS or director._has_entered_finale):
+		if finale_start == 0.0 and director.stage == LevelDirector.Stage.BOSS:
 			finale_start = _time
 		if not _is_mortal and not _player.health.is_dead:
 			_lost += _player.health.max_health - _player.health.health
@@ -109,7 +114,7 @@ func _play(number: int) -> bool:
 					director.get_objective(), _level.battle.targets.size(), _teleports,
 					director.boss.health.get_ratio() if director.get("boss") else -1.0])
 	_release()
-	print("%s Level %2d  Zeit %.0f s, Finale ab %.0f s, Treffer %d, Schaden %.0f, Niederlagen %d, Hilfen %d, Kerne %d, Daten %d  [%s]" % [
+	print("%s Level %2d  Zeit %.0f s, Boss ab %.0f s, Treffer %d, Schaden %.0f, Niederlagen %d, Hilfen %d, Kerne %d, Daten %d  [%s]" % [
 			"OK    " if _is_done else "FEHLER", number, _time, finale_start, _hits, _lost, _deaths, _teleports,
 			director.cores_found, GameSession.progress.count_data_cores(number), ", ".join(_log)])
 	if not _is_done:
@@ -122,15 +127,8 @@ func _play(number: int) -> bool:
 	return _is_done
 
 
-func _list_encounters() -> Array[Encounter]:
-	var list := _level.director.encounters.duplicate()
-	if _level.director.finale:
-		list.append(_level.director.finale)
-	return list
-
-
 func _describe() -> void:
-	for encounter in _list_encounters():
+	for encounter in _level.director.encounters:
 		print("        Zone %d %s %s bei %s, Radius %.1f, Feld %.1f" % [encounter.number, Encounter.Kind.keys()[encounter.kind],
 				Encounter.State.keys()[encounter.state], encounter.global_position.snappedf(0.1), encounter.spot.radius, encounter.get_reach()])
 	for target in _level.battle.targets:
@@ -197,7 +195,16 @@ func _fight(director: LevelDirector, target: Node3D) -> void:
 		goal = encounter.global_position
 		reach = maxf(encounter.spot.radius * 0.45, 1.2)
 		if encounter.kind == Encounter.Kind.HACK and not encounter._is_hacking:
-			_use_terminal(encounter)
+			_use_terminal(encounter._terminals[0])
+			return
+		# Zwischen den Wellen Terminals bedienen und Gegenstände holen.
+		if encounter.kind in [Encounter.Kind.RESTORE, Encounter.Kind.COLLECT] and not encounter._open.is_empty():
+			var task := encounter._find_nearest_task()
+			if task is Terminal:
+				_use_terminal(task)
+			else:
+				Input.action_release(InputActions.INTERACT)
+				_walk_towards(_avoid(task.global_position - _player.global_position), 0.9)
 			return
 	Input.action_release(InputActions.INTERACT)
 	# Kreist um die Mitte und rollt ab und zu.
@@ -208,27 +215,30 @@ func _fight(director: LevelDirector, target: Node3D) -> void:
 		_tap(InputActions.DODGE)
 
 
-func _use_terminal(encounter: Encounter) -> void:
-	var terminal := encounter._terminal
+func _use_terminal(terminal: Terminal) -> void:
 	if _player.global_position.distance_to(terminal.global_position) > 1.7:
-		# Seitlich ausweichen, wenn etwas im Weg steht.
-		var way := terminal.global_position - _player.global_position
-		if fmod(_time, 6.0) > 4.0:
-			way = way.rotated(Vector3.UP, 1.2 if fmod(_time, 12.0) > 6.0 else -1.2)
-		_walk_towards(_player.global_position + way, 0.8)
+		Input.action_release(InputActions.INTERACT)
+		_walk_towards(_avoid(terminal.global_position - _player.global_position), 0.8)
 	else:
 		_stop()
 		Input.action_press(InputActions.INTERACT)
+
+
+## Weicht ab und zu seitlich aus, falls etwas im Weg steht.
+func _avoid(way: Vector3) -> Vector3:
+	if fmod(_time, 6.0) > 4.0:
+		way = way.rotated(Vector3.UP, 1.2 if fmod(_time, 12.0) > 6.0 else -1.2)
+	return _player.global_position + way
 
 
 ## Folgt dem Weg. Nächster Halt ist ein Terminal, wenn eines bereitsteht.
 func _travel() -> void:
 	var director := _level.director
 	Input.action_release(InputActions.FIRE)
-	for encounter in _list_encounters():
+	for encounter in director.encounters:
 		if encounter.state == Encounter.State.WAITING and encounter.kind == Encounter.Kind.HACK \
 				and encounter.contains(_player.global_position, 0.5):
-			_use_terminal(encounter)
+			_use_terminal(encounter._terminals[0])
 			return
 	# Verpasste Zonen nachholen, bevor es in die Arena geht.
 	if _next >= _way.size():

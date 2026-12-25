@@ -17,6 +17,9 @@ func bake() -> void:
 	_core()
 	_health()
 	_data()
+	_energy_cell()
+	_repair_module()
+	_signal_fragment()
 	_crate()
 	_terminal()
 	_generator()
@@ -60,6 +63,50 @@ func _data() -> void:
 			m.box(Vector3(x, 0, y) * 0.17, Vector3(0.05, 0.38, 0.05), k.shell, Vector3.ZERO, Vector2.ONE, 0.01)
 			m.box(Vector3(0, x, y) * 0.17, Vector3(0.38, 0.05, 0.05), k.shell, Vector3.ZERO, Vector2.ONE, 0.01)
 	m.save(FOLDER + "data.scn")
+
+
+## Auftragsgegenstand: Energiezelle mit Griff.
+func _energy_cell() -> void:
+	var m := ModelBuilder.new("EnergyCell")
+	var k := MachineKit.new(m, Color(0.72, 0.5, 0.12), DARK, STEEL, AMBER)
+	m.part("Body")
+	m.tube(Vector3(0, -0.3, 0), Vector3(0, 0.3, 0), 0.17, k.glow, 0.17, 14)
+	for y: float in [-0.36, 0.36]:
+		m.tube(Vector3(0, y - 0.07, 0), Vector3(0, y + 0.07, 0), 0.25, k.shell, 0.25, 8)
+		m.torus(Transform3D(Basis(), Vector3(0, y, 0)), 0.25, 0.025, k.trim, 16, 5)
+	for a in 4:
+		var spin := Basis(Vector3.UP, a * PI * 0.5)
+		m.box(spin * Vector3(0.21, 0, 0), Vector3(0.06, 0.62, 0.08), k.frame, Vector3(0, a * PI * 0.5, 0), Vector2.ONE, 0.015)
+	m.hose(PackedVector3Array([Vector3(-0.15, 0.42, 0), Vector3(-0.1, 0.62, 0), Vector3(0.1, 0.62, 0), Vector3(0.15, 0.42, 0)]), 0.03, k.trim)
+	m.save(FOLDER + "energy_cell.scn")
+
+
+## Auftragsgegenstand: tragbares Reparaturmodul mit drei Werkzeugarmen.
+func _repair_module() -> void:
+	var m := ModelBuilder.new("RepairModule")
+	var k := MachineKit.new(m, Color(0.72, 0.5, 0.12), DARK, STEEL, TEAL)
+	m.part("Body")
+	m.box(Vector3.ZERO, Vector3(0.62, 0.4, 0.34), k.shell, Vector3.ZERO, Vector2(0.9, 0.9), 0.05)
+	m.box(Vector3(0, 0.02, -0.18), Vector3(0.36, 0.18, 0.05), k.glow, Vector3.ZERO, Vector2.ONE, 0.02)
+	m.box(Vector3(0, -0.2, 0), Vector3(0.7, 0.08, 0.42), k.frame, Vector3.ZERO, Vector2.ONE, 0.02)
+	for x: float in [-0.2, 0.0, 0.2]:
+		m.tube(Vector3(x, 0.18, 0), Vector3(x * 1.6, 0.44, -0.06), 0.035, k.trim, 0.03, 8)
+		m.spike(Vector3(x * 1.6, 0.44, -0.06), Vector3(x * 1.3, 0.62, -0.2), 0.04, Vector3.UP, k.glow)
+	for side: float in [-1.0, 1.0]:
+		m.torus(ModelBuilder.facing(Vector3(side * 0.34, 0, 0), Vector3(side, 0, 0)), 0.12, 0.03, k.trim, 14, 5)
+	m.save(FOLDER + "repair_module.scn")
+
+
+## Bruchstück der Nachricht: gesplitterte Speicherplatte mit leuchtenden Bahnen.
+func _signal_fragment() -> void:
+	var m := ModelBuilder.new("SignalFragment")
+	var k := MachineKit.new(m, Color(0.16, 0.18, 0.24), DARK, STEEL, Color(0.25, 0.6, 1.0))
+	m.part("Body")
+	m.prism(Transform3D.IDENTITY, [Vector2(-0.3, -0.34), Vector2(0.24, -0.38), Vector2(0.34, 0.06), Vector2(0.12, 0.2), Vector2(0.16, 0.42), Vector2(-0.26, 0.32)], 0.09, k.shell, 0.02)
+	for j in 4:
+		m.box(Vector3(-0.04, -0.24 + j * 0.14, 0), Vector3(0.36 - j * 0.05, 0.035, 0.12), k.glow, Vector3(0, 0, 0.12 * (j % 2)), Vector2.ONE, 0.005)
+	m.torus(ModelBuilder.facing(Vector3.ZERO, Vector3.FORWARD), 0.56, 0.02, k.glow, 26, 5)
+	m.save(FOLDER + "signal_fragment.scn")
 
 
 ## Nachschubkiste, 1,1 m Kantenlänge.

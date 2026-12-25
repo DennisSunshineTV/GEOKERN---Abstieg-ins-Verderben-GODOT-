@@ -1,21 +1,64 @@
 class_name Upgrades
 extends RefCounted
 ## Verbesserungen für Anzug und Waffen. Bezahlt wird mit Energiekernen.
+##
+## Eine neue Verbesserung braucht einen Eintrag in [constant ENTRIES] und eine Zeile in
+## [method apply]. Die Kennungen stehen im Spielstand und dürfen sich nicht ändern.
 
 const COSTS: Array[int] = [90, 180, 300, 460]
 
-## id -> Titel, Wirkung je Stufe, höchste Stufe.
+## Reiter der Werkstatt in ihrer Reihenfolge.
+const GROUPS: Dictionary[StringName, String] = {
+	&"suit": "Anzug",
+	&"weapons": "Waffen",
+	&"tuning": "Waffentechnik",
+	&"abilities": "Fähigkeiten",
+	&"salvage": "Bergung",
+}
+
+## id -> Reiter, Titel, Wirkung je Stufe, höchste Stufe. Mit "weapon" erscheint der
+## Eintrag erst, wenn die Figur die Waffe besitzt. "costs" ersetzt die üblichen Preise.
 const ENTRIES: Dictionary[StringName, Dictionary] = {
-	&"armor": {"title": "Keramikpanzer", "effect": "+20 Lebenspunkte", "max": 4},
-	&"shield": {"title": "Schildgenerator", "effect": "+15 Schild", "max": 4},
-	&"reactor": {"title": "Reaktor", "effect": "Energie lädt 30 % schneller", "max": 3},
-	&"loader": {"title": "Schnelllader", "effect": "Nachladen 12 % kürzer", "max": 3},
-	&"shockwave": {"title": "Druckwelle", "effect": "+20 % Schaden, größerer Radius", "max": 3},
-	&"pulse_rifle": {"title": "Impulsgewehr", "effect": "+15 % Schaden", "max": 4},
-	&"scattergun": {"title": "Streuer", "effect": "+15 % Schaden", "max": 4},
-	&"lance": {"title": "Lanze", "effect": "+15 % Schaden", "max": 4},
-	&"plasma_thrower": {"title": "Plasmawerfer", "effect": "+15 % Schaden", "max": 4},
-	&"arc_caster": {"title": "Arkusstrahl", "effect": "+15 % Schaden", "max": 4},
+	&"armor": {"group": &"suit", "title": "Keramikpanzer", "effect": "+20 Lebenspunkte", "max": 4},
+	&"shield": {"group": &"suit", "title": "Schildgenerator", "effect": "+15 Schild", "max": 4},
+	&"plating": {"group": &"suit", "title": "Verbundplatten", "effect": "6 % weniger Schaden", "max": 4},
+	&"recharge": {"group": &"suit", "title": "Schildpuls", "effect": "Schild lädt früher und schneller", "max": 3},
+	&"nanites": {"group": &"suit", "title": "Nanogel", "effect": "Heilt langsam bis zur Hälfte", "max": 3},
+	&"thrusters": {"group": &"suit", "title": "Schubdüsen", "effect": "Rolle 30 % früher wieder bereit", "max": 2},
+	&"dampers": {"group": &"suit", "title": "Falldämpfer", "effect": "Stürze kosten 25 % weniger", "max": 3},
+	&"last_stand": {"group": &"suit", "title": "Notfallkern", "effect": "Rettet einmal vor dem Tod", "max": 1, "costs": [650]},
+
+	&"pulse_rifle": {"group": &"weapons", "title": "Impulsgewehr", "effect": "+15 % Schaden", "max": 4, "weapon": &"pulse_rifle"},
+	&"pulse_overload": {"group": &"weapons", "title": "Überspannung", "effect": "Öfter ein Schuss mit doppeltem Schaden", "max": 3, "weapon": &"pulse_rifle"},
+	&"scattergun": {"group": &"weapons", "title": "Streuer", "effect": "+15 % Schaden", "max": 4, "weapon": &"scattergun"},
+	&"scatter_load": {"group": &"weapons", "title": "Schrotladung", "effect": "+1 Kugel je Schuss", "max": 3, "weapon": &"scattergun"},
+	&"lance": {"group": &"weapons", "title": "Lanze", "effect": "+15 % Schaden", "max": 4, "weapon": &"lance"},
+	&"lance_coil": {"group": &"weapons", "title": "Speicherspule", "effect": "Treffer geben 4 Energie", "max": 3, "weapon": &"lance"},
+	&"plasma_thrower": {"group": &"weapons", "title": "Plasmawerfer", "effect": "+15 % Schaden", "max": 4, "weapon": &"plasma_thrower"},
+	&"plasma_chamber": {"group": &"weapons", "title": "Plasmakammer", "effect": "+12 % Explosionsradius", "max": 3, "weapon": &"plasma_thrower"},
+	&"arc_caster": {"group": &"weapons", "title": "Arkusstrahl", "effect": "+15 % Schaden", "max": 4, "weapon": &"arc_caster"},
+	&"arc_link": {"group": &"weapons", "title": "Kettenglied", "effect": "Springt auf ein Ziel mehr über", "max": 2, "weapon": &"arc_caster"},
+
+	&"loader": {"group": &"tuning", "title": "Schnelllader", "effect": "Nachladen 12 % kürzer", "max": 3},
+	&"magazine": {"group": &"tuning", "title": "Großmagazin", "effect": "+15 % Munition je Magazin", "max": 4},
+	&"trigger": {"group": &"tuning", "title": "Taktgeber", "effect": "+6 % Feuerrate", "max": 3},
+	&"optics": {"group": &"tuning", "title": "Zieloptik", "effect": "20 % weniger Streuung", "max": 3},
+	&"analysis": {"group": &"tuning", "title": "Schwachstellenanalyse", "effect": "+12 % Schaden an Schwachstellen", "max": 4},
+	&"holster": {"group": &"tuning", "title": "Magnethalfter", "effect": "Waffenwechsel 25 % schneller", "max": 2},
+
+	&"reactor": {"group": &"abilities", "title": "Reaktor", "effect": "Energie lädt 30 % schneller", "max": 3},
+	&"capacitor": {"group": &"abilities", "title": "Speicherzelle", "effect": "+15 Energie", "max": 4},
+	&"efficiency": {"group": &"abilities", "title": "Sparschaltung", "effect": "Fähigkeiten kosten 8 % weniger", "max": 3},
+	&"harvest": {"group": &"abilities", "title": "Energieernte", "effect": "+3 Energie je besiegtem Gegner", "max": 3},
+	&"shockwave": {"group": &"abilities", "title": "Druckwelle", "effect": "+20 % Schaden, größerer Radius", "max": 3},
+	&"shield_field": {"group": &"abilities", "title": "Langzeitfeld", "effect": "Energieschild hält 0,8 s länger", "max": 3},
+	&"shield_burst": {"group": &"abilities", "title": "Entladung", "effect": "Energieschild endet mit einem Schlag", "max": 3},
+
+	&"magnet": {"group": &"salvage", "title": "Kernmagnet", "effect": "Zieht Kerne aus 1,5 m mehr an", "max": 3},
+	&"collector": {"group": &"salvage", "title": "Kernsammler", "effect": "+8 % Energiekerne", "max": 4},
+	&"crates": {"group": &"salvage", "title": "Kistenspürer", "effect": "+1 Kern je Kiste", "max": 3},
+	&"medic": {"group": &"salvage", "title": "Feldmedizin", "effect": "Heilung wirkt 20 % stärker", "max": 3},
+	&"scavenger": {"group": &"salvage", "title": "Bergungsglück", "effect": "Gegner lassen öfter Heilung fallen", "max": 3},
 }
 
 
@@ -26,7 +69,9 @@ static func get_level(progress: SaveData, id: StringName) -> int:
 ## Preis der nächsten Stufe oder -1, wenn die höchste erreicht ist.
 static func get_cost(progress: SaveData, id: StringName) -> int:
 	var level := get_level(progress, id)
-	return COSTS[level] if level < int(ENTRIES[id].max) else -1
+	if level >= int(ENTRIES[id].max):
+		return -1
+	return ENTRIES[id].get("costs", COSTS)[level]
 
 
 static func can_buy(progress: SaveData, id: StringName) -> bool:
@@ -42,11 +87,14 @@ static func buy(progress: SaveData, id: StringName) -> bool:
 	return true
 
 
-## Waffen erscheinen in der Werkstatt erst, wenn die Figur sie besitzt.
-static func get_available(weapon_level: int) -> Array[StringName]:
+## Einträge eines Reiters, ohne Angabe alle. Waffen erscheinen erst, wenn die Figur sie
+## besitzt.
+static func get_available(weapon_level: int, group := &"") -> Array[StringName]:
 	var result: Array[StringName] = []
 	for id in ENTRIES:
-		var weapon := _find_weapon(id)
+		if group != &"" and ENTRIES[id].group != group:
+			continue
+		var weapon := _find_weapon(ENTRIES[id].get("weapon", &""))
 		if weapon == null or weapon.unlock_level <= weapon_level:
 			result.append(id)
 	return result
@@ -54,18 +102,60 @@ static func get_available(weapon_level: int) -> Array[StringName]:
 
 ## Überträgt alle Stufen und den Schwierigkeitsgrad auf die Figur.
 static func apply(player: Player, progress: SaveData) -> void:
-	var full := player.health.get_ratio() >= 1.0
-	player.health.max_health = 100.0 + 20.0 * get_level(progress, &"armor")
-	player.health.max_shield = 50.0 + 15.0 * get_level(progress, &"shield")
+	var level := func(id: StringName) -> int: return get_level(progress, id)
+	_apply_suit(player, level)
+	_apply_weapons(player.combat, level)
+	_apply_abilities(player.combat, level)
+	player.pickup_range = 1.5 * level.call(&"magnet")
+	player.core_bonus = 0.08 * level.call(&"collector")
+	player.crate_bonus = level.call(&"crates")
+	player.healing_scale = 1.0 + 0.2 * level.call(&"medic")
+	player.healing_luck = 1.0 + 0.35 * level.call(&"scavenger")
+
+
+static func _apply_suit(player: Player, level: Callable) -> void:
+	var health := player.health
+	var full := health.get_ratio() >= 1.0
+	health.max_health = 100.0 + 20.0 * level.call(&"armor")
+	health.max_shield = 50.0 + 15.0 * level.call(&"shield")
+	health.shield_delay = 4.0 - 0.6 * level.call(&"recharge")
+	health.shield_rate = 25.0 * (1.0 + 0.25 * level.call(&"recharge"))
+	health.regeneration = 1.0 * level.call(&"nanites")
+	health.set_max_rescues(level.call(&"last_stand"))
 	if full:
-		player.health.refill()
-	player.combat.energy_rate = 5.0 * (1.0 + 0.3 * get_level(progress, &"reactor"))
-	player.combat.reload_scale = 1.0 - 0.12 * get_level(progress, &"loader")
-	player.combat.shockwave_scale = 1.0 + 0.2 * get_level(progress, &"shockwave")
-	for weapon in PlayerCombat.WEAPONS:
-		player.combat.weapon_scales[weapon.id] = 1.0 + 0.15 * get_level(progress, weapon.id)
+		health.refill()
+	player.damage_taken_scale = 1.0 - 0.06 * level.call(&"plating")
 	if Battle.current:
-		player.damage_taken_scale = Battle.current.difficulty.x
+		player.damage_taken_scale *= Battle.current.difficulty.x
+	player.dodge_cooldown_scale = 1.0 - 0.3 * level.call(&"thrusters")
+	player.fall_damage_scale = 1.0 - 0.25 * level.call(&"dampers")
+
+
+static func _apply_weapons(combat: PlayerCombat, level: Callable) -> void:
+	for weapon in PlayerCombat.WEAPONS:
+		combat.weapon_scales[weapon.id] = 1.0 + 0.15 * level.call(weapon.id)
+	var overload: int = level.call(&"pulse_overload")
+	combat.overload_interval = 10 - 2 * overload if overload > 0 else 0
+	combat.extra_pellets = level.call(&"scatter_load")
+	combat.lance_energy = 4.0 * level.call(&"lance_coil")
+	combat.blast_scale = 1.0 + 0.12 * level.call(&"plasma_chamber")
+	combat.arc_jumps = 3 + level.call(&"arc_link")
+	combat.reload_scale = 1.0 - 0.12 * level.call(&"loader")
+	combat.set_magazine_scale(1.0 + 0.15 * level.call(&"magazine"))
+	combat.fire_rate_scale = 1.0 + 0.06 * level.call(&"trigger")
+	combat.spread_scale = 1.0 - 0.2 * level.call(&"optics")
+	combat.weak_point_scale = 1.0 + 0.12 * level.call(&"analysis")
+	combat.switch_scale = 1.0 - 0.25 * level.call(&"holster")
+
+
+static func _apply_abilities(combat: PlayerCombat, level: Callable) -> void:
+	combat.energy_rate = 5.0 * (1.0 + 0.3 * level.call(&"reactor"))
+	combat.set_max_energy(100.0 + 15.0 * level.call(&"capacitor"))
+	combat.ability_cost_scale = 1.0 - 0.08 * level.call(&"efficiency")
+	combat.kill_energy = 9.0 + 3.0 * level.call(&"harvest")
+	combat.shockwave_scale = 1.0 + 0.2 * level.call(&"shockwave")
+	combat.shield_duration = 4.0 + 0.8 * level.call(&"shield_field")
+	combat.shield_burst = 40.0 * level.call(&"shield_burst")
 
 
 static func _find_weapon(id: StringName) -> WeaponData:

@@ -1,20 +1,19 @@
 extends TestCase
-## Prüft, dass zu jedem Level Aufbau, Finale, Texte und Klänge vorhanden sind.
+## Prüft, dass zu jedem Level Aufbau, Boss, Texte und Klänge vorhanden sind.
 
 
 func test_every_level_has_story() -> void:
-	for number in range(1, SaveData.LEVEL_COUNT + 1):
+	for number in _list_built():
 		var story := Story.get_level(number)
-		var ending := "boss" if GameSession.CAMPAIGN.is_chapter_end(number) else "finale"
-		for key: String in ["objective", "intro", "fights", ending, "win", "data"]:
+		for key: String in ["objective", "intro", "fights", "boss", "win", "data"]:
 			check(not story.get(key, []).is_empty(), "Level %d: „%s“ fehlt" % [number, key])
 		check_equal(story.data.size(), 3, "Level %d: Datenkerne" % number)
-		for line: Array in story.intro + story.fights + [story.get(ending, [""]), story.win]:
+		for line: Array in story.intro + story.fights :
 			check(Story.SPEAKERS.has(line[0]), "Level %d: unbekannte Stimme %s" % [number, line[0]])
 
 
 func test_every_level_has_a_complete_layout() -> void:
-	for number in range(1, SaveData.LEVEL_COUNT + 1):
+	for number in _list_built():
 		var base := "res://src/levels/level_%02d/level_%02d" % [number, number]
 		var layout: LevelLayout = load(base + "_layout.tres")
 		var path: LevelPath = load(base + "_path.tres")
@@ -24,23 +23,49 @@ func test_every_level_has_a_complete_layout() -> void:
 		for spot in layout.encounters:
 			check(spot.spawns.size() >= 6, "Level %d: Kampfzone mit %d Gegnerplätzen" % [number, spot.spawns.size()])
 			check(_is_on_way(path, spot.center, 8.0), "Level %d: Kampfzone abseits des Wegs bei %s" % [number, spot.center])
-		if GameSession.CAMPAIGN.is_chapter_end(number):
-			check(layout.finale == null, "Level %d: Boss und Finale zugleich" % number)
-		else:
-			check(layout.finale != null and layout.finale.spawns.size() >= 12, "Level %d: zu wenig Platz fürs Finale" % number)
-			check(layout.finale != null and layout.finale.posts.size() >= 3, "Level %d: Finale ohne Stellen für Aufbauten" % number)
 		var gate := Vector2(layout.gate.x - path.arena.x, layout.gate.z - path.arena.z)
 		check(gate.length() > path.arena_radius, "Level %d: Tor steht in der Arena" % number)
 
 
-func test_only_chapters_end_with_a_boss() -> void:
-	var numbers: Array[int] = []
-	for number in range(1, SaveData.LEVEL_COUNT + 1):
-		if GameSession.CAMPAIGN.is_chapter_end(number):
-			numbers.append(number)
-			var files := Array(ResourceLoader.list_directory("res://src/bosses/types"))
-			check(files.any(func(file: String) -> bool: return file.begins_with("boss_%02d_" % number)), "Level %d: Boss fehlt" % number)
-	check_equal(numbers, [4, 8, 12, 16, 20] as Array[int], "Level mit Boss")
+func test_every_level_has_its_own_boss() -> void:
+	var files := Array(ResourceLoader.list_directory("res://src/bosses/types"))
+	var names: Array[String] = []
+	for number in _list_built():
+		var found := files.filter(func(file: String) -> bool: return file.begins_with("boss_%02d_" % number) and file.ends_with(".gd"))
+		check_equal(found.size(), 1, "Level %d: Bosse" % number)
+		names.append_array(found)
+	check(names.size() == _list_built().size(), "Jeder Boss kommt genau einmal vor")
+
+
+func test_missions_fit_the_layout() -> void:
+	for number: int in Missions.LEVELS:
+		if not GameSession.CAMPAIGN.get_level(number).is_built():
+			continue
+		var layout: LevelLayout = load("res://src/levels/level_%02d/level_%02d_layout.tres" % [number, number])
+		var steps: Array = Missions.LEVELS[number]
+		check_equal(steps.size(), layout.encounters.size(), "Level %d: Aufträge und Kampfzonen" % number)
+		for k in mini(steps.size(), layout.encounters.size()):
+			check(layout.encounters[k].posts.size() >= int(steps[k].get("count", 1)), "Level %d, Zone %d: zu wenig Platz für Aufbauten" % [number, k])
+
+
+func test_zones_lie_on_the_way_with_room_for_devices() -> void:
+	for number in range(1, 51):
+		var level := GameSession.CAMPAIGN.get_level(number)
+		if level == null or not level.is_built():
+			continue
+		var base := level.scene_path.get_basename()
+		var layout: LevelLayout = load(base + "_layout.tres")
+		var path: LevelPath = load(base + "_path.tres")
+		for spot in layout.encounters:
+			var gap := INF
+			for step in int(path.get_length()):
+				gap = minf(gap, path.sample(step).distance_to(spot.center))
+			# Auslöseradius aus Encounter.get_reach() abzüglich Spielraum.
+			check(gap < clampf(spot.radius + 1.2, 6.8, 13.5) - 1.6, "Level %d: Der Weg führt %.1f m an einer Kampfzone vorbei" % [level.number, gap])
+			var places := spot.pick_posts(3)
+			for a in places.size():
+				for b in a:
+					check(places[a].distance_to(places[b]) > 1.8, "Level %d: Aufbauten stehen ineinander" % level.number)
 
 
 func test_all_sounds_exist() -> void:
@@ -65,6 +90,15 @@ func test_music_layers_fit_together() -> void:
 		var fight: AudioStream = load("res://src/audio/music/combat_%d.res" % chapter)
 		check_close(calm.get_length(), fight.get_length(), "Kapitel %d: gleiche Länge" % chapter)
 		check(ResourceLoader.exists("res://src/audio/music/boss_%d.res" % chapter), "Kapitel %d: Bossmusik" % chapter)
+
+
+func _list_built() -> Array[int]:
+	var result: Array[int] = []
+	for chapter in GameSession.CAMPAIGN.chapters:
+		for level in chapter.levels:
+			if level.is_built():
+				result.append(level.number)
+	return result
 
 
 func _is_on_way(path: LevelPath, center: Vector3, limit: float) -> bool:

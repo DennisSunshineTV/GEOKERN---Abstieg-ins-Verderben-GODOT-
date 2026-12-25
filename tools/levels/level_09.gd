@@ -1,182 +1,291 @@
 extends LevelPlan
-## Level 9 „Feuergrenze“: Grenzposten zum oberen Erdmantel. Panzertor, Wartungsgalerie mit
-## isolierten Leitungen, Stege über der Lavaschlucht, Hochofenhalle.
+## Level 9 „Tiefenexpress“: Der Weg führt über einen Panzerzug bis zur Lokomotive.
+##
+## Der Zug selbst steht still, damit sich die Figur auf ihm so genau steuern lässt wie
+## auf festem Boden. Fahrt entsteht, weil [TrainRide] die Tunnelstücke aus
+## [method build_part] an ihm vorbeizieht.
+
+const LENGTH := 60.0
+const RADIUS := 25.0
+const AXIS := -2.0
+## Oberkante der Brücke unter den Gleisen.
+const TRACK := -5.95
+const GROUND := -30.0
+const COLD := Color(0.80, 0.90, 1.0)
+const ROCK_TINT := Color(0.50, 0.52, 0.57)
 
 
 func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
-	_setup(geometry, 9, Vector3(0, 0, 14), -26.0)
-	route.support = LevelRoute.Support.PIER
-	route.stone = Color(0.8, 0.77, 0.77)
-	route.stone_surface = Surface.MAGMA
-	baker.lamp_scale = 1.7
-	baker.lamp_limit = 0.75
-	baker.min_sky = 0.42
-	baker.damp = 0.5
+	_setup(geometry, 9, Vector3(0, 0, 18), -14.0)
+	route.support = LevelRoute.Support.NONE
+	_set_light(baker)
 
-	_border_post()
-	route.platform(16, 16, 1)
+	_tail_wagon()
 	route.checkpoint()
-	_gallery(46.0)
-	route.platform(14, 14, -1)
+	_jump(0.4)
+	route.car(20.0, 2)
+	_jump()
+	route.car(18.0, 3)
+	_jump(-0.4)
+	_drone_wagon()
 	route.checkpoint()
-	route.broken_deck(30, 2)
-	var tower := route.ring(5.0, 8.6, PI * 0.5)
-	mantle.furnace(tower + Vector3.DOWN * 24.0, 5.02, 38.0, 4)
-	route.stairs(2.85)
-	route.deck(18)
-	route.platform(16, 14, 1, 0.0)
+	_jump(0.4)
+	route.car(20.0, 3)
+	_jump()
+	route.car(16.0, 1)
+	_jump(-0.4)
+	_supply_wagon()
 	route.checkpoint()
-	route.deck(8)
-	for k in 3:
-		route.gap(2.2, -0.4)
-		route.slab(4.2, 0.0, 22.0)
-	route.gap(2.2)
-	route.accent = RED
-	route.platform(18, 18, 0)
-	var last := route.path.points.size()
+	_jump(0.4)
+	route.car(18.0, 2)
+	_jump()
+	route.car(20.0, 3)
+	_jump(-0.4)
+	_guard_wagon()
 	route.checkpoint()
-	_portal(route.position, route.yaw)
-	route.tunnel(30, PackedVector2Array(), 4.0, RED)
-	route.checkpoint(-2.0)
+	_jump(0.4)
+	route.car(22.0, 2)
+	_jump(-0.4)
 	_arena()
-	_canyon(last)
 	_finish(baker)
 
 
-## Panzertor am Fels (Bild 1).
-func _border_post() -> void:
-	route.accent = AMBER
-	route.platform(22, 32, 0, 0.0, false)
-	g.push(route.position, route.yaw)
-	mantle.gate(Vector3(0, 0, -0.5), 0.0, 11.0, 9.5, 0.62, RED)
-	for x: float in [-1.0, 1.0]:
-		g.box(Surface.ARMOR, Vector3(x * 14.5, 7, -3.0), Vector3(13, 14, 4), 0.3, true, DARK * 1.2)
-		g.box(Surface.ARMOR, Vector3(x * 12.0, 13.2, -1.2), Vector3(7, 5.0, 3), 0.8, false, LevelMantle.FOIL)
-		kit.light_strip(Vector3(x * 11.6, 8.8, -0.98), Vector3(x * 13.4, 9.4, -0.98), Vector3.BACK, AMBER, 12.0, 0.4, 16.0)
-		kit.paint_line([Vector3(x * 5.5, 0, 21), Vector3(x * 5.5, 0, 2.5)], 0.3)
-		for k in 4:
-			var p := Vector3(x * 4.9, 0.03, 20.0 - k * 4.6)
-			kit.light_strip(p, p + Vector3(0, 0, -1.8), Vector3.UP, RED, 6.0, 0.3, 9.0)
-	mantle.foil_pipe([Vector3(-20, 3.0, 26), Vector3(-15.5, 3.0, 20), Vector3(-15.5, 8.4, 12), Vector3(-14.5, 8.4, 2), Vector3(-14.5, 8.4, -3)], 1.7)
-	mantle.foil_pipe([Vector3(16, 4.0, 26), Vector3(15, 4.0, 14), Vector3(15, 6.0, 4), Vector3(15, 6.0, -3)], 1.2)
-	works.grate(Vector3(0, 0, 16), Vector2(6, 18))
-	kit.crate_stack(Vector3(-8.2, 0, 18), 0.2)
-	kit.crate_stack(Vector3(-8.4, 0, 9), 1.7)
-	mantle.lantern(Vector3(9.2, 0, 20))
-	mantle.lantern(Vector3(9.2, 0, 7))
-	station.shelf(Vector3(9.9, 0, 13.5), -PI * 0.5, 7.0, 2)
-	mantle.steam(Vector3(-8, 0, 3.0), 9.0, 4.0)
-	mantle.steam(Vector3(9.5, 0, 3.5), 7.0, 3.0)
-	# Rückwand: verschlossenes Tor der Grenzstation
-	mantle.gate(Vector3(0, 0, 22.6), PI, 9.0, 8.0, 0.0, AMBER, LIGHT)
-	for x: float in [-1.0, 1.0]:
-		g.box(Surface.ARMOR, Vector3(x * 11.5, 6, 23.4), Vector3(10, 12, 3), 0.3, true, DARK * 1.2)
-	g.pop()
-	route.tunnel(26, LevelIndustry.chamfer(9, 7.4, 2.4), 4.0, RED)
+func _set_light(baker: LevelBaker) -> void:
+	route.wall = DARK * 1.5
+	baker.lamp_scale = 1.8
+	baker.lamp_limit = 0.68
+	baker.min_sky = 0.30
+	baker.damp = 0.5
+	baker.wet = 1.0
+	baker.cover_area = Rect2i(0, 0, 1, 1)
 
 
-## Galerie mit Tonnengewölbe an der Felswand (Bild 2).
-func _gallery(length: float) -> void:
-	var start := route.position
-	var yaw := route.yaw
-	route.deck(length, 0.0, 5.0)
-	g.push(start, yaw)
-	# Links die Wand mit Leitungen, rechts die offene Schlucht
-	g.box(Surface.PLATES, Vector3(-5.0, -0.5, -length * 0.5), Vector3(5.0, 1.0, length), 0.0, true)
-	g.box(Surface.ARMOR, Vector3(-8.0, 3.4, -length * 0.5), Vector3(1.0, 8.8, length), 0.1, true, DARK * 1.3)
-	var bays := roundi(length / 5.8)
-	for k in bays + 1:
-		var z := -length * k / bays
-		var line := PackedVector3Array()
-		for m in 9:
-			var a := lerpf(PI, PI * 0.16, m / 8.0)
-			line.append(Vector3(-1.4 + cos(a) * 6.8, 4.2 + sin(a) * 5.2, z))
-		for m in 8:
-			works.beam(line[m], line[m + 1], 0.55, DARK if k % 2 else LIGHT, false, Surface.ARMOR)
-		g.box(Surface.ARMOR, Vector3(-7.4, 2.0, z), Vector3(1.2, 6.0, 1.1), 0.15, true, LIGHT)
-		if k == bays:
-			continue
-		var next := -length * (k + 1) / bays
-		for m in 5:
-			var shift := Vector3(0, 0, next - z)
-			g.quad(Surface.ARMOR, line[m], line[m + 1], line[m + 1] + shift, line[m] + shift, LevelMantle.FOIL * 0.8 if (k + m) % 2 == 0 else DARK * 1.4)
-			g.quad(Surface.ARMOR, line[m] + shift + Vector3.UP * 0.2, line[m + 1] + shift + Vector3.UP * 0.2, line[m + 1] + Vector3.UP * 0.2, line[m] + Vector3.UP * 0.2, DARK)
-		var middle := (z + next) * 0.5
-		kit.light_strip(line[3] + Vector3(0.1, -0.15, (next - z) * 0.35), line[3] + Vector3(0.1, -0.15, (next - z) * 0.65), Vector3(0.6, -1, 0), AMBER if k % 3 else TEAL, 13.0, 0.4, 16.0)
-		if k % 3 == 0:
-			kit.console(Vector3(-6.4, 0, middle), PI * 0.5, 2.2)
-		elif k % 3 == 1:
-			_fan(Vector3(-7.4, 4.3, middle))
-		else:
-			kit.crate_stack(Vector3(-5.6, 0, middle), PI * 0.5, false)
-	mantle.foil_pipe([Vector3(-6.0, 6.2, -1), Vector3(-6.0, 6.2, -length * 0.45), Vector3(-6.4, 4.9, -length * 0.6), Vector3(-6.4, 4.9, -length + 1)], 1.05)
-	for y: float in [1.3, 1.75]:
-		kit.pipe([Vector3(-7.2, y, -1), Vector3(-7.2, y, 1 - length)], 0.16, Color(0.6, 0.12, 0.07))
-	mantle.steam(Vector3(-4.5, 0, -length * 0.3), 6.0, 2.6)
-	mantle.steam(Vector3(-4.5, 0, -length * 0.75), 6.0, 2.6)
-	g.pop()
+## Lücke über der Kupplung.
+func _jump(rise := 0.0) -> void:
+	var from := route.position
+	route.gap(2.1, rise)
+	var middle := from.lerp(route.position, 0.5)
+	for x: float in [-0.8, 0.8]:
+		kit.cable(from + Vector3(x, -1.4, 0.1), route.position + Vector3(x, -1.4, -0.1), 0.5, 0.07)
+	g.box(Surface.STEEL, middle + Vector3(0, -4.1, 0), Vector3(0.7, 0.4, 2.6), 0.05, false, DARK * 0.6)
 
 
-## Türkis leuchtender Lüfter in der Wand.
-func _fan(center: Vector3) -> void:
-	g.push(center, PI * 0.5)
-	g.push(Vector3.ZERO, 0.0, PI * 0.5)
-	mantle.torus(Surface.ARMOR, Vector3.ZERO, 1.35, 0.26, LIGHT, 8)
-	mantle.torus(Surface.GLOW, Vector3(0, 0.05, 0), 1.08, 0.05, Color(TEAL, 1.0), 24)
-	g.pop()
-	g.quad(Surface.GLOW, Vector3(-0.95, -0.95, 0.02), Vector3(0.95, -0.95, 0.02), Vector3(0.95, 0.95, 0.02), Vector3(-0.95, 0.95, 0.02), Color(TEAL * 0.16, 1.0), 9.0)
-	for k in 7:
-		g.push(Vector3(0, 0, 0.12), 0.0, 0.0, TAU * k / 7.0)
-		g.push(Vector3(0, 0.55, 0), 0.5)
-		g.box(Surface.STEEL, Vector3.ZERO, Vector3(0.42, 0.85, 0.04), 0.0, false, DARK)
-		g.pop()
-		g.pop()
-	g.add_lamp(Vector3(0, 0, 0.8), TEAL, 26.0, 11.0, Vector3.BACK)
-	g.pop()
-
-
-func _portal(position: Vector3, yaw: float) -> void:
-	g.push(position, yaw)
-	mantle.gate(Vector3(0, 0, 0.6), 0.0, 9.0, 7.6, 1.0, RED)
-	for x: float in [-1.0, 1.0]:
-		mantle.bastion(Vector3(x * 13.0, -8, -4), 0.0, Vector3(11, 24, 8), RED, DARK * 1.3)
-	g.pop()
-
-
-## Lavaschlucht mit Fällen, Stützpfeilern und fernen Viadukten.
-func _canyon(last: int) -> void:
-	var box := mantle.enclose(route, 30.0, 66.0, Surface.MAGMA, 0.0, 9.0, Color(0.8, 0.77, 0.77), last)
-	var area := Rect2(box.position.x - 40, box.position.z - 40, box.size.x + 80, box.size.z + 80)
-	mantle.lava(area, route.base)
-	mantle.lava_land(area, route.base, 0.42, 9.0)
-	var wide := box.grow(20.0)
-	_scatter(wide, 9, 15.0, 17.0, func(spot: Vector3, yaw: float) -> void:
-		var height := g.random.randf_range(22.0, 44.0)
-		depths.mesa(spot + Vector3.UP * height, 6.5, height + 3.0, roundi(spot.x), Color(0.8, 0.77, 0.77), 1.0, Surface.MAGMA)
-		mantle.lava_fall(spot + Vector3(sin(yaw), 0, cos(yaw)) * 6.4, yaw, 4.6, height))
-	_scatter(wide, 6, 14.0, 20.0, func(spot: Vector3, yaw: float) -> void:
-		mantle.bastion(spot - Vector3.UP * 3.0, yaw, Vector3(9, 34, 9), RED, LIGHT * 0.9))
-
-
-## Hochofenhalle (Bild 3).
-func _arena() -> void:
-	var center := route.arena(33.0)
+## Letzter Wagen am Bahnsteig: Von hier startet der Zug.
+func _tail_wagon() -> void:
+	var center := route.platform(38, 16, 0, 0.0, false)
 	g.push(center, route.yaw)
-	mantle.arena_floor(33.0, LAVA)
-	station.round_hall(33.6, 27.0, Vector2(9, 7), 9.0, LIGHT, RED, Surface.ARMOR)
-	mantle.arena_props(33.0, 7, RED)
-	# Hängender Ofen
-	g.push(Vector3(0, 15.5, 0))
-	mantle.lathe(Surface.ARMOR, Vector3.ZERO, [Vector2(0.01, 0), Vector2(4.4, 0.2), Vector2(6.6, 1.6), Vector2(6.6, 2.6), Vector2(5.6, 2.8)], 28, DARK)
-	g.cylinder(Surface.ENERGY, Vector3(0, 2.6, 0), 5.2, 5.2, 5.6, 24, false, Color(LAVA, 1.0))
-	for k in 16:
-		works.beam(LevelGeometry.polar(5.7, TAU * k / 16.0, 2.4), LevelGeometry.polar(5.7, TAU * k / 16.0, 9.0), 0.34, DARK)
-	mantle.lathe(Surface.ARMOR, Vector3.ZERO, [Vector2(5.6, 8.2), Vector2(6.8, 8.6), Vector2(6.8, 10.2), Vector2(4.6, 12.5)], 28, LIGHT)
-	mantle.torus(Surface.GLOW, Vector3(0, 0.6, 0), 5.4, 0.22, Color(RED, 1.0), 28)
+	crust.undercarriage(Vector3(0, -0.8, 0), Vector2(16, 38), 3.6)
+	crust.container_stack(Vector3(-6.3, 0, 13.0), 0.0, 2)
+	crust.container(Vector3(6.4, 0, 9.0), 0.0, LevelCrust.GREY_PAINT)
+	crust.container(Vector3(-6.4, 0, -14.4), 0.0, LevelCrust.BLUE_PAINT)
+	kit.crate_stack(Vector3(5.6, 0, -13.0), 1.5)
+	kit.crate_stack(Vector3(6.2, 0, 15.6), 0.1, false)
+	works.grate(Vector3(0, 0, 9), Vector2(3.0, 14))
+	works.grate(Vector3(0, 0, -9), Vector2(3.0, 14))
+	for x: float in [-2.8, 2.8]:
+		kit.paint_line([Vector3(x, 0, 18.4), Vector3(x, 0, -18.4)], 0.3, HAZARD)
+	g.pop()
+
+
+func _drone_wagon() -> void:
+	var center := route.platform(20, 16, 0, 0.0, false)
+	g.push(center, route.yaw)
+	crust.undercarriage(Vector3(0, -0.8, 0), Vector2(16, 20), 3.6)
+	kit.barrier(Vector3(-4.6, 0, 4.4), 0.5, 3.0)
+	kit.barrier(Vector3(4.6, 0, -3.6), 0.4, 3.0)
+	kit.crate_stack(Vector3(6.2, 0, 7.8), 0.1, false)
+	works.floodlight(Vector3(-7.0, 0, -8.8), 0.6, 6.0, COLD)
+	works.grate(Vector3.ZERO, Vector2(3.4, 14))
+	kit.paint_ring(Vector3.ZERO, 5.0, 0.3, 0, TAU, HAZARD)
+	g.pop()
+
+
+## Versorgungswagen mit den drei Aggregaten.
+func _supply_wagon() -> void:
+	var center := route.platform(24, 16, 0, 0.0, false)
+	g.push(center, route.yaw)
+	crust.undercarriage(Vector3(0, -0.8, 0), Vector2(16, 24), 3.6)
+	for x: float in [-1.0, 1.0]:
+		mantle.pressure_tank(Vector3(x * 6.4, 0, 8.6), 0.0, 5.0, 1.2, AMBER)
+		kit.pipe([Vector3(x * 7.2, 0.5, 6.0), Vector3(x * 7.2, 0.5, -11.0)], 0.22, YELLOW * 0.7)
+	crust.servers(Vector3(-6.6, 0, -9.4), PI * 0.5, 2, AMBER)
+	kit.crate_stack(Vector3(6.0, 0, -9.6), 1.5, false)
+	works.grate(Vector3.ZERO, Vector2(3.4, 18))
+	g.pop()
+
+
+func _guard_wagon() -> void:
+	var center := route.platform(20, 16, 0, 0.0, false)
+	g.push(center, route.yaw)
+	crust.undercarriage(Vector3(0, -0.8, 0), Vector2(16, 20), 3.6)
+	kit.barrier(Vector3(4.8, 0, 3.8), -0.5, 3.0)
+	kit.barrier(Vector3(-4.8, 0, 1.6), 0.3, 3.0)
+	crust.container(Vector3(-6.4, 0, -6.4), 0.0, LevelCrust.RED_PAINT)
+	crust.alarm(Vector3(7.4, 1.2, -9.2), -PI * 0.5)
+	works.grate(Vector3.ZERO, Vector2(3.4, 14))
+	kit.paint_ring(Vector3.ZERO, 5.0, 0.3, 0, TAU, HAZARD)
+	g.pop()
+
+
+## Drehbühne hinter der Lokomotive: Hier springt der Trassenhetzer auf.
+func _arena() -> void:
+	var center := route.arena(14.5)
+	g.push(center, route.yaw)
+	mantle.arena_floor(14.5, AMBER, false, RED)
+	mantle.lathe(Surface.ARMOR, Vector3(0, -1.2, 0), [Vector2(9.0, -3.4), Vector2(11.0, -2.6), Vector2(15.2, 0), Vector2(15.2, 0.9)], 36, DARK)
+	crust.parapet(14.8, 7.0, DARK * 0.9, AMBER, 0.8)
+	for z: float in [-7.0, 7.0]:
+		crust.undercarriage(Vector3(0, -1.2, z), Vector2(12, 12), 3.2)
+	crust.express_car(Vector3(0, 2.6, -28.0), 20.0, true)
+	for x: float in [-1.0, 1.0]:
+		kit.light_strip(Vector3(x * 1.8, 0.9, -17.7), Vector3(x * 1.8, 2.2, -17.7), Vector3.BACK, AMBER, 26.0, 0.3, 18.0)
+		g.add_lamp(Vector3(x * 9.0, 7.0, 0), COLD, 150.0, 26.0)
+	g.pop()
+
+
+# --- Tunnelstücke ------------------------------------------------------------
+
+## Diese Stücke backt tools/bake_level.gd als eigene Szenen ohne Kollision. Jedes reicht
+## von z = 0 bis z = -LENGTH und passt an jedes andere.
+func get_parts() -> PackedStringArray:
+	return ["station", "tunnel", "depot", "collapse"]
+
+
+func build_part(id: String, geometry: LevelGeometry, baker: LevelBaker) -> void:
+	_setup(geometry, 90 + id.length(), Vector3.ZERO, GROUND)
+	_set_light(baker)
+	_lining(id == "collapse")
+	_viaduct()
+	match id:
+		"station":
+			_station()
+		"tunnel":
+			_side_pipes()
+		"depot":
+			_depot()
+		"collapse":
+			_collapse()
+
+
+## Felsröhre mit Betonrippen und Lampen. An beiden Enden ist sie glatt, damit die
+## Stücke aneinander passen.
+func _lining(is_broken: bool) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 9
+	noise.frequency = 0.07
+	var from := deg_to_rad(-52.0)
+	var to := deg_to_rad(232.0)
+	var around := 26
+	var along := 14
+	var spot := func(i: int, j: int) -> Vector3:
+		var a := lerpf(from, to, float(i) / around)
+		var z := -LENGTH * j / along
+		var p := Vector3(cos(a), sin(a), 0) * RADIUS + Vector3(0, AXIS, z)
+		var bump := noise.get_noise_3dv(p * 1.6) * (5.0 if is_broken else 2.6) * sin(PI * float(j) / along)
+		return p + Vector3(cos(a), sin(a), 0) * (bump + 0.6)
+	for i in around:
+		for j in along:
+			g.quad(Surface.ROCK, spot.call(i, j + 1), spot.call(i, j), spot.call(i + 1, j), spot.call(i + 1, j + 1), ROCK_TINT)
 	for k in 5:
-		g.add_lamp(LevelGeometry.polar(7.5, TAU * k / 5.0, 3.0), LAVA, 240.0, 44.0)
-	g.pop()
-	g.add_lamp(Vector3(0, 12, 0), Color(1.0, 0.55, 0.3), 260.0, 46.0)
-	for k in 6:
-		mantle.steam(LevelGeometry.polar(26.0, TAU * (k + 0.2) / 6.0), 8.0, 4.0)
-	g.pop()
+		if is_broken and k in [1, 3]:
+			continue
+		var z := -6.0 - k * 12.0
+		for i in around:
+			var a := lerpf(from, to, float(i) / around)
+			var b := lerpf(from, to, float(i + 1) / around)
+			_rib(a, b, z)
+		for a: float in [0.62, PI - 0.62]:
+			var p := Vector3(cos(a), sin(a), 0) * (RADIUS - 1.5) + Vector3(0, AXIS, z)
+			kit.light_strip(p + Vector3(0, 0, -1.4), p + Vector3(0, 0, 1.4), Vector3(-cos(a), -sin(a), 0), COLD, 105.0, 0.55, 36.0)
+
+
+## Ein Stück einer Betonrippe zwischen zwei Winkeln.
+func _rib(a: float, b: float, z: float) -> void:
+	var h := 0.8
+	var at := func(angle: float, radius: float, depth: float) -> Vector3:
+		return Vector3(cos(angle) * radius, AXIS + sin(angle) * radius, z + depth)
+	var low := RADIUS - 1.4
+	var high := RADIUS + 2.0
+	var color := DARK * 1.05
+	g.quad(Surface.CONCRETE, at.call(a, low, -h), at.call(a, low, h), at.call(b, low, h), at.call(b, low, -h), color)
+	g.quad(Surface.CONCRETE, at.call(a, low, h), at.call(a, high, h), at.call(b, high, h), at.call(b, low, h), color)
+	g.quad(Surface.CONCRETE, at.call(a, high, -h), at.call(a, low, -h), at.call(b, low, -h), at.call(b, high, -h), color)
+
+
+## Brücke unter den Gleisen, tief darunter Dunst.
+func _viaduct() -> void:
+	g.box(Surface.CONCRETE, Vector3(0, TRACK - 0.6, -LENGTH * 0.5), Vector3(15.0, 1.2, LENGTH), 0.0, true, DARK * 1.2)
+	for x: float in [-1.0, 1.0]:
+		g.box(Surface.CONCRETE, Vector3(x * 7.3, TRACK + 0.35, -LENGTH * 0.5), Vector3(0.5, 0.7, LENGTH), 0.0, false, DARK * 1.4)
+		g.box(Surface.STEEL, Vector3(x * 0.95, TRACK + 0.1, -LENGTH * 0.5), Vector3(0.14, 0.2, LENGTH), 0.0, false, Color(1.1, 0.95, 0.85))
+		for k in 6:
+			var z := -5.0 - k * 10.0
+			kit.light_strip(Vector3(x * 7.03, TRACK + 0.45, z - 0.6), Vector3(x * 7.03, TRACK + 0.45, z + 0.6), Vector3(-x, 0, 0), AMBER, 16.0, 0.2, 13.0)
+	for k in 60:
+		g.box(Surface.CONCRETE, Vector3(0, TRACK + 0.03, -0.5 - k), Vector3(3.2, 0.08, 0.34), 0.0, false, DARK * 1.1)
+	for z: float in [-10.0, -30.0, -50.0]:
+		g.hexahedron(Surface.CONCRETE, [Vector3(-4.5, GROUND, z + 2.0), Vector3(4.5, GROUND, z + 2.0), Vector3(4.5, GROUND, z - 2.0), Vector3(-4.5, GROUND, z - 2.0),
+				Vector3(-6.4, TRACK - 1.2, z + 1.4), Vector3(6.4, TRACK - 1.2, z + 1.4), Vector3(6.4, TRACK - 1.2, z - 1.4), Vector3(-6.4, TRACK - 1.2, z - 1.4)], true, DARK * 1.1)
+		for x: float in [-13.0, 13.0]:
+			works.light_shaft(Vector3(x, GROUND, z), 17.0, 12.0, Color(0.05, 0.055, 0.065), Color.BLACK)
+	g.quad(Surface.ROCK, Vector3(-26, GROUND, 0), Vector3(26, GROUND, 0), Vector3(26, GROUND, -LENGTH), Vector3(-26, GROUND, -LENGTH), Color(0.4, 0.42, 0.46))
+
+
+func _side_pipes() -> void:
+	for x: float in [-1.0, 1.0]:
+		for k in 3:
+			var p := Vector3(x * (22.2 - k * 0.5), -6.0 - k * 1.5, 0)
+			g.tube(Surface.STEEL, [p, p + Vector3(0, 0, -LENGTH)], 0.5 - k * 0.1, 8, [YELLOW * 0.6, DARK, LevelCrust.RED_PAINT * 0.7][k])
+	for k in 3:
+		crust.alarm(Vector3(-22.6, 2.0, -10.0 - k * 20.0), PI * 0.5)
+
+
+## Bahnsteige beiderseits des Zuges.
+func _station() -> void:
+	for x: float in [-1.0, 1.0]:
+		g.box(Surface.CONCRETE, Vector3(x * 15.6, -1.6, -LENGTH * 0.5), Vector3(13.0, 1.6, LENGTH), 0.0, true, DARK * 1.2)
+		g.box(Surface.PAINT, Vector3(x * 9.6, -0.78, -LENGTH * 0.5), Vector3(0.5, 0.02, LENGTH), 0.0, false, HAZARD)
+		for k in 4:
+			var z := -8.0 - k * 15.0
+			g.box(Surface.CONCRETE, Vector3(x * 15.6, -16.0, z), Vector3(3.0, 28.0, 3.0), 0.0, true, DARK * 1.4)
+			g.box(Surface.STEEL, Vector3(x * 13.0, 3.2, z), Vector3(0.6, 8.0, 0.6), 0.05, false, DARK)
+			g.box(Surface.STEEL, Vector3(x * 15.0, 7.2, z), Vector3(9.0, 0.5, 1.0), 0.05, false, DARK)
+			kit.light_strip(Vector3(x * 11.6, 6.9, z - 2.6), Vector3(x * 11.6, 6.9, z + 2.6), Vector3.DOWN, AMBER, 90.0, 0.6, 28.0)
+			kit.banner(Vector3(x * 13.0, 6.2, z + 0.36), 0.0, 1.6, 4.0)
+		crust.container_stack(Vector3(x * 18.4, -0.8, -14.0), 0.0, 2, false)
+		crust.container_stack(Vector3(x * 18.0, -0.8, -24.0), 0.1, 3, false)
+		crust.container_stack(Vector3(x * 18.4, -0.8, -44.0), -0.1, 1 if x > 0 else 3, false)
+		kit.crate_stack(Vector3(x * 12.6, -0.8, -30.5), 0.3)
+		kit.console(Vector3(x * 11.6, -0.8, -36.0), -x * PI * 0.5, 2.4, AMBER)
+
+
+## Verladerampen in zwei Ebenen mit gelben Kränen (Bildvorlage, rechte Seite).
+func _depot() -> void:
+	for level: Vector3 in [Vector3(17.0, -7.5, -32.0), Vector3(19.0, 1.0, -26.0), Vector3(-18.0, -5.0, -30.0)]:
+		var length := 40.0 if level.y < 0.0 else 30.0
+		g.push(level)
+		g.box(Surface.CONCRETE, Vector3(0, -0.6, 0), Vector3(9.0, 1.2, length), 0.0, true, DARK * 1.2)
+		var inner := -signf(level.x) * 4.3
+		kit.railing([Vector3(inner, 0, length * 0.5), Vector3(inner, 0, -length * 0.5)], YELLOW)
+		for k in 3:
+			var z := length * (0.34 - 0.34 * k)
+			g.box(Surface.CONCRETE, Vector3(signf(level.x) * 1.5, (GROUND - level.y) * 0.5 - 0.6, z), Vector3(3.0, level.y - GROUND, 2.6), 0.0, true, DARK * 1.4)
+			crust.container_stack(Vector3(signf(level.x) * 1.6, 0, z + 5.0), 0.1, 1 + (k + roundi(absf(level.x))) % 2, false)
+			kit.light_strip(Vector3(inner - signf(inner) * 0.2, -0.6, z - 1.2), Vector3(inner - signf(inner) * 0.2, -0.6, z + 1.2), Vector3(signf(inner), 0, 0), AMBER, 60.0, 0.4, 24.0)
+		g.pop()
+	works.crane(Vector3(17.6, 1.0, -14.0), PI * 0.5, 9.0, 8.0, 4.0)
+	works.crane(Vector3(-18.6, -5.0, -44.0), -PI * 0.5, 13.0, 8.0, 5.0)
+
+
+## Eingestürzter Abschnitt: Felsnasen, geborstene Rippen, Warnlichter.
+func _collapse() -> void:
+	for item: Array in [[Vector3(18.5, -2.0, -18.0), 5.5], [Vector3(-19.0, 3.0, -30.0), 6.0], [Vector3(20.0, 6.0, -40.0), 5.0], [Vector3(-17.5, -8.0, -46.0), 5.0]]:
+		depths.mesa(item[0], item[1], item[0].y - GROUND, roundi(item[0].x * 7.0), ROCK_TINT, 1.4)
+		kit.rubble(item[0], item[1] * 0.7, 6, 0.8)
+	for k in 5:
+		var x := -9.0 + k * 4.6
+		kit.boulder(Vector3(x * 1.5, 19.5 - absf(x) * 0.4, -16.0 - k * 7.0), Vector3(7.0, 6.0, 7.5), ROCK_TINT)
+		kit.cable(Vector3(x, 21.0, -14.0 - k * 6.0), Vector3(x + 5.0, 21.0, -20.0 - k * 6.0), 6.0, 0.1)
+	for z: float in [-12.0, -36.0, -52.0]:
+		crust.alarm(Vector3(-22.0, -1.0, z), PI * 0.5)
+		crust.alarm(Vector3(22.0, 1.0, z - 5.0), -PI * 0.5)

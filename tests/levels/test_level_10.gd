@@ -1,5 +1,5 @@
 extends LevelTestCase
-## Läuft Level 10 „Magmastrom“ mit simuliertem Controller vom Start bis in die Bossarena.
+## Läuft Level 10 „Krustentor“ mit simuliertem Controller vom Start bis in die Bossarena.
 
 const LEVEL := preload("res://src/levels/level_10/level_10.tscn")
 

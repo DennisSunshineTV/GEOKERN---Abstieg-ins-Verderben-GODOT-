@@ -53,6 +53,9 @@ func _ready() -> void:
 	_reached = start_index
 	battle = Battle.new()
 	add_child(battle)
+	if path:
+		for k in path.belt_motion.size():
+			add_child(ConveyorBelt.create(path.belts[k * 2], path.belts[k * 2 + 1], path.belt_motion[k]))
 	_spawn_player()
 	if with_gameplay and path and GameSession.current_level > 0:
 		_create_director()

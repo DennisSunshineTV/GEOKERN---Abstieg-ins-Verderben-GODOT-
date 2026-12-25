@@ -1,6 +1,6 @@
 class_name BossModels
 extends RefCounted
-## Backt alle 20 Endgegner. Die Formen stehen in den beiden Teildateien.
+## Backt alle Endgegner. Die Formen stehen in den Teildateien.
 
 const FOLDER := "res://src/bosses/models/"
 
@@ -8,6 +8,7 @@ const FOLDER := "res://src/bosses/models/"
 func bake() -> void:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	BossModelsUpper.new().bake(FOLDER)
+	BossModelsCrust.new().bake(FOLDER)
 	BossModelsLower.new().bake(FOLDER)
 
 

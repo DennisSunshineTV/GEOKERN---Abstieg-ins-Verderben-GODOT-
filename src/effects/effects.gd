@@ -166,12 +166,12 @@ func smoke(at: Vector3, size: float, color := Color(0.16, 0.15, 0.15, 0.7)) -> v
 	node.restart()
 
 
-## Strahl zwischen zwei Punkten, der in [param life] Sekunden verblasst.
 ## Staub unter den Füßen.
 func dust(at: Vector3, size: float) -> void:
 	smoke(at + Vector3.UP * 0.12, size, Color(0.5, 0.48, 0.46, 0.28))
 
 
+## Strahl zwischen zwei Punkten, der in [param life] Sekunden verblasst.
 func beam(from: Vector3, to: Vector3, color: Color, width := 0.05, life := 0.18) -> void:
 	var item: Beam = _beams[0]
 	for candidate in _beams:

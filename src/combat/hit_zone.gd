@@ -47,5 +47,7 @@ func set_active(active: bool) -> void:
 
 func take_hit(hit: Hit) -> bool:
 	hit.damage *= multiplier
+	if is_weak_point and hit.team == Hit.Team.PLAYER and Battle.current:
+		hit.damage *= Battle.current.player.combat.weak_point_scale
 	hit.is_critical = hit.is_critical or is_weak_point
 	return target.take_hit(hit)

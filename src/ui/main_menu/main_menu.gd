@@ -1,9 +1,12 @@
 extends Control
-## Hauptmenü mit Seiten für Schwierigkeitsgrad, Kapitelwahl und Einstellungen.
+## Hauptmenü mit Seiten für Schwierigkeitsgrad, Kapitelwahl und Einstellungen. Im
+## Hintergrund steht die [MenuStage], bei der Kapitelwahl der Schnitt durch die Erde.
 
 var _page: Control
 var _chapter_index := 0
 var _overlay: Control
+var _fade: Tween
+var _slim_styles: Dictionary[StringName, StyleBox] = {}
 
 @onready var _background: ColorRect = %Background
 @onready var _main_page: Control = %MainPage
@@ -79,6 +82,7 @@ func _show_page(page: Control) -> void:
 	_page = page
 	for candidate: Control in [_main_page, _difficulty_page, _chapter_page, _settings_page]:
 		candidate.visible = candidate == page
+	_show_earth(page == _chapter_page or page == _settings_page)
 	match page:
 		_main_page:
 			_highlight_layer(0)
@@ -90,6 +94,17 @@ func _show_page(page: Control) -> void:
 			_select_chapter(_chapter_index)
 		_settings_page:
 			_settings_page.focus_first()
+
+
+## Blendet den Erdquerschnitt über die Bühne, die solange nicht gezeichnet wird.
+func _show_earth(is_shown: bool) -> void:
+	if _fade:
+		_fade.kill()
+	_background.show()
+	%Stage.show()
+	_fade = create_tween()
+	_fade.tween_property(_background, ^"modulate:a", 1.0 if is_shown else 0.0, 0.35)
+	_fade.tween_callback(%Stage.hide if is_shown else _background.hide)
 
 
 ## Beim Zurückgehen landet der Fokus auf dem Punkt, von dem man kam.
@@ -135,13 +150,32 @@ func _create_level_button(level: LevelData) -> Button:
 		button.disabled = true
 		button.focus_mode = Control.FOCUS_NONE
 	elif not level.is_built():
-		suffix = "  (Test)"
+		button.disabled = true
+		button.focus_mode = Control.FOCUS_NONE
+		suffix = "   folgt"
 	elif GameSession.progress.is_level_completed(level.number):
 		var seconds := int(GameSession.progress.best_times[level.number])
 		suffix = "   %d:%02d   %d/3" % [seconds / 60, seconds % 60, GameSession.progress.count_data_cores(level.number)]
 	button.text = level.get_display_name() + suffix
+	# Zehn Level untereinander, ohne dass man scrollen muss.
+	button.custom_minimum_size = Vector2(600.0, 46.0)
+	button.add_theme_font_size_override(&"font_size", 25)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
+		button.add_theme_stylebox_override(state, _get_slim_style(state))
+	button.clip_text = true
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.pressed.connect(GameSession.play_level.bind(level.number))
 	return button
+
+
+## Knopfstil des Themas mit weniger Rand oben und unten.
+func _get_slim_style(state: StringName) -> StyleBox:
+	if not _slim_styles.has(state):
+		var style: StyleBox = _continue.get_theme_stylebox(state).duplicate()
+		style.content_margin_top = 4.0
+		style.content_margin_bottom = 4.0
+		_slim_styles[state] = style
+	return _slim_styles[state]
 
 
 func _focus_first_level() -> void:

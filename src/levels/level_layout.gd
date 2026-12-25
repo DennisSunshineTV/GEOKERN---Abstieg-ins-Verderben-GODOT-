@@ -5,8 +5,6 @@ extends Resource
 
 ## Kampfflächen in der Reihenfolge des Wegs.
 @export var encounters: Array[EncounterSpot] = []
-## Letzter Kampf in der Arena. Leer am Kapitelende, dort wartet der Boss.
-@export var finale: EncounterSpot
 ## Einzelne Gegner zwischen den Kampfflächen.
 @export var patrols := PackedVector3Array()
 @export var cores := PackedVector3Array()

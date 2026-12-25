@@ -32,8 +32,10 @@ func test_level_completion_unlocks_next() -> void:
 	data.complete_level(1, 400.0)
 	check(data.is_level_unlocked(2), "Level 2 freigeschaltet")
 	check_close(data.best_times[1], 300.0, "Bestzeit bleibt erhalten")
-	data.complete_level(20, 100.0)
-	check_equal(data.highest_unlocked_level, 20, "Kein Level 21")
+	data.complete_level(14, 100.0, 21)
+	check_equal(data.last_played_level, 21, "Ein genanntes Level wird frei")
+	data.complete_level(50, 100.0)
+	check_equal(data.highest_unlocked_level, 50, "Kein Level 51")
 
 
 func test_replaying_old_level_keeps_progress() -> void:
@@ -62,9 +64,9 @@ func test_damaged_file_falls_back_to_backup() -> void:
 func test_invalid_content_is_rejected_or_clamped() -> void:
 	check(SaveData.from_dictionary({}) == null, "Leere Daten")
 	check(SaveData.from_dictionary({"version": SaveData.VERSION + 1}) == null, "Neuere Version")
-	var data := SaveData.from_dictionary({"version": 1, "highest_unlocked_level": 999,
+	var data := SaveData.from_dictionary({"version": 3, "highest_unlocked_level": 999,
 			"difficulty": "x", "best_times": {"77": 1, "3": 5}})
-	check_equal(data.highest_unlocked_level, 20, "Begrenzung")
+	check_equal(data.highest_unlocked_level, 50, "Begrenzung")
 	check_equal(data.difficulty, SaveData.Difficulty.NORMAL, "Falscher Typ")
 	check_equal(data.best_times.keys(), [3], "Unbekannte Level")
 

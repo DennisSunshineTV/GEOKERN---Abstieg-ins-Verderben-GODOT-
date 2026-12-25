@@ -5,8 +5,8 @@ extends RefCounted
 enum Difficulty { EASY, NORMAL, HARD }
 
 ## Bei Formatänderungen erhöhen und in [method from_dictionary] umwandeln.
-const VERSION := 2
-const LEVEL_COUNT := 20
+const VERSION := 3
+const LEVEL_COUNT := 50
 
 var difficulty := Difficulty.NORMAL
 var highest_unlocked_level := 1
@@ -35,10 +35,12 @@ func is_level_completed(number: int) -> bool:
 	return best_times.has(number)
 
 
-func complete_level(number: int, seconds: float) -> void:
+## [param next] ist das Level, das dadurch frei wird. 0 = das folgende.
+func complete_level(number: int, seconds: float, next := 0) -> void:
+	next = mini(next if next > 0 else number + 1, LEVEL_COUNT)
 	best_times[number] = minf(seconds, best_times.get(number, INF))
-	highest_unlocked_level = clampi(number + 1, highest_unlocked_level, LEVEL_COUNT)
-	last_played_level = mini(number + 1, LEVEL_COUNT)
+	highest_unlocked_level = maxi(highest_unlocked_level, next)
+	last_played_level = next
 	is_campaign_finished = is_campaign_finished or number == LEVEL_COUNT
 	clear_checkpoint()
 
@@ -101,6 +103,8 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 	var version := _read_int(source, "version", 0)
 	if version < 1 or version > VERSION:
 		return null
+	if version < 3:
+		source = _renumber(source)
 	var data := SaveData.new()
 	data.difficulty = clampi(_read_int(source, "difficulty", Difficulty.NORMAL),
 			Difficulty.EASY, Difficulty.HARD) as Difficulty
@@ -133,6 +137,25 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
 	data.is_campaign_finished = source.get("is_campaign_finished") == true
 	return data
+
+
+## Bis Version 2 hatte die Kampagne 20 Level mit vier Leveln je Kapitel.
+static func _renumber(source: Dictionary) -> Dictionary:
+	var result := source.duplicate()
+	for key: String in ["highest_unlocked_level", "last_played_level", "checkpoint_level"]:
+		if source.has(key):
+			result[key] = _get_new_number(_read_int(source, key, 0))
+	for key: String in ["best_times", "data_cores"]:
+		if source.get(key) is Dictionary:
+			var entries := {}
+			for number: Variant in source[key]:
+				entries[str(_get_new_number(str(number).to_int()))] = source[key][number]
+			result[key] = entries
+	return result
+
+
+static func _get_new_number(old: int) -> int:
+	return old + floori((old - 1) / 4.0) * 6 if old >= 1 and old <= 20 else old
 
 
 static func _read_int(source: Dictionary, key: Variant, fallback: int) -> int:
