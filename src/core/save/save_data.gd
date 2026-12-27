@@ -11,6 +11,7 @@ const LEVEL_COUNT := 50
 var difficulty := Difficulty.NORMAL
 var highest_unlocked_level := 1
 var last_played_level := 1
+## Gesamte Zeit in Leveln, ohne Pausen und Ladezeiten.
 var play_time_seconds := 0.0
 ## Levelnummer -> Bestzeit in Sekunden. Enthält nur abgeschlossene Level.
 var best_times: Dictionary[int, float] = {}
@@ -20,26 +21,35 @@ var cores := 0
 var upgrades: Dictionary[StringName, int] = {}
 ## Levelnummer -> gefundene Datenkerne als Bits 0 bis 2.
 var data_cores: Dictionary[int, int] = {}
+## Levelnummer -> Nummern der Kernsplitter, die dort schon einmal eingesammelt wurden.
+var shards: Dictionary[int, PackedInt32Array] = {}
 ## Letzter Rücksetzpunkt eines angefangenen Levels. Level 0 = keiner.
 var checkpoint_level := 0
 var checkpoint_index := -1
 ## True, sobald das letzte Level geschafft ist.
 var is_campaign_finished := false
+## Zeitpunkt des letzten Speicherns (Unixzeit in Sekunden).
+var saved_at := 0
+## Speicherplatz, auf dem dieser Durchgang zuletzt lag. 0 = keiner, -1 = unbekannt, weil
+## der Stand aus einer Zeit vor dieser Angabe stammt.
+var slot := 0
 
 
 func is_level_unlocked(number: int) -> bool:
-	return number >= 1 and number <= highest_unlocked_level
+	return number >= 1 and number <= highest_unlocked_level or is_level_completed(number)
 
 
 func is_level_completed(number: int) -> bool:
 	return best_times.has(number)
 
 
-## [param next] ist das Level, das dadurch frei wird. 0 = das folgende.
+## [param next] ist das Level, das dadurch frei wird. 0 = das folgende. Wer im Admin-Modus
+## vorgesprungen ist, schaltet damit keine übersprungenen Level frei.
 func complete_level(number: int, seconds: float, next := 0) -> void:
 	next = mini(next if next > 0 else number + 1, LEVEL_COUNT)
 	best_times[number] = minf(seconds, best_times.get(number, INF))
-	highest_unlocked_level = maxi(highest_unlocked_level, next)
+	if number <= highest_unlocked_level:
+		highest_unlocked_level = maxi(highest_unlocked_level, next)
 	last_played_level = next
 	is_campaign_finished = is_campaign_finished or number == LEVEL_COUNT
 	clear_checkpoint()
@@ -71,7 +81,21 @@ func count_data_cores(level := 0) -> int:
 	return count
 
 
+func add_shard(level: int, index: int) -> void:
+	var found: PackedInt32Array = shards.get(level, PackedInt32Array())
+	if not found.has(index):
+		found.append(index)
+		shards[level] = found
+
+
+func count_shards(level: int) -> int:
+	return shards[level].size() if shards.has(level) else 0
+
+
 func to_dictionary() -> Dictionary:
+	var splinters := {}
+	for number in shards:
+		splinters[str(number)] = Array(shards[number])
 	var times := {}
 	for number in best_times:
 		times[str(number)] = best_times[number]
@@ -91,9 +115,12 @@ func to_dictionary() -> Dictionary:
 		"cores": cores,
 		"upgrades": bought,
 		"data_cores": found,
+		"shards": splinters,
 		"checkpoint_level": checkpoint_level,
 		"checkpoint_index": checkpoint_index,
 		"is_campaign_finished": is_campaign_finished,
+		"saved_at": saved_at,
+		"slot": slot,
 	}
 
 
@@ -111,7 +138,7 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 	data.highest_unlocked_level = clampi(
 			_read_int(source, "highest_unlocked_level", 1), 1, LEVEL_COUNT)
 	data.last_played_level = clampi(
-			_read_int(source, "last_played_level", 1), 1, data.highest_unlocked_level)
+			_read_int(source, "last_played_level", 1), 1, LEVEL_COUNT)
 	data.play_time_seconds = maxf(_read_float(source, "play_time_seconds", 0.0), 0.0)
 	var times: Variant = source.get("best_times")
 	if times is Dictionary:
@@ -133,9 +160,19 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 			var number := str(key).to_int()
 			if number >= 1 and number <= LEVEL_COUNT:
 				data.data_cores[number] = _read_int(found, key, 0) & 7
+	var splinters: Variant = source.get("shards")
+	if splinters is Dictionary:
+		for key: Variant in splinters:
+			var number := str(key).to_int()
+			if number >= 1 and number <= LEVEL_COUNT and splinters[key] is Array:
+				for index: Variant in splinters[key]:
+					if (index is float or index is int) and index >= 0:
+						data.add_shard(number, int(index))
 	data.checkpoint_level = clampi(_read_int(source, "checkpoint_level", 0), 0, LEVEL_COUNT)
 	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
 	data.is_campaign_finished = source.get("is_campaign_finished") == true
+	data.saved_at = maxi(_read_int(source, "saved_at", 0), 0)
+	data.slot = _read_int(source, "slot", -1)
 	return data
 
 

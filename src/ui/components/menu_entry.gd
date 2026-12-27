@@ -16,6 +16,7 @@ var _plate := Panel.new()
 var _detail := Label.new()
 var _margin := StyleBoxEmpty.new()
 var _base_margin := 0.0
+var _right_margin := 0.0
 var _reveal := 0.0
 var _motion: Tween
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 	_base_margin = source.content_margin_left
 	_margin.content_margin_left = _base_margin
 	_margin.content_margin_top = source.content_margin_top
-	_margin.content_margin_right = source.content_margin_right
+	_right_margin = source.content_margin_right
 	_margin.content_margin_bottom = source.content_margin_bottom
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		add_theme_stylebox_override(state, _margin)
@@ -53,6 +54,18 @@ func _ready() -> void:
 	resized.connect(_apply)
 	_reveal = 1.0 if has_focus() else 0.0
 	_apply()
+
+
+## Führt [param action] beim Drücken aus. Liefert [param needs_question] true, erscheint
+## erst [param question] als Text, und nur ein zweiter Druck führt sie aus.
+func connect_confirmed(action: Callable, needs_question: Callable, question: String) -> void:
+	var title := text
+	pressed.connect(func() -> void:
+		if text == title and needs_question.call():
+			text = question
+		else:
+			action.call())
+	focus_exited.connect(func() -> void: text = title)
 
 
 ## Nach einer Änderung von [member BaseButton.disabled] aufrufen.
@@ -89,6 +102,8 @@ func _apply() -> void:
 	_plate.size = Vector2(size.x * lerpf(0.55, 1.0, _reveal), size.y)
 	_plate.modulate = Color(1.0, 1.0, 1.0, _reveal * (0.35 if disabled else 1.0))
 	_margin.content_margin_left = _base_margin + SHIFT * _reveal
+	# Der Platz zum Einrücken ist immer eingerechnet, sonst würde das Menü bei Auswahl breiter.
+	_margin.content_margin_right = _right_margin + SHIFT * (1.0 - _reveal)
 	var idle := UiPalette.FAINT if disabled else UiPalette.PAPER
 	var text_color := idle if disabled else idle.lerp(UiPalette.INK, _reveal)
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_disabled_color"]:

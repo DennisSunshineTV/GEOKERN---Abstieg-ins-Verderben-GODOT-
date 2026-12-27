@@ -42,7 +42,7 @@ Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequen
 - Drei Datenkerne je Level fürs Archiv
 - Drei Schwierigkeitsgrade, automatisches Speichern
 
-Beim Start aus dem Editor sind alle Level frei wählbar, im exportierten Spiel schaltet man sie nacheinander frei. Der Schalter heißt `UNLOCK_ALL_LEVELS` in `src/core/session/game_session.gd`.
+Level schaltet man nacheinander frei. Beim Start aus dem Editor gibt es im Hauptmenü den „Admin-Modus“: Eingeschaltet sind alle Kapitel und Level wählbar, ausgeschaltet nur die geschafften und das nächste.
 
 ## Stand
 

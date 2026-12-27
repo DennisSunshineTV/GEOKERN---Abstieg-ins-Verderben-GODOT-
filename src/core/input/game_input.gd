@@ -47,6 +47,11 @@ const COMMON_BUTTON_NAMES: Dictionary[int, String] = {
 	JOY_BUTTON_DPAD_UP: "Steuerkreuz oben", JOY_BUTTON_DPAD_DOWN: "Steuerkreuz unten",
 	JOY_BUTTON_DPAD_LEFT: "Steuerkreuz links", JOY_BUTTON_DPAD_RIGHT: "Steuerkreuz rechts",
 }
+const MOUSE_NAMES: Dictionary[int, String] = {
+	MOUSE_BUTTON_LEFT: "Linke Maustaste", MOUSE_BUTTON_RIGHT: "Rechte Maustaste",
+	MOUSE_BUTTON_MIDDLE: "Mittlere Maustaste",
+	MOUSE_BUTTON_WHEEL_UP: "Mausrad hoch", MOUSE_BUTTON_WHEEL_DOWN: "Mausrad runter",
+}
 const TRIGGER_NAMES: Dictionary[Device, Array] = {
 	Device.XBOX: ["LT", "RT"],
 	Device.PLAYSTATION: ["L2", "R2"],
@@ -130,18 +135,33 @@ func rumble(weak: float, strong: float, duration: float) -> void:
 
 ## Beschriftung der Taste, die [param action] auf dem aktiven Gerät auslöst.
 func get_action_label(action: StringName) -> String:
+	var labels := get_action_labels(action, device)
+	return "?" if labels.is_empty() else labels[0]
+
+
+## Beschriftungen aller Tasten, die [param action] auf dem Gerät [param type] auslösen.
+func get_action_labels(action: StringName, type: Device) -> PackedStringArray:
+	var labels := PackedStringArray()
 	for event in InputMap.action_get_events(action):
-		if device == Device.KEYBOARD:
+		if type == Device.KEYBOARD:
 			if event is InputEventKey:
-				return _get_key_label(event as InputEventKey)
-			if event is InputEventMouseButton:
-				return event.as_text()
+				labels.append(_get_key_label(event as InputEventKey))
+			elif event is InputEventMouseButton:
+				labels.append(MOUSE_NAMES.get((event as InputEventMouseButton).button_index, event.as_text()))
 		elif event is InputEventJoypadButton:
 			var button := (event as InputEventJoypadButton).button_index
-			return BUTTON_NAMES[device].get(button, COMMON_BUTTON_NAMES.get(button, "?"))
+			labels.append(BUTTON_NAMES[type].get(button, COMMON_BUTTON_NAMES.get(button, "?")))
 		elif event is InputEventJoypadMotion:
-			return _get_axis_label((event as InputEventJoypadMotion).axis)
-	return "?"
+			labels.append(_get_axis_label((event as InputEventJoypadMotion).axis, type))
+	return labels
+
+
+## Bauart des benutzten oder angeschlossenen Gamepads, ohne Gamepad Xbox.
+func get_gamepad_type() -> Device:
+	if device != Device.KEYBOARD:
+		return device
+	var pads := Input.get_connected_joypads()
+	return Device.XBOX if pads.is_empty() else _detect_pad(pads[0])
 
 
 static func detect_device(joy_name: String, vendor_id: int) -> Device:
@@ -177,12 +197,12 @@ func _get_key_label(event: InputEventKey) -> String:
 	return OS.get_keycode_string(key)
 
 
-func _get_axis_label(axis: JoyAxis) -> String:
+func _get_axis_label(axis: JoyAxis, type: Device) -> String:
 	match axis:
 		JOY_AXIS_TRIGGER_LEFT:
-			return TRIGGER_NAMES[device][0]
+			return TRIGGER_NAMES[type][0]
 		JOY_AXIS_TRIGGER_RIGHT:
-			return TRIGGER_NAMES[device][1]
+			return TRIGGER_NAMES[type][1]
 		JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y:
 			return "L-Stick"
 	return "R-Stick"
@@ -195,8 +215,12 @@ func _use_gamepad(id: int) -> void:
 	if not Input.get_connected_joypads().has(id):
 		_set_device(Device.XBOX, id)
 		return
+	_set_device(_detect_pad(id), id)
+
+
+func _detect_pad(id: int) -> Device:
 	var vendor: int = str(Input.get_joy_info(id).get("vendor_id", "0")).to_int()
-	_set_device(detect_device(Input.get_joy_name(id), vendor), id)
+	return detect_device(Input.get_joy_name(id), vendor)
 
 
 func _use_keyboard() -> void:

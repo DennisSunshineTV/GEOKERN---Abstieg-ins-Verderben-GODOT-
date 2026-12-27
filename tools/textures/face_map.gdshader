@@ -21,9 +21,9 @@ uniform float lowest = -110.0;
 uniform vec4 ear_spot;
 uniform vec4 neck_spot;
 
-const vec3 SKIN = vec3(0.590, 0.408, 0.308);
-const vec3 SKIN_RED = vec3(0.580, 0.330, 0.255);
-const vec3 SKIN_LIGHT = vec3(0.685, 0.500, 0.390);
+const vec3 SKIN = vec3(0.555, 0.372, 0.273);
+const vec3 SKIN_RED = vec3(0.550, 0.303, 0.228);
+const vec3 SKIN_LIGHT = vec3(0.640, 0.455, 0.345);
 const vec3 SKIN_DEEP = vec3(0.290, 0.145, 0.102);
 
 float hash(vec2 p) {
@@ -70,7 +70,7 @@ vec2 to_uv(vec2 q) {
 }
 
 float lip_line(float side) {
-	return -66.2 - 2.4 * smoothstep(12.0, 28.0, side);
+	return -66.2 - 2.0 * smoothstep(10.0, 25.0, side);
 }
 
 // --- Haare ---------------------------------------------------------------------
@@ -137,19 +137,19 @@ float wrinkles(vec4 s, vec4 f) {
 	// Stirnfalten, unregelmäßig unterbrochen
 	for (int k = 0; k < 3; k++) {
 		float line = 31.0 + float(k) * 8.5 + (noise(vec2(s.x * 0.07, float(k) * 7.0)) - 0.5) * 4.0 - 2.5 * smoothstep(0.0, 40.0, side);
-		depth += 0.34 * bump(y, line, 0.9) * smoothstep(42.0, 16.0, side) * smoothstep(0.22, 0.62, noise(vec2(s.x * 0.085, float(k) * 5.0 + 3.0)));
+		depth += 0.13 * bump(y, line, 1.3) * smoothstep(42.0, 16.0, side) * smoothstep(0.22, 0.62, noise(vec2(s.x * 0.085, float(k) * 5.0 + 3.0)));
 	}
 	// Zornesfalten
 	float crease = (s.x > 0.0 ? 4.6 : 5.6) + (y - 15.0) * 0.14;
-	depth += 0.75 * bump(side, crease, 1.0) * bump(y, 15.0, 6.0);
+	depth += 0.42 * bump(side, crease, 1.3) * bump(y, 15.0, 6.0);
 	// Krähenfüße, Falte unter dem Auge
 	for (int k = 0; k < 3; k++) {
 		float ray = float(k) - 1.0;
 		float line = -1.0 + ray * 3.6 + (side - 48.0) * ray * 0.34;
-		depth += 0.30 * bump(y, line, 0.75) * band(side, 49.5, 58.0, 2.5);
+		depth += 0.07 * bump(y, line, 1.0) * band(side, 49.5, 58.0, 2.5);
 	}
 	float bag = -8.6 + 0.018 * pow(side - 30.0, 2.0);
-	depth += 0.34 * bump(y, bag, 1.0) * band(side, 18.0, 41.0, 4.0);
+	depth += 0.15 * bump(y, bag, 1.4) * band(side, 18.0, 41.0, 4.0);
 	return depth * front;
 }
 
@@ -171,7 +171,7 @@ vec2 scar(vec2 q, vec4 s) {
 	vec2 to_point = s.xy - from;
 	float t = clamp(dot(to_point, along) / dot(along, along), 0.0, 1.0);
 	float away = length(to_point - along * t) + (noise(q * 0.45) - 0.5) * 0.55;
-	float wide = 0.58 * (0.35 + 0.65 * sin(PI * clamp(t * 0.85 + 0.12, 0.0, 1.0)));
+	float wide = 0.44 * (0.35 + 0.65 * sin(PI * clamp(t * 0.85 + 0.12, 0.0, 1.0)));
 	return vec2(smoothstep(wide * 1.35, wide * 0.45, away), smoothstep(wide * 3.4, wide * 1.3, away));
 }
 
@@ -188,53 +188,53 @@ vec4 paint(vec2 q) {
 
 	vec3 color = plain_skin(q);
 	// Gut durchblutet: Wangen, Nase, Lidränder. Gelblich hell: Stirn, Nasenrücken, Jochbein.
-	float red = 0.42 * bump(side, 42.0, 17.0) * bump(y, -28.0, 14.0) + 0.60 * bump(x, 0.0, 15.0) * bump(y, -37.0, 9.0);
+	float red = 0.34 * bump(side, 42.0, 17.0) * bump(y, -28.0, 14.0) + 0.60 * bump(x, 0.0, 15.0) * bump(y, -33.0, 9.0);
 	red += 0.40 * bump(side, 31.0, 16.0) * bump(y, -4.0, 8.0) + 0.25 * bump(y, 14.0, 5.0) * bump(x, 0.0, 9.0);
 	color = mix(color, SKIN_RED, clamp(red, 0.0, 0.75) * front);
 	float light = 0.42 * bump(x, 0.0, 30.0) * bump(y, 38.0, 16.0) + 0.40 * bump(side, 45.0, 10.0) * bump(y, -15.0, 6.0);
-	light += 0.45 * bump(x, 0.0, 3.6) * band(y, -30.0, 6.0, 5.0) + 0.45 * bump(x, 0.0, 4.5) * bump(y, -36.0, 4.0);
+	light += 0.45 * bump(x, 0.0, 3.6) * band(y, -30.0, 6.0, 5.0) + 0.45 * bump(x, 0.0, 4.5) * bump(y, -32.0, 4.0);
 	color = mix(color, SKIN_LIGHT, clamp(light, 0.0, 0.6) * front);
 	// Flecken und Sommersprossen
 	color *= 0.955 + 0.09 * fbm(q * 0.055 + 3.0);
-	color *= 1.0 - 0.07 * smoothstep(0.24, 0.10, cells(q * 0.30 + 11.0)) * smoothstep(0.45, 0.7, noise(q * 0.08)) * bare;
+	color *= 1.0 - 0.035 * smoothstep(0.24, 0.10, cells(q * 0.30 + 11.0)) * smoothstep(0.45, 0.7, noise(q * 0.08)) * bare;
 
 	// Schattierung aus der Form: In Falten scheint das Blut dunkel durch.
 	float open = clamp(f.x, 0.0, 1.0);
 	color = mix(SKIN_DEEP, color, mix(1.0, smoothstep(0.10, 0.88, open), 0.92));
 	color *= 1.0 + 0.16 * clamp(f.y, -1.0, 1.0);
 	// Müde Schatten in den Augenhöhlen
-	float socket = 0.40 * bump(side, 31.0, 17.0) * bump(y, 6.5, 4.5) + 0.34 * bump(side, 15.0, 5.0) * bump(y, 2.0, 7.0);
-	socket += 0.20 * bump(side, 29.0, 11.0) * bump(y, -10.0, 3.2);
+	float socket = 0.30 * bump(side, 31.0, 17.0) * bump(y, 6.5, 4.5) + 0.24 * bump(side, 15.0, 5.0) * bump(y, 2.0, 7.0);
+	socket += 0.09 * bump(side, 29.0, 11.0) * bump(y, -10.0, 3.2);
 	color = mix(color, vec3(0.300, 0.160, 0.125), clamp(socket, 0.0, 0.7) * front);
 	float folds = wrinkles(s, f);
-	color = mix(color, SKIN_DEEP, clamp(folds * 1.05, 0.0, 0.85));
-	color *= 1.0 - 0.9 * max(pores(q, bare), 0.0);
+	color = mix(color, SKIN_DEEP, clamp(folds * 0.80, 0.0, 0.6));
+	color *= 1.0 - 0.55 * max(pores(q, bare), 0.0);
 	// Nasenlöcher
-	color = mix(color, vec3(0.045, 0.020, 0.016), 0.92 * smoothstep(1.15, 0.45, length(vec2(side - 7.6 - (y + 46.0) * 0.4, y + 46.2) / vec2(4.6, 2.3))) * front);
+	color = mix(color, vec3(0.045, 0.020, 0.016), 0.92 * smoothstep(1.15, 0.45, length(vec2(side - 7.3 - (y + 42.0) * 0.4, y + 42.2) / vec2(4.6, 2.3))) * front);
 
 	float rough = 0.58 + 0.10 * (fbm(q * 0.3) - 0.5);
 	rough -= 0.07 * front * (bump(x, 0.0, 20.0) * band(y, -44.0, 55.0, 6.0) + 0.6 * bump(side, 45.0, 12.0) * bump(y, -16.0, 9.0));
 
 	// Bartschatten unter der Haut
 	float beard = s.w * (0.92 + 0.35 * (fbm(q * 0.24) - 0.5));
-	color = mix(color, vec3(0.235, 0.172, 0.138), clamp(beard * 0.76, 0.0, 0.76));
+	color = mix(color, vec3(0.235, 0.172, 0.138), clamp(beard * 0.66, 0.0, 0.66));
 	rough = mix(rough, 0.78, s.w);
 
 	// Lippen: oben schmal und dunkel, unten voller
-	float upper_edge = line + 5.0 - 1.2 * bump(x, 0.0, 2.4) - 4.6 * smoothstep(7.0, 27.5, side);
-	float lower_edge = line - 8.6 + 7.7 * smoothstep(5.0, 27.0, side);
-	float lips = smoothstep(28.5, 24.5, side) * smoothstep(lower_edge - 1.2, lower_edge + 1.4, y) * smoothstep(upper_edge + 0.8, upper_edge - 1.0, y) * front;
-	vec3 lip_color = y > line ? vec3(0.360, 0.200, 0.162) : vec3(0.490, 0.305, 0.250);
+	float upper_edge = line + 5.7 - 1.3 * bump(x, 0.0, 2.6) - 5.2 * smoothstep(5.5, 24.5, side);
+	float lower_edge = line - 8.8 + 7.9 * smoothstep(5.0, 24.5, side);
+	float lips = smoothstep(25.5, 21.5, side) * smoothstep(lower_edge - 1.2, lower_edge + 1.4, y) * smoothstep(upper_edge + 0.8, upper_edge - 1.0, y) * front;
+	vec3 lip_color = y > line ? vec3(0.430, 0.245, 0.200) : vec3(0.530, 0.325, 0.268);
 	lip_color *= 0.90 + 0.18 * noise(vec2(q.x * 1.3, q.y * 0.22)) + 0.10 * noise(q * 0.6);
 	lip_color = mix(lip_color, vec3(0.68, 0.46, 0.38), 0.28 * bump(y, line - 4.6, 2.0) * bump(x, 0.0, 14.0));
 	lip_color *= mix(0.55, 1.0, smoothstep(0.15, 0.75, open));
 	color = mix(color, lip_color, lips * 0.88);
 	rough = mix(rough, 0.42, lips);
-	color = mix(color, vec3(0.075, 0.030, 0.024), 0.92 * smoothstep(30.0, 26.0, side) * bump(y, line - 0.1, 1.05) * front);
+	color = mix(color, vec3(0.075, 0.030, 0.024), 0.92 * smoothstep(26.5, 22.5, side) * bump(y, line - 0.1, 0.95) * front);
 
 	vec2 cut = scar(q, s) * front;
-	color = mix(color, vec3(0.79, 0.56, 0.47), 0.40 * cut.y);
-	color = mix(color, vec3(0.400, 0.150, 0.115), 0.82 * cut.x);
+	color = mix(color, vec3(0.72, 0.50, 0.41), 0.22 * cut.y);
+	color = mix(color, vec3(0.310, 0.125, 0.095), 0.82 * cut.x);
 	// Leberfleck auf der linken Wange
 	color = mix(color, vec3(0.24, 0.13, 0.10), 0.75 * smoothstep(1.2, 0.5, length(s.xy - vec2(-44.0, -25.0))) * front);
 
@@ -244,13 +244,13 @@ vec4 paint(vec2 q) {
 	for (int layer = 0; layer < 4; layer++) {
 		float up = float(layer) / 3.0;
 		vec2 hair = strokes(q, 0, 1.25, 5.2, 0.20, float(layer));
-		vec3 tone = mix(vec3(0.100, 0.072, 0.058), vec3(0.440, 0.335, 0.258), pow(hair.y, 1.7) * (0.45 + 0.45 * up));
+		vec3 tone = mix(vec3(0.120, 0.084, 0.064), vec3(0.460, 0.340, 0.250), pow(hair.y, 1.7) * (0.45 + 0.45 * up));
 		color = mix(color, tone, hair.x * 0.90);
 	}
-	color = mix(color, vec3(0.235, 0.165, 0.130), f.z * 0.66);
+	color = mix(color, vec3(0.235, 0.165, 0.130), f.z * 0.58);
 	for (int layer = 0; layer < 4; layer++) {
 		vec2 hair = strokes(q, 1, 1.05, 6.6, 0.21, 20.0 + float(layer));
-		color = mix(color, mix(vec3(0.115, 0.080, 0.063), vec3(0.370, 0.265, 0.200), hair.y * hair.y), hair.x * 0.92);
+		color = mix(color, mix(vec3(0.135, 0.093, 0.070), vec3(0.390, 0.280, 0.205), hair.y * hair.y), hair.x * 0.92);
 	}
 	for (int layer = 0; layer < 2; layer++) {
 		vec2 hair = strokes(q, 2, 1.30, 7.0, 0.22, 40.0 + float(layer));
@@ -271,9 +271,9 @@ vec4 paint_spot(vec2 uv, vec2 q) {
 	}
 	float down = (uv.y - neck_spot.y) / neck_spot.w;
 	float stubble = smoothstep(0.62, 0.10, down);
-	color = mix(color, vec3(0.265, 0.190, 0.150), 0.72 * stubble * (0.8 + 0.4 * fbm(q * 0.3)));
+	color = mix(color, vec3(0.265, 0.190, 0.150), 0.36 * stubble * (0.8 + 0.4 * fbm(q * 0.3)));
 	float dots = smoothstep(0.40, 0.12, cells(q * 1.1)) * smoothstep(0.95, 0.35, down + 0.5 * hash(floor(q * 1.1)));
-	color = mix(color, vec3(0.17, 0.12, 0.095), 0.65 * dots);
+	color = mix(color, vec3(0.22, 0.15, 0.115), 0.35 * dots);
 	return vec4(color * (1.0 - 0.7 * max(pores(q, 1.0), 0.0)), 0.60);
 }
 
@@ -282,10 +282,10 @@ float height_at(vec2 q) {
 	vec2 at = to_uv(q);
 	vec4 s = texture(form_map, at);
 	vec4 f = texture(depth_map, at);
-	float h = -wrinkles(s, f) * 0.8 - pores(q, 1.0 - 0.6 * s.w) * 1.2;
+	float h = -wrinkles(s, f) * 0.8 - pores(q, 1.0 - 0.6 * s.w) * 0.9;
 	h -= 0.22 * scar(q, s).x * smoothstep(20.0, 45.0, f.w);
 	float side = abs(s.x);
-	float lips = smoothstep(28.0, 24.0, side) * band(s.y, lip_line(side) - 8.0, lip_line(side) + 4.5, 1.0);
+	float lips = smoothstep(25.0, 21.0, side) * band(s.y, lip_line(side) - 8.0, lip_line(side) + 4.5, 1.0);
 	h += lips * 0.10 * (noise(vec2(q.x * 1.3, q.y * 0.22)) - 0.5);
 	h += strokes(q, 0, 1.25, 5.2, 0.24, 1.0).x * 0.16 + strokes(q, 0, 1.25, 5.2, 0.24, 3.0).x * 0.22;
 	h += strokes(q, 1, 1.05, 6.6, 0.25, 22.0).x * 0.24;
@@ -339,7 +339,7 @@ vec4 eyeball(vec2 p) {
 	float vein = abs(noise(vec2(turn * 5.0, r * 5.0)) - 0.5) + 0.35 * abs(noise(vec2(turn * 14.0 + 5.0, r * 11.0)) - 0.5);
 	white = mix(white, vec3(0.520, 0.160, 0.130), 0.45 * smoothstep(0.07, 0.0, vein) * smoothstep(0.50, 0.85, r));
 	// Regenbogenhaut: Fasern um die Pupille, dunkler Rand
-	const float IRIS = 0.470;
+	const float IRIS = 0.450;
 	float t = r / IRIS;
 	float fiber = noise(vec2(turn * 13.0, t * 2.2)) * 0.6 + noise(vec2(turn * 31.0 + 7.0, t * 4.0)) * 0.4;
 	vec3 iris = mix(vec3(0.135, 0.073, 0.042), vec3(0.345, 0.215, 0.128), fiber);

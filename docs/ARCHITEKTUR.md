@@ -36,7 +36,7 @@ Die Reihenfolge in `project.godot` ist wichtig: Jedes System nutzt nur die über
 | `GameSession` | Aktueller Durchgang: Kampagne, Level, Zeit, Fortschritt |
 | `Sound` | Klänge, Musik und Umgebungsgeräusche, Töne der Menüs |
 | `SceneRouter` | Szenenwechsel mit Blende und Laden im Hintergrund |
-| `DebugOverlay` | Leistungsanzeige (F3) |
+| `DebugOverlay` | Bildrate (Einstellung „FPS anzeigen“) und Leistungsanzeige (F3) |
 
 ## Eingabe
 
@@ -268,10 +268,12 @@ Alle Menüs teilen sich `geokern_theme.tres` und `UiPalette`: dunkle Flächen, h
 | Baustein | Zweck |
 |---|---|
 | `MenuEntry` | Menüpunkt mit heller Auswahlplatte, dazu `follow_mouse()` für alles, was der Mauszeiger auswählen darf |
-| `TabStrip` | Reiter mit wandernder Unterstreichung, geblättert mit den Schultertasten |
+| `TabStrip` | Reiter mit wandernder Unterstreichung, geblättert mit den Schultertasten. Mit `is_nested` als Unterreiter, geblättert mit links und rechts |
 | `PreviewImage` | Levelbild mit Überblendung und Verlauf für die Schrift |
 | `StatColumn` | Kennzahl mit Überschrift und Raute, etwa der Spielstand oben rechts im Hauptmenü |
 | `SettingRow`, `ButtonHint` | Zeile der Einstellungen, Tastenhinweis passend zum Gerät |
+
+Die Einstellungen (`SettingsMenu`) sind nach Kategorien in Reiter sortiert. Eine neue Option kommt in `settings_menu.gd` in die passende Liste, eine neue Kategorie ist ein weiterer Eintrag im selben Dictionary. „Steuerung“ (`ControlsPage`) hat Unterreiter und zeigt die Tastenbelegung aus der Input Map. Neue Aktionen dort in `ENTRIES` eintragen.
 
 `MainMenu` schaltet zwischen Hauptseite, Schwierigkeitsgrad, `ChapterPage` und Einstellungen um und legt Werkstatt und Archiv darüber. Der Schriftzug entsteht in `logo.gdshader` aus Abstandsfeldern und bleibt dadurch in jeder Auflösung scharf.
 
@@ -300,9 +302,9 @@ Level ohne `scene_path` öffnen das Testgelände. `GrayboxBlock` liefert Quader 
 
 ## Spielstand
 
-Zum Testen sind alle Level wählbar: `UNLOCK_ALL_LEVELS` in `game_session.gd`. Für die normale Freischaltung auf `false` setzen. Im exportierten Spiel ist der Schalter immer wirkungslos.
+Zum Testen macht der Admin-Modus im Hauptmenü (`Settings.ADMIN_MODE`, abgefragt über `GameSession.is_admin()`) alle Level wählbar. Ohne ihn zeigt die Kapitelwahl nur geschaffte Level und das nächste. Im exportierten Spiel fehlt der Menüpunkt, und die Einstellung ist wirkungslos. Der Admin-Modus zeigt außerdem die Kernsplitter als „gefunden von vorhanden“: im Hauptmenü für das ganze Spiel, in der Einsatzvorschau und im Level für das einzelne Level. Gezählt werden die Energiekerne aus `LevelLayout.cores`, nicht die aus Gegnern und Kisten.
 
-Gespeichert wird automatisch an Rücksetzpunkten, nach Käufen und am Levelende: `user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
+Gespeichert wird automatisch an Rücksetzpunkten, nach Käufen und am Levelende: `user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Daneben gibt es fünf Plätze (`slot_1.json` bis `slot_5.json`), die man im Pausenmenü selbst belegt (`SaveMenu`). Laden geht dort und im Hauptmenü, Löschen auf beiden Seiten nach Rückfrage (`ConfirmDialog`). `SaveData.slot` merkt sich den Platz des laufenden Durchgangs: Wird er gelöscht, verschwindet auch `campaign.json` und damit „Fortsetzen“. Eine neue Kampagne wird erst gespeichert, wenn man es selbst tut: Solange `GameSession.is_unsaved` gilt, ruht das automatische Speichern, und ein vorhandener Stand bleibt unberührt. Ohne Spielstand fehlen im Hauptmenü „Fortsetzen“ und „Spielstand laden“. Erst das Speichern auf einen Platz löst `campaign.json` ab, die Rückkehr ins Hauptmenü verwirft die neue Kampagne nach Rückfrage. Ein Platz merkt sich Fortschritt, Level und Rücksetzpunkt, nicht die genaue Stelle. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
 
 ## Tests
 

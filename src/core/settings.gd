@@ -11,6 +11,7 @@ enum WindowMode { WINDOWED, FULLSCREEN }
 const WINDOW_MODE := &"video/window_mode"
 const VSYNC := &"video/vsync"
 const MAX_FPS := &"video/max_fps"
+const SHOW_FPS := &"video/show_fps"
 const QUALITY := &"video/quality"
 const RENDER_SCALE := &"video/render_scale"
 const VOLUME_MASTER := &"audio/master"
@@ -24,11 +25,13 @@ const AIM_ASSIST := &"input/aim_assist"
 const VIBRATION := &"input/vibration"
 const CAMERA_ASSIST := &"camera/assist"
 const CAMERA_SHAKE := &"camera/shake"
+const ADMIN_MODE := &"game/admin_mode"
 
 const DEFAULTS: Dictionary[StringName, Variant] = {
 	WINDOW_MODE: WindowMode.WINDOWED,
 	VSYNC: true,
 	MAX_FPS: 0,
+	SHOW_FPS: false,
 	QUALITY: 0,
 	RENDER_SCALE: 1.0,
 	VOLUME_MASTER: 0.8,
@@ -42,6 +45,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	VIBRATION: 1.0,
 	CAMERA_ASSIST: true,
 	CAMERA_SHAKE: 1.0,
+	ADMIN_MODE: false,
 }
 
 ## Erlaubte Bereiche. Schützt vor beschädigten oder von Hand geänderten Dateien.

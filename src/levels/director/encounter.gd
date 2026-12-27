@@ -20,6 +20,13 @@ const WAVE_PAUSE := 1.4
 const REAL_SIGNALS := 2
 ## So lange darf ein Gegner außer Sicht bleiben, bevor er an einer freien Stelle auftaucht.
 const HIDE_TIME := 9.0
+## Gerät die Figur aus dem Kraftfeld, etwa über ein Geländer nach unten, öffnet es sich
+## nach dieser Zeit. Sonst könnte sie weder zurück noch durch das Feld schießen.
+const LEAVE_TIME := 0.5
+## So weit muss die Figur wieder im Feld stehen, bevor es sich schließt.
+const RETURN_MARGIN := 1.2
+## So tief unter der niedrigsten Stelle der Zone gilt die Figur als draußen.
+const BELOW := 1.8
 
 var spot: EncounterSpot
 var kind := Kind.CLEAR
@@ -27,6 +34,9 @@ var kind := Kind.CLEAR
 var waves: Array[Array] = []
 var state := State.WAITING
 var number := 0
+
+## True, solange die Figur während des Kampfs außerhalb des Kraftfelds ist.
+var is_left := false
 
 ## Texte und Anzahl aus [Missions], leer bei freien Aufgaben.
 var step: Dictionary = {}
@@ -45,6 +55,9 @@ var _open: Array[Node3D] = []
 var _task_done := false
 var _hidden: Dictionary[Enemy, float] = {}
 var _next_look := 0.0
+var _outside := 0.0
+## Niedrigste Standfläche der Zone.
+var _lowest := 0.0
 
 
 func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Color, p_step := {}) -> void:
@@ -55,6 +68,9 @@ func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Co
 	if kind != Kind.CLEAR and kind != Kind.HOLD and spot.posts.is_empty():
 		kind = Kind.CLEAR
 	position = spot.center
+	_lowest = spot.center.y
+	for place in spot.spawns:
+		_lowest = minf(_lowest, place.y)
 	_barrier = Barrier.ring(get_reach(), color)
 	add_child(_barrier)
 
@@ -102,6 +118,8 @@ func start() -> void:
 	_wave = -1
 	_task_done = kind == Kind.CLEAR
 	_is_hacking = false
+	is_left = false
+	_outside = 0.0
 	_barrier.set_closed(true)
 	match kind:
 		Kind.SABOTAGE:
@@ -129,6 +147,7 @@ func reset() -> void:
 	if state != State.ACTIVE:
 		return
 	state = State.WAITING
+	is_left = false
 	for enemy in _alive:
 		if is_instance_valid(enemy):
 			enemy.dismiss()
@@ -152,6 +171,8 @@ func skip() -> void:
 
 
 func get_objective() -> String:
+	if is_left:
+		return "Kehre in die Kampfzone zurück"
 	if not _task_done:
 		match kind:
 			Kind.HACK:
@@ -182,6 +203,8 @@ func get_progress() -> float:
 
 ## Wohin die Zielmarke zeigt.
 func get_marker() -> Vector3:
+	if is_left:
+		return global_position + Vector3.UP * 1.6
 	if kind == Kind.HACK and not _is_hacking:
 		return _terminals[0].global_position + Vector3.UP * 2.2
 	# Welche Signale falsch sind, muss man selbst sehen.
@@ -194,14 +217,15 @@ func _physics_process(delta: float) -> void:
 	if state != State.ACTIVE:
 		return
 	_time += delta
+	_watch_player(delta)
 	_alive = _alive.filter(func(item: Variant) -> bool: return is_instance_valid(item) and not item._is_dead)
-	if _time > _next_look:
+	if _time > _next_look and not is_left:
 		_next_look = _time + 0.5
 		_look_for_hidden(0.5)
 	if not _queue.is_empty() and _time > _next_spawn:
 		_next_spawn = _time + 0.28
 		_spawn(_queue.pop_front())
-	if kind == Kind.HACK and _is_hacking or kind == Kind.HOLD:
+	if not is_left and (kind == Kind.HACK and _is_hacking or kind == Kind.HOLD):
 		_task += delta
 		if not _task_done and _task >= (HACK_TIME if kind == Kind.HACK else HOLD_TIME):
 			_task_done = true
@@ -215,6 +239,26 @@ func _physics_process(delta: float) -> void:
 			_next_wave()
 		elif _alive.is_empty() and _task_done:
 			_finish()
+
+
+## Öffnet das Kraftfeld, solange die Figur draußen ist, und schließt es nach der Rückkehr.
+func _watch_player(delta: float) -> void:
+	var player := Battle.current.player
+	if player.is_down:
+		return
+	var offset := player.global_position - global_position
+	var distance := Vector2(offset.x, offset.z).length()
+	var is_below := player.global_position.y < _lowest - BELOW
+	if is_left:
+		if distance < get_reach() - RETURN_MARGIN and not is_below and player.is_grounded():
+			is_left = false
+			_outside = 0.0
+			_barrier.set_closed(true)
+		return
+	_outside = _outside + delta if distance > get_reach() + 0.3 or is_below else 0.0
+	if _outside > LEAVE_TIME:
+		is_left = true
+		_barrier.set_closed(false)
 
 
 ## Zeitaufgaben schicken Nachschub, bevor der letzte Gegner gefallen ist.
@@ -274,6 +318,7 @@ func _look_for_hidden(step: float) -> void:
 
 func _finish() -> void:
 	_hidden.clear()
+	is_left = false
 	state = State.DONE
 	_barrier.set_closed(false)
 	finished.emit(self)

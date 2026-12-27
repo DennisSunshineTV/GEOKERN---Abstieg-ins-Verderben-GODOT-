@@ -38,36 +38,34 @@ func _init() -> void:
 	text.add_child(gap)
 	_facts.add_theme_constant_override(&"separation", 56)
 	text.add_child(_facts)
-	for title: String in ["GEGNER", "BESTZEIT", "DATENKERNE"]:
+	for title: String in ["GEGNER", "BESTZEIT", "DATENKERNE", "KERNSPLITTER"]:
 		_values.append(_add_fact(title))
 
 
 func show_level(level: LevelData) -> void:
 	var progress := GameSession.progress
-	var is_open := GameSession.is_level_unlocked(level.number)
-	_picture.show_picture(level.get_preview() if is_open and level.is_built() else null)
+	_picture.show_picture(level.get_preview() if level.is_built() else null)
 	_over.text = "LEVEL %02d" % level.number
 	_title.text = level.title.to_upper()
 	if not level.is_built():
 		_objective.text = "Dieser Einsatz folgt noch."
-	elif not is_open:
-		_objective.text = "Gesperrt. Schließe zuerst das vorige Level ab."
 	else:
 		_objective.text = Story.get_level(level.number).get("objective", "")
-	_facts.visible = level.is_built() and is_open
+	_facts.visible = level.is_built()
 	_values[0].text = "Hauptboss" if CampaignData.is_main_boss(level.number) else "Miniboss"
 	_values[1].text = _format_time(progress.best_times[level.number]) \
 			if progress and progress.is_level_completed(level.number) else "–"
 	_values[2].text = "%d / %d" % [progress.count_data_cores(level.number) if progress else 0, DATA_CORES]
+	(_values[3].get_parent() as Control).visible = GameSession.is_admin()
+	if GameSession.is_admin():
+		_values[3].text = "%d / %d" % [progress.count_shards(level.number) if progress else 0, level.count_shards()]
 
 
 ## Kurzer Stand für die Levelliste.
 static func get_state_text(level: LevelData) -> String:
 	if not level.is_built():
 		return "FOLGT"
-	if not GameSession.is_level_unlocked(level.number):
-		return "GESPERRT"
-	if GameSession.progress.is_level_completed(level.number):
+	if GameSession.progress and GameSession.progress.is_level_completed(level.number):
 		return _format_time(GameSession.progress.best_times[level.number])
 	return ""
 

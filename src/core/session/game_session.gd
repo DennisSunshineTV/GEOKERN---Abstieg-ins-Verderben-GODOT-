@@ -4,15 +4,15 @@ extends Node
 const CAMPAIGN: CampaignData = preload("res://src/campaign/campaign.tres")
 const MAIN_MENU := "res://src/ui/main_menu/main_menu.tscn"
 const SANDBOX := "res://src/levels/sandbox/sandbox.tscn"
-## Zum Testen sind alle Level wählbar. Der Spielstand bleibt davon unberührt, und im
-## exportierten Spiel (Release) hat der Schalter keine Wirkung.
-const UNLOCK_ALL_LEVELS := true
 
 ## Null, solange weder eine Kampagne gestartet noch geladen wurde.
 var progress: SaveData
 ## 0 = Testgelände, sonst Levelnummer.
 var current_level := 0
 var level_time := 0.0
+## True, solange eine Kampagne läuft, die noch nie von Hand gespeichert wurde. So lange
+## ruht das automatische Speichern, und ein bisheriger Spielstand bleibt unberührt.
+var is_unsaved := false
 
 var _start_index := -1
 
@@ -25,12 +25,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	level_time += delta
+	# Laufend, damit auch abgebrochene Versuche und Speichern mitten im Level zählen.
+	if progress and current_level > 0:
+		progress.play_time_seconds += delta
 
 
 func start_new_campaign(difficulty: SaveData.Difficulty) -> void:
 	progress = SaveData.new()
 	progress.difficulty = difficulty
-	SaveService.save_campaign(progress)
+	is_unsaved = true
 	play_level(1)
 
 
@@ -51,37 +54,111 @@ func take_start_index() -> int:
 	return index
 
 
+## Automatisches Speichern.
 func save() -> void:
-	if progress:
+	if progress and not is_unsaved:
 		SaveService.save_campaign(progress)
 
 
-func is_level_unlocked(number: int) -> bool:
-	if progress == null or number < 1 or number > SaveData.LEVEL_COUNT:
+## Legt den Fortschritt auf einen Speicherplatz. Geladen wird am letzten Rücksetzpunkt,
+## ohne Rücksetzpunkt am Anfang des Levels. Eine neue Kampagne löst damit die bisherige
+## unter "Fortsetzen" ab und speichert ab jetzt automatisch.
+func save_to_slot(slot: int) -> Error:
+	if progress == null:
+		return ERR_UNAVAILABLE
+	var had_checkpoint := progress.checkpoint_level > 0
+	if not had_checkpoint:
+		progress.set_checkpoint(progress.last_played_level, -1)
+	var error := SaveService.save_slot(slot, progress)
+	if not had_checkpoint:
+		progress.clear_checkpoint()
+	if error == OK:
+		progress.slot = slot
+		is_unsaved = false
+		save()
+	return error
+
+
+## True, wenn der Stand unter "Fortsetzen" zu diesem Platz gehört und mit ihm verschwindet.
+## Bei älteren Ständen ohne diese Angabe gilt das für den letzten belegten Platz.
+func is_campaign_in_slot(slot: int) -> bool:
+	var campaign := SaveService.load_campaign()
+	if campaign == null:
 		return false
-	return (UNLOCK_ALL_LEVELS and OS.is_debug_build()) or progress.is_level_unlocked(number)
+	if campaign.slot >= 0:
+		return campaign.slot == slot
+	for other in range(1, SaveService.SLOT_COUNT + 1):
+		if other != slot and SaveService.load_slot(other):
+			return false
+	return true
 
 
-## Startet ein freigeschaltetes Level. Noch nicht gebaute Level führen ins Testgelände.
+## Löscht den Platz und den Stand unter "Fortsetzen", falls er dazugehört. Ein laufendes
+## Level geht weiter, gilt danach aber als nicht gespeichert.
+func delete_slot(slot: int) -> Error:
+	var has_campaign := is_campaign_in_slot(slot)
+	var error := SaveService.delete_slot(slot)
+	if error != OK or not has_campaign:
+		return error
+	error = SaveService.delete_campaign()
+	if error == OK:
+		if get_tree().current_scene is Level and current_level > 0:
+			is_unsaved = true
+			progress.slot = 0
+		else:
+			progress = null
+	return error
+
+
+## Ersetzt den laufenden Durchgang. Liefert false, wenn der Platz leer oder unlesbar ist.
+func load_from_slot(slot: int) -> bool:
+	var data := SaveService.load_slot(slot)
+	if data == null:
+		return false
+	progress = data
+	progress.slot = slot
+	is_unsaved = false
+	if progress.checkpoint_index < 0 and progress.checkpoint_level > 0:
+		play_level(progress.checkpoint_level)
+	else:
+		continue_campaign()
+	return true
+
+
+## Admin-Modus aus dem Hauptmenü: Zum Testen sind alle Level wählbar. Im exportierten
+## Spiel (Release) hat er keine Wirkung.
+func is_admin() -> bool:
+	return OS.is_debug_build() and Settings.get_bool(Settings.ADMIN_MODE)
+
+
+## Wählbar sind geschaffte Level und das nächste, im Admin-Modus alle.
+func is_level_unlocked(number: int) -> bool:
+	return is_admin() or progress != null and progress.is_level_unlocked(number)
+
+
+## Startet ein Level. Noch nicht gebaute Level führen ins Testgelände.
 func play_level(number: int, resume := false) -> void:
+	# Ladezeit ist keine Spielzeit.
+	set_process(false)
 	if not resume:
 		_start_index = -1
 		if progress:
 			progress.clear_checkpoint()
-	if not is_level_unlocked(number):
-		push_warning("Level %d ist nicht freigeschaltet." % number)
-		return
 	var level := CAMPAIGN.get_level(number)
 	if not level.is_built():
 		play_sandbox()
 		return
+	if progress == null:
+		progress = SaveData.new()
+		is_unsaved = true
 	progress.last_played_level = number
-	SaveService.save_campaign(progress)
+	save()
 	current_level = number
 	SceneRouter.go_to(level.scene_path, level.get_display_name(), level.get_preview())
 
 
 func play_sandbox() -> void:
+	set_process(false)
 	current_level = 0
 	SceneRouter.go_to(SANDBOX, "Testgelände")
 
@@ -109,12 +186,15 @@ func complete_level() -> void:
 	set_process(false)
 	if current_level == 0 or progress == null:
 		return
-	progress.play_time_seconds += level_time
 	progress.complete_level(current_level, level_time, CAMPAIGN.get_next_built(current_level))
-	SaveService.save_campaign(progress)
+	save()
 	_start_index = -1
 
 
+## Eine nicht gespeicherte Kampagne endet hier, der bisherige Spielstand gilt wieder.
 func return_to_menu() -> void:
 	set_process(false)
+	if is_unsaved:
+		is_unsaved = false
+		progress = SaveService.load_campaign()
 	SceneRouter.go_to(MAIN_MENU)

@@ -8,7 +8,10 @@ extends CanvasLayer
 @onready var _settings: SettingsMenu = %SettingsMenu
 @onready var _workshop_button: Button = %WorkshopButton
 
-var _workshop: WorkshopMenu
+## Offene Unterseite: Fortschritt, Werkstatt oder Speicherplätze.
+var _page: Control
+## Menüpunkt, der sie geöffnet hat. Dorthin kehrt die Auswahl zurück.
+var _source: Button
 
 
 func _ready() -> void:
@@ -16,10 +19,17 @@ func _ready() -> void:
 	_resume.pressed.connect(close)
 	%Restart.pressed.connect(GameSession.restart_level)
 	_settings_button.pressed.connect(_open_settings)
-	%Quit.pressed.connect(GameSession.return_to_menu)
+	(%Quit as MenuEntry).connect_confirmed(GameSession.return_to_menu,
+			func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
 	_settings.closed.connect(_close_settings)
-	_workshop_button.visible = GameSession.progress != null and GameSession.current_level > 0
-	_workshop_button.pressed.connect(_open_workshop)
+	# Im Testgelände gibt es keinen Durchgang, den man speichern könnte.
+	var is_campaign := GameSession.progress != null and GameSession.current_level > 0
+	for button: Button in [_workshop_button, %ProgressButton, %SaveButton]:
+		button.visible = is_campaign
+	%ProgressButton.pressed.connect(func() -> void: _open_page(ProgressMenu.new(), %ProgressButton))
+	_workshop_button.pressed.connect(func() -> void: _open_page(WorkshopMenu.new(), _workshop_button))
+	%SaveButton.pressed.connect(func() -> void: _open_page(SaveMenu.new(SaveMenu.Mode.SAVE), %SaveButton))
+	%LoadButton.pressed.connect(func() -> void: _open_page(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
 	GameInput.active_gamepad_lost.connect(open)
 
 
@@ -39,8 +49,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _settings.visible:
 			_close_settings()
-		elif _workshop:
-			_close_workshop()
+		elif _page:
+			_close_page()
 		else:
 			close()
 
@@ -57,8 +67,8 @@ func open() -> void:
 
 
 func close() -> void:
-	if _workshop:
-		_close_workshop()
+	if _page:
+		_close_page()
 	hide()
 	GameInput.gameplay_active = true
 	get_tree().paused = false
@@ -70,19 +80,23 @@ func _open_settings() -> void:
 	_settings.focus_first()
 
 
-func _open_workshop() -> void:
+## [param page] braucht das Signal closed und die Methode focus_first().
+func _open_page(page: Control, source: Button) -> void:
 	_menu.hide()
-	_workshop = WorkshopMenu.new()
-	%Center.add_child(_workshop)
-	_workshop.closed.connect(_close_workshop)
-	_workshop.focus_first()
+	_page = page
+	_source = source
+	%Center.add_child(page)
+	page.connect(&"closed", _close_page)
+	page.call(&"focus_first")
 
 
-func _close_workshop() -> void:
-	_workshop.queue_free()
-	_workshop = null
+func _close_page() -> void:
+	# Sonst könnte die Maus im selben Bild noch eine Zeile darin auswählen.
+	_page.hide()
+	_page.queue_free()
+	_page = null
 	_menu.show()
-	_workshop_button.grab_focus()
+	_source.grab_focus()
 
 
 func _close_settings() -> void:

@@ -47,6 +47,12 @@ layout_mode = 2
 text = "LEVEL NEU STARTEN"
 script = ExtResource("3")
 
+[node name="ProgressButton" type="Button" parent="Center/Menu/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "KAPITELFORTSCHRITT"
+script = ExtResource("3")
+
 [node name="SettingsButton" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -57,6 +63,18 @@ script = ExtResource("3")
 unique_name_in_owner = true
 layout_mode = 2
 text = "WERKSTATT"
+script = ExtResource("3")
+
+[node name="SaveButton" type="Button" parent="Center/Menu/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SPIELSTAND SPEICHERN"
+script = ExtResource("3")
+
+[node name="LoadButton" type="Button" parent="Center/Menu/Items"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SPIELSTAND LADEN"
 script = ExtResource("3")
 
 [node name="Quit" type="Button" parent="Center/Menu/Items"]

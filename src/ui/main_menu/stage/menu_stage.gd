@@ -234,9 +234,9 @@ func _add_environment() -> void:
 ## Nur für die Figur, wie im Vorbild docs/referenz/taven_rhyl.png: kühler Himmel von links,
 ## warmer Feuerschein von rechts, dazu ein Licht von schräg oben, das das Gesicht formt.
 func _add_lights() -> void:
-	_add_spot(Vector3(-1.9, 1.9, -1.0), Color(0.58, 0.86, 1.0), 4.6, 1.45)
-	_add_spot(Vector3(2.0, 1.9, -1.0), Color(1.0, 0.70, 0.46), 4.6, 1.40)
-	_add_spot(Vector3(1.8, 2.7, 1.5), Color(1.0, 0.86, 0.72), 2.4, 1.45)
+	_add_spot(Vector3(-1.9, 1.9, -1.0), Color(0.58, 0.86, 1.0), 3.6, 1.45)
+	_add_spot(Vector3(2.0, 1.9, -1.0), Color(1.0, 0.70, 0.46), 3.8, 1.40)
+	_add_spot(Vector3(0.75, 2.75, 1.9), Color(1.0, 0.86, 0.72), 1.9, 1.45)
 	_share_shadow_map()
 	_flash.light_color = Color(1.0, 0.55, 0.22)
 	_flash.omni_range = 7.0

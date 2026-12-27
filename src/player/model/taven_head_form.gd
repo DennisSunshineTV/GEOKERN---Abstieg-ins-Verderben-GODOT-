@@ -8,8 +8,8 @@ extends RefCounted
 ## linke Seite ist negativ), y nach oben, z nach vorn. [method to_model] rechnet um.
 
 ## Augenmitte und Halbmesser des Augapfels.
-const EYE := Vector3(31.5, 0.0, 57.5)
-const EYE_RADIUS := 13.0
+const EYE := Vector3(31.5, 0.0, 56.9)
+const EYE_RADIUS := 13.8
 ## Dicke der Lider auf dem Augapfel.
 const LID := 1.5
 const EYE_HEIGHT := 1.740
@@ -47,10 +47,10 @@ static func distance(at: Vector3) -> float:
 	d = _join(d, _egg(p, Vector3(0, -99, 62), Vector3(24, 15, 21)), 10.0)
 	d = _join(d, _egg(s, Vector3(12, -103, 66), Vector3(11, 9, 13)), 9.0)
 	# Jochbein, Jochbogen, Rand der Augenhöhle, darunter die Wange
-	d = _join(d, _egg(s, Vector3(46, -20, 45), Vector3(16, 10, 16)), 14.0)
-	d = _join(d, _rod(s, Vector3(54, -15, 34), Vector3(62, -10, -4), 6.0, 5.0), 16.0)
-	d = _join(d, _rod(s, Vector3(20, -19, 62), Vector3(44, -16, 53), 7.0, 7.0), 10.0)
-	d = _join(d, _egg(s, Vector3(38, -56, 40), Vector3(18, 24, 23)), 16.0)
+	d = _join(d, _egg(s, Vector3(46, -20, 45), Vector3(16, 10, 16)), 18.0)
+	d = _join(d, _rod(s, Vector3(54, -15, 34), Vector3(62, -10, -4), 6.0, 5.0), 20.0)
+	d = _join(d, _rod(s, Vector3(20, -19, 62), Vector3(44, -16, 53), 7.0, 7.0), 14.0)
+	d = _join(d, _egg(s, Vector3(38, -54, 40), Vector3(19, 26, 25)), 20.0)
 	# Zahnbogen
 	d = _join(d, _egg(p, Vector3(0, -67, 48), Vector3(35, 26, 35)), 10.0)
 
@@ -66,25 +66,25 @@ static func distance(at: Vector3) -> float:
 	d = _cut(d, _egg(s, Vector3(17.5, 0, 82), Vector3(5.5, 8.5, 13)), 7.0)
 
 	# --- Nase ---
-	d = _join(d, _rod(s, Vector3(5, -2, 66), Vector3(10, -34, 75), 7.0, 9.0), 10.0)
-	d = _join(d, _rod(p, Vector3(0, 8, 73), Vector3(0, -28, 90), 5.8, 7.6), 7.0)
-	d = _join(d, _egg(p, Vector3(0, -35.5, 91.0), Vector3(9.8, 8.2, 11.5)), 6.0)
-	d = _join(d, _egg(p, Vector3(0, -42.0, 86.0), Vector3(7.5, 5.5, 11.0)), 5.0)
-	d = _join(d, _egg(s, Vector3(12.2, -39.5, 82), Vector3(6.4, 6.6, 9.5)), 3.6)
-	d = _cut(d, _egg(s, Vector3(7.6, -46.6, 88.0), Vector3(3.6, 3.8, 6.5)), 3.0)
+	d = _join(d, _rod(s, Vector3(5, -2, 66), Vector3(9.5, -30, 75), 6.6, 8.4), 10.0)
+	d = _join(d, _rod(p, Vector3(0, 8, 73), Vector3(0, -25, 89.5), 5.2, 6.4), 7.0)
+	d = _join(d, _egg(p, Vector3(0, -32.0, 90.5), Vector3(8.8, 7.4, 11.0)), 6.0)
+	d = _join(d, _egg(p, Vector3(0, -38.0, 86.0), Vector3(6.4, 5.2, 11.0)), 5.0)
+	d = _join(d, _egg(s, Vector3(11.8, -35.8, 81.5), Vector3(5.6, 6.0, 9.5)), 5.4)
+	d = _cut(d, _egg(s, Vector3(7.3, -42.6, 87.5), Vector3(3.5, 3.6, 6.5)), 3.0)
 
 	# --- Falten und Polster um den Mund ---
-	d = _join(d, _egg(s, Vector3(34, -35, 55), Vector3(15, 18, 16)), 10.0)
-	d = _cut(d, _rod(s, Vector3(21, -38, 82), Vector3(33, -64, 75), 2.4, 2.0), 9.0)
+	d = _join(d, _egg(s, Vector3(34, -35, 55), Vector3(15, 18, 16)), 16.0)
+	d = _cut(d, _rod(s, Vector3(20, -36, 83), Vector3(32, -62, 76.5), 1.6, 1.4), 8.0)
 
 	# --- Mund ---
-	d = _join(d, _rod(s, Vector3(0, -61.2, 83.0), Vector3(14, -62.4, 78.0), 5.0, 4.2), 4.0)
-	d = _join(d, _rod(s, Vector3(14, -62.4, 78.0), Vector3(26, -66.6, 67.0), 4.2, 2.2), 5.0)
-	d = _join(d, _rod(s, Vector3(0, -72.2, 82.0), Vector3(13, -71.6, 77.5), 5.8, 4.8), 4.0)
-	d = _join(d, _rod(s, Vector3(13, -71.6, 77.5), Vector3(25, -67.8, 67.0), 4.8, 2.2), 5.0)
-	d = _cut(d, _rod(p, Vector3(0, -49, 92.5), Vector3(0, -57, 92), 2.6, 3.0), 4.0)
-	d = _cut(d, _rod(s, Vector3(0, -66.2, 90.0), Vector3(14, -66.3, 84.5), 1.5, 1.5), 2.2)
-	d = _cut(d, _rod(s, Vector3(14, -66.3, 84.5), Vector3(28, -68.6, 71.0), 1.5, 1.6), 2.6)
+	d = _join(d, _rod(s, Vector3(0, -61.2, 83.0), Vector3(12.5, -62.2, 78.8), 5.2, 4.4), 4.0)
+	d = _join(d, _rod(s, Vector3(12.5, -62.2, 78.8), Vector3(23.5, -66.4, 69.0), 4.4, 2.2), 5.0)
+	d = _join(d, _rod(s, Vector3(0, -72.2, 82.0), Vector3(12, -71.6, 78.2), 6.0, 4.9), 4.0)
+	d = _join(d, _rod(s, Vector3(12, -71.6, 78.2), Vector3(22.5, -67.8, 69.0), 4.9, 2.2), 5.0)
+	d = _cut(d, _rod(p, Vector3(0, -46, 92.5), Vector3(0, -56, 92), 2.6, 3.0), 4.0)
+	d = _cut(d, _rod(s, Vector3(0, -66.2, 90.0), Vector3(12.5, -66.3, 85.2), 1.5, 1.5), 2.2)
+	d = _cut(d, _rod(s, Vector3(12.5, -66.3, 85.2), Vector3(25, -68.4, 73.0), 1.5, 1.6), 2.6)
 	d = _cut(d, _rod(s, Vector3(0, -84.5, 90.5), Vector3(14, -84, 87), 6.0, 5.0), 9.0)
 
 	# --- Geschlossene Lider über dem Augapfel, Lidfurche ---

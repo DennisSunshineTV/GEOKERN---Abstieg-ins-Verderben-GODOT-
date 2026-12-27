@@ -1,10 +1,12 @@
 class_name ResultsScreen
 extends CanvasLayer
-## Auswertung nach einem Level mit Zugang zur Werkstatt.
+## Auswertung nach einem Level mit Zugang zur Werkstatt und zu den Speicherplätzen.
 
 var _director: LevelDirector
 var _menu := PanelContainer.new()
-var _workshop: WorkshopMenu
+## Offene Unterseite und der Menüpunkt, der sie geöffnet hat.
+var _page: Control
+var _source: MenuEntry
 var _next := MenuEntry.new()
 var _shop := MenuEntry.new()
 
@@ -46,11 +48,17 @@ func _ready() -> void:
 	box.add_child(_next)
 	_shop.name = "Workshop"
 	_shop.text = "WERKSTATT"
-	_shop.pressed.connect(_open_workshop)
+	_shop.pressed.connect(func() -> void: _open_page(WorkshopMenu.new(), _shop))
 	box.add_child(_shop)
+	var save := MenuEntry.new()
+	save.name = "Save"
+	save.text = "SPIELSTAND SPEICHERN"
+	save.visible = progress != null
+	save.pressed.connect(func() -> void: _open_page(SaveMenu.new(SaveMenu.Mode.SAVE), save))
+	box.add_child(save)
 	var quit := MenuEntry.new()
 	quit.text = "HAUPTMENÜ"
-	quit.pressed.connect(GameSession.return_to_menu)
+	quit.connect_confirmed(GameSession.return_to_menu, func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
 	box.add_child(quit)
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -59,18 +67,24 @@ func _ready() -> void:
 	(_next if next > 0 else _shop).grab_focus()
 
 
-func _open_workshop() -> void:
+## [param page] braucht das Signal closed und die Methode focus_first().
+func _open_page(page: Control, source: MenuEntry) -> void:
 	_menu.hide()
-	_workshop = WorkshopMenu.new()
-	add_child(_workshop)
-	_workshop.closed.connect(_close_workshop)
-	_workshop.focus_first()
+	_page = page
+	_source = source
+	add_child(page)
+	page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	page.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	page.grow_vertical = Control.GROW_DIRECTION_BOTH
+	page.connect(&"closed", _close_page)
+	page.call(&"focus_first")
 
 
-func _close_workshop() -> void:
-	_workshop.queue_free()
+func _close_page() -> void:
+	_page.hide()
+	_page.queue_free()
 	_menu.show()
-	_shop.grab_focus()
+	_source.grab_focus()
 
 
 func _add(parent: Node, text: String, variation: StringName) -> Label:

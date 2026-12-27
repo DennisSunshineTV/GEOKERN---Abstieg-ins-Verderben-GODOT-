@@ -74,7 +74,7 @@ void fragment() {
 		NORMAL = normalize(NORMAL - (along * slope.x + up * slope.y) * relief_strength);
 	}
 	float upward = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	EMISSION = glint + rim_color * edge_light(NORMAL, VIEW, upward, rim) + room_fill(ALBEDO, upward, 0.0) * open;
+	EMISSION = glint + rim_color * edge_light(NORMAL, VIEW, upward, rim) + room_fill(ALBEDO, upward, 0.0) * 1.2 * open;
 	AO = open;
 	AO_LIGHT_AFFECT = 0.15;
 }
@@ -82,8 +82,10 @@ void fragment() {
 void light() {
 	float facing = dot(NORMAL, LIGHT);
 	vec3 power = tame_light(LIGHT_COLOR) * ATTENUATION;
+	// Helle Haut brennt früher aus als dunkler Stoff.
+	power /= 1.0 + 0.10 * max(power.r, max(power.g, power.b));
 	// Unter der Haut streut das Licht, Rot am weitesten: Schattengrenzen werden warm und weich.
-	vec3 wrap = vec3(0.20, 0.12, 0.09) * soft;
+	vec3 wrap = vec3(0.17, 0.135, 0.115) * soft;
 	vec3 lit = clamp((facing + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0, 1.0);
 	DIFFUSE_LIGHT += lit * power / PI;
 	if (facing > 0.0) {

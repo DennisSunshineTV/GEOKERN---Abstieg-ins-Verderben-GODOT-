@@ -3,8 +3,14 @@ extends Node
 ##
 ## Geschrieben wird zuerst in eine temporäre Datei. Der vorherige Stand bleibt als
 ## Sicherung erhalten, damit ein Absturz beim Speichern nie den Fortschritt kostet.
+##
+## "campaign" ist der laufende Durchgang und wird automatisch gespeichert. Daneben gibt es
+## [constant SLOT_COUNT] Plätze, die nur der Spieler selbst belegt.
 
 signal saved
+
+const CAMPAIGN := "campaign"
+const SLOT_COUNT := 5
 
 var directory := "user://saves"
 
@@ -13,19 +19,67 @@ func has_save() -> bool:
 	return load_campaign() != null
 
 
+## True, wenn mindestens ein Speicherplatz belegt ist.
+func has_slots() -> bool:
+	return range(1, SLOT_COUNT + 1).any(func(slot: int) -> bool: return load_slot(slot) != null)
+
+
 func load_campaign() -> SaveData:
-	for path: String in [_main_path(), _backup_path()]:
+	return _load(CAMPAIGN)
+
+
+func save_campaign(data: SaveData) -> Error:
+	var error := _save(CAMPAIGN, data)
+	if error == OK:
+		saved.emit()
+	return error
+
+
+## Spielstand auf Platz 1 bis [constant SLOT_COUNT], null = leer.
+func load_slot(slot: int) -> SaveData:
+	return _load(_slot_name(slot))
+
+
+func save_slot(slot: int, data: SaveData) -> Error:
+	return _save(_slot_name(slot), data)
+
+
+func delete_slot(slot: int) -> Error:
+	return _delete(_slot_name(slot))
+
+
+func delete_campaign() -> Error:
+	return _delete(CAMPAIGN)
+
+
+## Löscht auch die Sicherung, sonst käme der Stand beim nächsten Lesen zurück.
+func _delete(title: String) -> Error:
+	for path: String in [_main_path(title), _backup_path(title)]:
+		if FileAccess.file_exists(path):
+			var error := DirAccess.remove_absolute(path)
+			if error != OK:
+				return _fail(error)
+	return OK
+
+
+func _slot_name(slot: int) -> String:
+	return "slot_%d" % slot
+
+
+func _load(title: String) -> SaveData:
+	for path: String in [_main_path(title), _backup_path(title)]:
 		var data := _read(path)
 		if data:
 			return data
 	return null
 
 
-func save_campaign(data: SaveData) -> Error:
+func _save(title: String, data: SaveData) -> Error:
+	data.saved_at = int(Time.get_unix_time_from_system())
 	var error := DirAccess.make_dir_recursive_absolute(directory)
 	if error != OK:
 		return _fail(error)
-	var temporary := directory.path_join("campaign.tmp")
+	var temporary := directory.path_join(title + ".tmp")
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return _fail(FileAccess.get_open_error())
@@ -35,23 +89,20 @@ func save_campaign(data: SaveData) -> Error:
 	if error != OK:
 		return _fail(error)
 	# Nur einen lesbaren Stand sichern. Eine defekte Datei darf die Sicherung nicht ersetzen.
-	if _read(_main_path()):
-		error = DirAccess.rename_absolute(_main_path(), _backup_path())
+	if _read(_main_path(title)):
+		error = DirAccess.rename_absolute(_main_path(title), _backup_path(title))
 		if error != OK:
 			return _fail(error)
-	error = DirAccess.rename_absolute(temporary, _main_path())
-	if error != OK:
-		return _fail(error)
-	saved.emit()
-	return OK
+	error = DirAccess.rename_absolute(temporary, _main_path(title))
+	return OK if error == OK else _fail(error)
 
 
-func _main_path() -> String:
-	return directory.path_join("campaign.json")
+func _main_path(title: String) -> String:
+	return directory.path_join(title + ".json")
 
 
-func _backup_path() -> String:
-	return directory.path_join("campaign.backup.json")
+func _backup_path(title: String) -> String:
+	return directory.path_join(title + ".backup.json")
 
 
 func _read(path: String) -> SaveData:

@@ -1,7 +1,8 @@
 class_name TabStrip
 extends HBoxContainer
 ## Reiterleiste mit wandernder Unterstreichung. Geblättert wird mit den Schultertasten,
-## per Mausklick und auf Wunsch auch mit links und rechts.
+## per Mausklick und auf Wunsch auch mit links und rechts. Unterreiter ([member is_nested])
+## lassen die Schultertasten frei und sind stattdessen selbst anwählbar.
 
 signal selected(index: int)
 
@@ -13,6 +14,8 @@ const MOVE_TIME := 0.2
 
 ## Links und rechts blättern ebenfalls. Nur sinnvoll neben senkrechten Listen.
 var uses_arrows := false
+## Vor [method setup] setzen.
+var is_nested := false
 var current := -1
 var _tabs: Array[Button] = []
 var _line := Rect2()
@@ -26,7 +29,12 @@ func _init() -> void:
 
 func setup(titles: PackedStringArray, font_size := 23) -> void:
 	custom_minimum_size.y = HEIGHT + 6.0
-	add_child(_create_hint(BACK))
+	if is_nested:
+		focus_mode = FOCUS_ALL
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+	else:
+		add_child(_create_hint(BACK))
 	for index in titles.size():
 		var tab := Button.new()
 		tab.theme_type_variation = &"MenuEntrySlim"
@@ -34,15 +42,23 @@ func setup(titles: PackedStringArray, font_size := 23) -> void:
 		# Die Auswahl bleibt in der Liste darunter.
 		tab.focus_mode = FOCUS_NONE
 		tab.pressed.connect(select.bind(index))
+		if is_nested:
+			tab.pressed.connect(grab_focus)
 		add_child(tab)
 		_tabs.append(tab)
 		set_title(index, titles[index])
-	add_child(_create_hint(FORWARD))
+	if not is_nested:
+		add_child(_create_hint(FORWARD))
 	sort_children.connect(_move_line)
 
 
 func set_title(index: int, title: String) -> void:
 	_tabs[index].text = title.to_upper()
+
+
+## Versteckte Reiter werden beim Blättern übersprungen.
+func set_tab_visible(index: int, is_shown: bool) -> void:
+	_tabs[index].visible = is_shown
 
 
 func select(index: int, is_silent := false) -> void:
@@ -60,8 +76,20 @@ func select(index: int, is_silent := false) -> void:
 	selected.emit(index)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if not is_nested:
+		return
+	# Ohne Umlauf: Ein gehaltener Stick meldet sich mehrmals.
+	if event.is_action(&"ui_left") or event.is_action(&"ui_right"):
+		accept_event()
+		if event.is_action_pressed(&"ui_left"):
+			select(maxi(current - 1, 0))
+		elif event.is_action_pressed(&"ui_right"):
+			select(mini(current + 1, _tabs.size() - 1))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _tabs.is_empty():
+	if is_nested or not is_visible_in_tree() or _tabs.is_empty():
 		return
 	var step := 0
 	if event.is_action_pressed(BACK) or uses_arrows and event.is_action_pressed(&"ui_left"):
@@ -70,10 +98,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		step = 1
 	if step != 0:
 		get_viewport().set_input_as_handled()
-		select(current + step)
+		var next := wrapi(current + step, 0, _tabs.size())
+		while not _tabs[next].visible and next != current:
+			next = wrapi(next + step, 0, _tabs.size())
+		select(next)
 
 
 func _draw() -> void:
+	if is_nested and has_focus():
+		draw_rect(Rect2(0.0, 0.0, size.x, HEIGHT), Color(UiPalette.AMBER, 0.16))
+		draw_rect(Rect2(0.0, 0.0, 5.0, HEIGHT), UiPalette.AMBER)
 	draw_rect(_line, UiPalette.AMBER)
 
 

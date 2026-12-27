@@ -14,6 +14,9 @@ const DIFFICULTIES: Dictionary[StringName, Array] = {
 	&"Hard": [SaveData.Difficulty.HARD, "Treffer schmerzen anderthalbmal so stark, Gegner halten mehr aus und schießen schneller."],
 }
 
+const SAVE_NOTE_NEW := "Speichere im Pausenmenü. Ohne Speichern geht die Kampagne beim Verlassen verloren."
+const SAVE_NOTE_OLD := "Dein bisheriger Spielstand bleibt erhalten, bis du die neue Kampagne im Spiel selbst speicherst."
+
 var _page: Control
 var _overlay: Control
 var _motion: Tween
@@ -37,20 +40,29 @@ func _ready() -> void:
 	Sound.play_ambience(-1)
 	_show_progress()
 	%Sandbox.visible = OS.is_debug_build()
+	%AdminMode.visible = OS.is_debug_build()
+	_show_admin_mode()
 
 	_continue.pressed.connect(GameSession.continue_campaign)
 	_new_campaign.pressed.connect(_open_page.bind(_difficulty_page, _new_campaign))
 	_chapters_button.pressed.connect(_open_page.bind(_chapter_page, _chapters_button))
 	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
-	%WorkshopButton.pressed.connect(_open_overlay.bind(WorkshopMenu, %WorkshopButton))
-	%ArchiveButton.pressed.connect(_open_overlay.bind(ArchiveMenu, %ArchiveButton))
+	%LoadButton.pressed.connect(func() -> void: _open_overlay(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
+	%WorkshopButton.pressed.connect(func() -> void: _open_overlay(WorkshopMenu.new(), %WorkshopButton))
+	%ArchiveButton.pressed.connect(func() -> void: _open_overlay(ArchiveMenu.new(), %ArchiveButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
+	%AdminMode.pressed.connect(func() -> void:
+		Settings.set_value(Settings.ADMIN_MODE, not Settings.get_bool(Settings.ADMIN_MODE))
+		_show_admin_mode())
 	%Quit.pressed.connect(get_tree().quit)
 	for id in DIFFICULTIES:
 		var button := get_node("%" + id) as Button
 		button.pressed.connect(GameSession.start_new_campaign.bind(DIFFICULTIES[id][0]))
 		button.focus_entered.connect(%DifficultyText.set_text.bind(DIFFICULTIES[id][1]))
-	_settings_page.closed.connect(_show_page.bind(_main_page))
+	_settings_page.closed.connect(func() -> void:
+		# "Standardwerte" setzt auch den Admin-Modus zurück.
+		_show_admin_mode()
+		_show_page(_main_page))
 	if GameSession.progress:
 		_source = _continue
 	_show_page(_main_page)
@@ -66,8 +78,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Zeigt den Spielstand. Ohne Spielstand bleiben nur die Punkte, die etwas bewirken.
 func _show_progress() -> void:
 	var progress := GameSession.progress
-	for node: Control in [_continue, _chapters_button, %WorkshopButton, %ArchiveButton, %OverwriteWarning, %Status]:
+	%LoadButton.visible = SaveService.has_slots()
+	for node: Control in [_continue, _chapters_button, %WorkshopButton, %ArchiveButton, %Status]:
 		node.visible = progress != null
+	%SaveNote.text = SAVE_NOTE_NEW if progress == null else SAVE_NOTE_OLD
 	if progress == null:
 		return
 	var is_resumed := progress.checkpoint_level > 0
@@ -81,30 +95,48 @@ func _show_progress() -> void:
 	%Difficulty.show_value(["LEICHT", "NORMAL", "SCHWER"][progress.difficulty])
 
 
+## Im Admin-Modus ist die Kapitelwahl auch ohne Spielstand offen.
+func _show_admin_mode() -> void:
+	(%AdminMode as MenuEntry).detail = "AN" if Settings.get_bool(Settings.ADMIN_MODE) else "AUS"
+	_chapters_button.visible = GameSession.progress != null or GameSession.is_admin()
+	%Shards.visible = GameSession.is_admin()
+	if GameSession.is_admin() and GameSession.progress:
+		var found := 0
+		var total := 0
+		for chapter in GameSession.CAMPAIGN.chapters:
+			for level in chapter.levels:
+				found += GameSession.progress.count_shards(level.number)
+				total += level.count_shards()
+		%Shards.show_value(str(found), str(total))
+
+
 func _open_page(page: Control, source: Button) -> void:
 	_source = source
 	_show_page(page)
 
 
-## Werkstatt oder Archiv liegen über der Hauptseite.
-func _open_overlay(type: GDScript, source: Button) -> void:
+## Speicherplätze, Werkstatt und Archiv liegen über der Hauptseite.
+func _open_overlay(overlay: Control, source: Button) -> void:
 	_source = source
 	_main_page.hide()
-	_overlay = type.new()
+	_overlay = overlay
 	_pages.add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
 	_overlay.grow_horizontal = GROW_DIRECTION_END
 	_overlay.grow_vertical = GROW_DIRECTION_BOTH
 	_overlay.connect(&"closed", _close_overlay)
 	_overlay.call(&"focus_first")
-	_set_scene(false, &"workshop" if type == WorkshopMenu else &"mission")
+	_set_scene(false, &"workshop" if overlay is WorkshopMenu else &"mission")
 	_animate_page(_overlay)
 
 
 func _close_overlay() -> void:
+	# Sonst könnte die Maus im selben Bild noch eine Zeile darin auswählen.
+	_overlay.hide()
 	_overlay.queue_free()
 	_overlay = null
 	_show_progress()
+	_show_admin_mode()
 	_show_page(_main_page)
 
 
@@ -116,7 +148,8 @@ func _show_page(page: Control) -> void:
 	_animate_page(page)
 	match page:
 		_main_page:
-			_source.grab_focus()
+			# Nach dem Löschen des letzten Spielstands fehlt der Punkt, von dem man kam.
+			(_source if _source.visible else _new_campaign).grab_focus()
 		_difficulty_page:
 			%Normal.grab_focus()
 		_chapter_page:

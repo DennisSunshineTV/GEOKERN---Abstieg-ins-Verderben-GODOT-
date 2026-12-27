@@ -2,6 +2,7 @@ class_name ChapterPage
 extends Control
 ## Kapitelwahl: oben die fünf Kapitel, links ihre zehn Level untereinander, rechts die
 ## Einsatzvorschau zum gewählten Level. Links, rechts und die Schultertasten blättern.
+## Gesperrte Level und Kapitel ohne offenes Level fehlen, im Admin-Modus ist alles da.
 
 const LIST_WIDTH := 640.0
 const TOP := 156.0
@@ -36,6 +37,11 @@ func _ready() -> void:
 func open() -> void:
 	var campaign := GameSession.CAMPAIGN
 	var number := GameSession.progress.last_played_level if GameSession.progress else 1
+	if not GameSession.is_level_unlocked(number):
+		number = GameSession.progress.highest_unlocked_level
+	for index in campaign.chapters.size():
+		_tabs.set_tab_visible(index, campaign.chapters[index].levels.any(
+				func(level: LevelData) -> bool: return GameSession.is_level_unlocked(level.number)))
 	var chapter := maxi(campaign.get_chapter_index(number), 0)
 	_row = maxi(campaign.chapters[chapter].levels.find(campaign.get_level(number)), 0)
 	if chapter == _tabs.current:
@@ -69,9 +75,6 @@ func _add_list() -> void:
 		entry.pressed.connect(_play)
 		list.add_child(entry)
 		_entries.append(entry)
-	# Oben und unten geht es im Kreis.
-	_entries[0].focus_neighbor_top = _entries[-1].get_path()
-	_entries[-1].focus_neighbor_bottom = _entries[0].get_path()
 
 
 func _show_chapter(index: int) -> void:
@@ -80,15 +83,24 @@ func _show_chapter(index: int) -> void:
 	_region.text = "KAPITEL %s   /   %s" % [chapter.numeral, chapter.region.to_upper()]
 	for k in _entries.size():
 		_fill_entry(_entries[k], chapter.levels[k])
+	var shown := _entries.filter(func(entry: MenuEntry) -> bool: return entry.visible)
+	# Oben und unten geht es im Kreis.
+	for entry: MenuEntry in shown:
+		entry.focus_neighbor_top = NodePath()
+		entry.focus_neighbor_bottom = NodePath()
+	shown[0].focus_neighbor_top = shown[-1].get_path()
+	shown[-1].focus_neighbor_bottom = shown[0].get_path()
+	if not _entries[_row].visible:
+		_row = _entries.find(shown[-1])
 	_entries[_row].grab_focus()
 	_select_row(_row)
 
 
 func _fill_entry(entry: MenuEntry, level: LevelData) -> void:
-	var is_open := GameSession.is_level_unlocked(level.number) and level.is_built()
+	entry.visible = GameSession.is_level_unlocked(level.number)
 	entry.text = "%02d   %s" % [level.number, level.title.to_upper()]
-	# Gesperrte Level bleiben anwählbar, damit man ihre Vorschau sieht.
-	entry.disabled = not is_open
+	# Noch nicht gebaute Level bleiben anwählbar, damit man ihre Vorschau sieht.
+	entry.disabled = not level.is_built()
 	entry.focus_mode = FOCUS_ALL
 	entry.detail = LevelBriefing.get_state_text(level)
 	entry.refresh()

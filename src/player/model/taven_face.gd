@@ -33,15 +33,15 @@ const EAR_SPOT := Rect2(0.004, 0.004, 0.11, 0.20)
 const NECK_SPOT := Rect2(0.886, 0.004, 0.11, 0.20)
 
 ## Lidspalte: Winkel zur Nase und zur Schläfe, Felder je Lid.
-const EYE_INNER := -0.95
-const EYE_OUTER := 1.05
+const EYE_INNER := -0.98
+const EYE_OUTER := 1.08
 const LID_STEPS := 18
 ## Ausschnitt um das Auge, den die Lider füllen: Mitte und Halbmesser.
 const LID_CENTER := Vector2(31.5, 1.0)
 const LID_REACH := Vector2(17.5, 13.5)
 ## Verlauf der Brauen: Abstand zur Mitte und Höhe.
 const BROW_SIDES: PackedFloat32Array = [5.0, 9.0, 16.0, 25.0, 34.0, 42.0, 50.0, 57.0]
-const BROW_LINE: PackedFloat32Array = [8.2, 9.2, 11.1, 13.1, 14.8, 15.2, 12.4, 8.0]
+const BROW_LINE: PackedFloat32Array = [7.4, 8.4, 10.4, 12.6, 14.3, 14.6, 12.2, 8.4]
 
 
 func sculpt(sculptor: MeshSculptor) -> void:
@@ -127,7 +127,7 @@ func _skin(sculptor: MeshSculptor) -> void:
 ## Kopfhaut darunter weg.
 static func _sink(spot: Vector3) -> Vector3:
 	if spot.z < 30.0:
-		var deep := 4.0 * smoothstep(NECK_FROM, NECK_FROM - 14.0, spot.y)
+		var deep := 8.0 * smoothstep(NECK_FROM, NECK_FROM - 24.0, spot.y)
 		return spot - Vector3(spot.x, 0, spot.z + 22.0).normalized() * deep
 	var away := ((Vector2(absf(spot.x), spot.y) - LID_CENTER) / LID_REACH).length()
 	spot.z -= 0.3 * smoothstep(1.0, 0.95, away) + 16.0 * smoothstep(0.92, 0.52, away)
@@ -163,9 +163,9 @@ static func _get_margin(step: float) -> Vector3:
 	# Der innere Winkel liegt tiefer. Das Oberlid hängt schwer, das Unterlid ist angespannt.
 	var lift := lerpf(-0.115, 0.015, t)
 	if is_upper:
-		lift += 0.300 * pow(sin(PI * pow(t, 0.86)), 0.80)
+		lift += 0.360 * pow(sin(PI * pow(t, 0.86)), 0.80)
 	else:
-		lift -= 0.300 * pow(sin(PI * pow(t, 1.18)), 0.85)
+		lift -= 0.315 * pow(sin(PI * pow(t, 1.18)), 0.85)
 	return Vector3(sin(turn) * cos(lift), sin(lift), cos(turn) * cos(lift))
 
 
@@ -385,9 +385,9 @@ func _neck(sculptor: MeshSculptor) -> void:
 		# Unter dem Kiefer und im Kragen liegt der Hals im Schatten.
 		var height: float = grid[row][column].y
 		var front := smoothstep(-20.0, 20.0, grid[row][column].z)
-		var light := lerpf(lerpf(0.94, 0.72, front), 1.0, smoothstep(-104.0, -124.0, height)) * lerpf(0.5, 1.0, smoothstep(-152.0, -134.0, height))
+		var light := lerpf(lerpf(0.97, 0.86, front), 1.0, smoothstep(-104.0, -124.0, height)) * lerpf(0.5, 1.0, smoothstep(-152.0, -134.0, height))
 		var across := pingpong(column * 4.0 / COLUMNS, 1.0)
-		var down := maxf(clampf(inverse_lerp(-96.0, -150.0, height), 0.0, 1.0), (0.70 + 0.30 * pingpong(height * 0.03, 1.0)) * (1.0 - front))
+		var down := 0.64 + 0.34 * pingpong(height * 0.02, 1.0)
 		return Finish.skin(NECK_SPOT.position + NECK_SPOT.size * Vector2(across, down), Color(light, light * 0.97, light * 0.95)), weights)
 
 
@@ -396,27 +396,27 @@ func _neck(sculptor: MeshSculptor) -> void:
 ## Bartdichte von 0 bis 1. [param p] liegt auf der Haut, [param angle] zeigt zur Seite.
 static func get_beard(p: Vector3, angle: float) -> float:
 	const TURNS: PackedFloat32Array = [0.0, 0.26, 0.40, 0.56, 0.75, 0.95, 1.15, 1.32, 1.45, 1.60, 1.80]
-	const TOPS: PackedFloat32Array = [-87.0, -84.5, -72.0, -68.0, -62.0, -53.0, -39.0, -18.0, 2.0, 14.0, 20.0]
-	const TIPS: PackedFloat32Array = [-48.5, -49.5, -52.5, -57.5, -65.0, -72.0, -80.0]
+	const TOPS: PackedFloat32Array = [-84.0, -81.0, -71.0, -66.0, -59.0, -49.0, -35.0, -15.0, 4.0, 16.0, 22.0]
+	const TIPS: PackedFloat32Array = [-46.5, -47.5, -51.0, -56.5, -64.0, -71.0, -79.0]
 	var x := absf(p.x)
 	var turn := absf(angle)
 	# Kiefer, Kinn und Koteletten
-	var soft := lerpf(4.0, 17.0, smoothstep(0.40, 0.75, turn))
+	var soft := lerpf(6.0, 26.0, smoothstep(0.36, 0.75, turn))
 	var beard := smoothstep(soft * 0.45, -soft, p.y - _profile(turn, TURNS, TOPS))
 	# Schnurrbart, der neben den Mundwinkeln in den Bart läuft
 	const SIDES: PackedFloat32Array = [0.0, 8.0, 16.0, 24.0, 30.0, 34.0, 38.0]
 	var line := get_lip_line(x)
 	var top := _profile(x, SIDES, TIPS)
-	var lip_top := line + lerpf(5.2, 0.9, smoothstep(2.0, 26.0, x))
+	var lip_top := line + lerpf(6.0, 0.9, smoothstep(2.0, 23.5, x))
 	var moustache := smoothstep(1.4, -1.6, p.y - top) * smoothstep(36.5, 32.0, x)
-	moustache *= smoothstep(lip_top - 0.9, lip_top + 1.3, p.y) if x < 27.0 else smoothstep(25.0, 28.5, x)
+	moustache *= smoothstep(lip_top - 0.9, lip_top + 1.3, p.y) if x < 24.5 else smoothstep(22.5, 26.0, x)
 	beard = maxf(beard, moustache * smoothstep(-96.0, -84.0, p.y))
 	# Unterlippenbart, daneben kahle Stellen
 	beard = maxf(beard, 0.95 * _bump(x, 0.0, 8.5) * smoothstep(-76.0, -79.5, p.y))
-	beard *= 1.0 - 0.85 * _bump(x, 17.0, 6.5) * _bump(p.y, -82.5, 5.5)
+	beard *= 1.0 - 0.45 * _bump(x, 16.0, 6.0) * _bump(p.y, -82.5, 5.5)
 	# Lippen bleiben frei.
 	var from_line := p.y - line
-	var lips := Vector2(x / 28.0, from_line / (5.2 if from_line > 0.0 else 9.0)).length()
+	var lips := Vector2(x / 25.5, from_line / (5.8 if from_line > 0.0 else 9.0)).length()
 	if turn < 0.6:
 		beard *= smoothstep(0.86, 1.08, lips)
 	# Unter dem Kinn läuft er zum Hals aus.
@@ -424,7 +424,7 @@ static func get_beard(p: Vector3, angle: float) -> float:
 
 
 static func get_lip_line(x: float) -> float:
-	return -66.2 - 2.4 * smoothstep(12.0, 28.0, x)
+	return -66.2 - 2.0 * smoothstep(10.0, 25.0, x)
 
 
 static func get_beard_way(p: Vector3, angle: float) -> Vector2:
@@ -438,7 +438,7 @@ static func get_beard_way(p: Vector3, angle: float) -> Vector2:
 
 ## Kräftige gerade Brauen, innen tief, außen abfallend. Die linke steht eine Spur höher.
 static func get_brow(p: Vector3) -> float:
-	const HALF: PackedFloat32Array = [1.8, 3.0, 4.1, 4.4, 4.1, 3.4, 2.4, 1.0]
+	const HALF: PackedFloat32Array = [1.8, 2.9, 3.8, 4.1, 3.8, 3.1, 2.2, 1.0]
 	var x := absf(p.x)
 	if p.z < 20.0 or x > 60.0:
 		return 0.0

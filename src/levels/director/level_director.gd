@@ -147,7 +147,7 @@ func get_marker() -> Vector3:
 	if stage != Stage.EXPLORE:
 		return Vector3.INF
 	if active:
-		return active.get_marker() if active.kind != Encounter.Kind.CLEAR else Vector3.INF
+		return active.get_marker() if active.is_left or active.kind != Encounter.Kind.CLEAR else Vector3.INF
 	for encounter in encounters:
 		if encounter.state != Encounter.State.DONE:
 			return encounter.get_marker()
@@ -318,7 +318,7 @@ func _on_stand_reached() -> void:
 	if GameSession.progress and GameSession.current_level > 0:
 		GameSession.progress.set_checkpoint(number, FinalRepair.SAVE_INDEX)
 		GameSession.save()
-	hud.toast("Steuerstand erreicht", "Fortschritt gespeichert")
+	hud.toast("Steuerstand erreicht", _get_save_note())
 	hud.radio(Story.FINALE.stand, true)
 
 
@@ -357,7 +357,32 @@ func _on_finale_finished() -> void:
 	var ending := Ending.new(self)
 	add_child(ending)
 	await ending.play()
+	if GameSession.is_unsaved:
+		await _offer_saving()
 	GameSession.return_to_menu()
+
+
+## Letzte Gelegenheit, eine nie gespeicherte Kampagne zu behalten.
+func _offer_saving() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = UiPalette.INK
+	layer.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	layer.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var menu := SaveMenu.new(SaveMenu.Mode.SAVE)
+	center.add_child(menu)
+	GameInput.gameplay_active = false
+	menu.focus_first()
+	await menu.closed
+
+
+func _get_save_note() -> String:
+	return "Noch nicht gespeichert (Pause > Spielstand speichern)" if GameSession.is_unsaved else "Fortschritt gespeichert"
 
 
 # --- Zwischensequenzen --------------------------------------------------------
@@ -525,8 +550,8 @@ func get_respawn() -> Variant:
 # --- Aufstellen ---------------------------------------------------------------
 
 func _place_pickups() -> void:
-	for spot in layout.cores:
-		pickups.add(Pickups.Kind.CORE, spot)
+	for k in layout.cores.size():
+		pickups.add(Pickups.Kind.CORE, layout.cores[k], k)
 	for spot in layout.health:
 		pickups.add(Pickups.Kind.HEALTH, spot)
 	for k in layout.data.size():
@@ -744,6 +769,9 @@ func _on_collected(kind: Pickups.Kind, index: int) -> void:
 	match kind:
 		Pickups.Kind.CORE:
 			_add_cores(1)
+			# Kerne aus Gegnern und Kisten haben keine Nummer.
+			if index >= 0 and GameSession.progress:
+				GameSession.progress.add_shard(number, index)
 		Pickups.Kind.DATA:
 			if GameSession.progress:
 				GameSession.progress.add_data_core(number, index)
@@ -771,7 +799,7 @@ func _on_checkpoint_reached(index: int) -> void:
 	if GameSession.progress and GameSession.current_level > 0:
 		GameSession.progress.set_checkpoint(number, index)
 		GameSession.save()
-	hud.toast("Rücksetzpunkt erreicht", "Fortschritt gespeichert")
+	hud.toast("Rücksetzpunkt erreicht", _get_save_note())
 
 
 func _update_progress(at: Vector3) -> void:

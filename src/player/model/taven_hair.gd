@@ -54,7 +54,7 @@ func sculpt(sculptor: MeshSculptor) -> void:
 ## Höhe des Haaransatzes: Geheimratsecken, Schläfe, Kotelette vor dem Ohr, Nacken.
 static func get_hairline(angle: float) -> float:
 	const TURNS: PackedFloat32Array = [0.0, 0.25, 0.50, 0.70, 0.82, 0.93, 1.04, 1.18, 1.36, 1.52, 1.66, 1.90, 2.12, 2.35, 2.60, 3.15]
-	const LINES: PackedFloat32Array = [62.0, 65.0, 68.0, 64.0, 50.0, 28.0, 8.0, -6.0, -16.0, -10.0, 14.0, 13.0, -8.0, -46.0, -68.0, -74.0]
+	const LINES: PackedFloat32Array = [57.0, 60.0, 62.5, 58.0, 44.0, 24.0, 6.0, -6.0, -16.0, -10.0, 14.0, 13.0, -8.0, -46.0, -68.0, -74.0]
 	return TavenFace._profile(absf(angle), TURNS, LINES)
 
 
@@ -105,22 +105,32 @@ func _get_volume(way: Vector3) -> float:
 
 ## Kopfhaut unter den Büscheln. Der Rand taucht in die Haut ein.
 func _cap() -> void:
-	const COLUMNS := 48
-	const ROWS := 12
+	const COLUMNS := 144
+	const ROWS := 16
 	var grid: Array[PackedVector3Array] = []
 	var weights := []
 	for row in ROWS + 1:
 		var line := PackedVector3Array()
 		for column in COLUMNS + 1:
 			var angle := TAU * column / COLUMNS - PI
-			var from := get_hairline(angle) + 2.0
-			var tilt := lerpf(asin(clampf((from - HUB.y) / 92.0, -0.95, 0.95)), PI * 0.5, float(row) / ROWS)
+			var from := get_hairline(angle) + 5.0
+			var tilt := lerpf(_find_tilt(angle, from), PI * 0.5, float(row) / ROWS)
 			var way := Vector3(sin(angle) * cos(tilt), sin(tilt), cos(angle) * cos(tilt))
 			line.append(Form.to_model(HUB + way * (_get_radius(way) + _get_volume(way) * 0.50 - 1.8)))
 		grid.append(line)
 		weights.append(HEAD)
 	_sculptor.surface(grid, weights, func(row: int, column: int) -> Finish:
-		return Finish.hair(_get_uv(column % 6, 0.42, 0.02 + 0.10 * row / ROWS), HAIR.darkened(0.45)), true)
+		# Nur die dichte Mitte eines Büschels, sonst blitzt die Kopfhaut durch.
+		return Finish.hair(_get_uv(0, 0.40 + 0.20 * (column % 2), 0.20 + 0.10 * row / ROWS), HAIR.darkened(0.75)), true)
+
+
+## Neigung, unter der die Haut in Richtung [param angle] auf der Höhe [param height] liegt.
+func _find_tilt(angle: float, height: float) -> float:
+	var tilt := 0.0
+	for step in 8:
+		var way := Vector3(sin(angle) * cos(tilt), sin(tilt), cos(angle) * cos(tilt))
+		tilt = lerpf(tilt, asin(clampf((height - HUB.y) / _get_radius(way), -0.95, 0.95)), 0.8)
+	return tilt
 
 
 # --- Frisur --------------------------------------------------------------------
@@ -211,10 +221,18 @@ func _get_flow(way: Vector3) -> Vector3:
 
 ## Haaransatz über der Stirn, dicht und mit feinen Enden.
 func _hairline() -> void:
-	for k in 46:
-		var angle := lerpf(-1.10, 1.10, (k + _random.randf_range(-0.35, 0.35)) / 45.0)
-		var spot := Vector3(sin(angle) * 74.0, get_hairline(angle) + _random.randf_range(1.5, 6.0), cos(angle) * 74.0)
-		_tuft((spot - HUB).normalized(), _random.randf_range(0.75, 1.05), 2)
+	for k in 84:
+		var angle := lerpf(-1.10, 1.10, (k + _random.randf_range(-0.35, 0.35)) / 83.0)
+		var spot := Vector3(sin(angle) * 74.0, get_hairline(angle) + _random.randf_range(-0.5, 7.0), cos(angle) * 74.0)
+		_tuft((spot - HUB).normalized(), _random.randf_range(0.55, 1.05), 2)
+	# Feine Strähnen hängen über den Rand, sonst wirkt der Ansatz wie abgeschnitten.
+	for k in 150:
+		var angle := lerpf(-1.15, 1.15, (k + _random.randf()) / 150.0)
+		var spot := Vector3(sin(angle) * 74.0, get_hairline(angle) + _random.randf_range(1.0, 9.0), cos(angle) * 74.0)
+		var way := (spot - HUB).normalized()
+		var turn := _random.randf_range(0.2, 1.3) * (1.0 if way.x < PART else -1.0)
+		_band(way, _random.randf_range(12.0, 26.0), 0.0, 1.0, _random.randf_range(0.5, 2.5), turn, _random.randf_range(-0.5, 0.5),
+				_random.randf_range(0.1, 0.6), _random.randf_range(1.0, 2.0))
 	# Zwei Strähnen fallen rechts in die Stirn.
 	for k in 3:
 		_tuft(Vector3(0.40 + 0.06 * k, 0.60, 0.62).normalized(), 0.95 + 0.12 * k, 3, 1.0)

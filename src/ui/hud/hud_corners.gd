@@ -63,7 +63,7 @@ func _get_state() -> Array:
 		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0), roundi(minf(_name_time * 2.0, 1.0) * 20.0),
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
-		_objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0)]
+		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0)]
 
 
 func _draw() -> void:
@@ -176,6 +176,8 @@ func _draw_cores() -> void:
 			_diamond(spot, 9.0, DATA)
 		else:
 			_diamond_line(spot, 8.0, Color(DATA, 0.65), 1.8)
+	if not _get_shards().is_empty():
+		_text_right(at + Vector2(0, 68), _get_shards(), 20, MUTED)
 
 
 func _draw_objective() -> void:
@@ -207,6 +209,13 @@ func _key(center: Vector2, text: String, strength: float) -> void:
 	else:
 		draw_rect(box, _fade(Color(TEXT, strength)))
 	draw_string(_bold, box.position + Vector2(0, 19), text, HORIZONTAL_ALIGNMENT_CENTER, width, 17, _fade(UiPalette.INK))
+
+
+## Nur im Admin-Modus: eingesammelte und vorhandene Kernsplitter dieses Levels.
+func _get_shards() -> String:
+	if not GameSession.is_admin() or GameSession.progress == null:
+		return ""
+	return "Kernsplitter %d von %d" % [GameSession.progress.count_shards(director.number), director.layout.cores.size()]
 
 
 func _get_cores() -> int:
