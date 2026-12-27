@@ -1,18 +1,26 @@
 class_name SaveSlot
 extends Button
-## Ein Speicherplatz als Zeile: Levelbild, Name, Stand, Zeitpunkt und Spielzeit.
+## Ein Speicherplatz als Zeile: Levelbild, Name, Schwierigkeitsgrad, Stand, Zeitpunkt, Spielzeit
+## und Gesamtfortschritt.
 
-const SIZE := Vector2(1060, 100)
+const SIZE := Vector2(1060, 126)
 const PICTURE_WIDTH := 178.0
 const TEXT_LEFT := PICTURE_WIDTH + 24.0
+const BAR_SIZE := Vector2(260, 7)
+## Platz für „100,00 %“ rechts neben dem Balken.
+const PERCENT_WIDTH := 118.0
 
 var _picture := PreviewImage.new()
 var _row := Panel.new()
 var _title := Label.new()
+var _difficulty := Label.new()
 var _info := Label.new()
 var _date := Label.new()
 var _play_time := Label.new()
-## Zeile unter dem Namen, solange keine Rückfrage offen ist.
+var _total := Label.new()
+var _total_bar := ProgressBar.new()
+var _percent := Label.new()
+## Zeile unter dem Namen, solange dort keine Meldung steht.
 var _normal_info := ""
 
 
@@ -26,10 +34,20 @@ func _init() -> void:
 	add_child(_picture)
 	_picture.position = Vector2(5, 0)
 	_picture.size = Vector2(PICTURE_WIDTH - 5.0, SIZE.y)
-	_add_label(_title, &"", 16.0)
-	_add_label(_info, &"HintLabel", 54.0)
-	_add_right_label(_date, 18.0)
-	_add_right_label(_play_time, 54.0)
+	_add_label(_title, &"", 12.0)
+	_add_label(_difficulty, &"HintLabel", 14.0)
+	# Steht immer direkt hinter dem Levelnamen.
+	_title.resized.connect(func() -> void: _difficulty.position.x = TEXT_LEFT + _title.size.x + 22.0)
+	_add_label(_info, &"HintLabel", 50.0)
+	_add_right_label(_date, 14.0)
+	_add_right_label(_play_time, 50.0)
+	_add_label(_total, &"HintLabel", 84.0)
+	_add_right_label(_percent, 84.0)
+	_total_bar.show_percentage = false
+	_total_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_total_bar)
+	_total_bar.position = Vector2(SIZE.x - 22.0 - PERCENT_WIDTH - BAR_SIZE.x, 97.0)
+	_total_bar.size = BAR_SIZE
 
 
 func _ready() -> void:
@@ -42,6 +60,8 @@ func _ready() -> void:
 ## [param data] null = freier Platz.
 func show_save(slot: int, data: SaveData) -> void:
 	_picture.visible = data != null
+	for part: Control in [_difficulty, _total, _total_bar, _percent]:
+		part.visible = data != null
 	if data == null:
 		_title.text = "Platz %d" % slot
 		_date.text = ""
@@ -53,15 +73,21 @@ func show_save(slot: int, data: SaveData) -> void:
 		var chapter := campaign.chapters[maxi(campaign.get_chapter_index(number), 0)]
 		_picture.show_picture(campaign.get_level(number).get_preview(), false)
 		_title.text = campaign.get_level(number).get_display_name()
+		_title.reset_size()
+		_difficulty.text = data.get_difficulty_name()
+		_difficulty.add_theme_color_override(&"font_color", UiPalette.DIFFICULTY[data.difficulty])
 		_date.text = _format_date(data.saved_at)
 		_play_time.text = "Spielzeit " + format_play_time(data.play_time_seconds)
-		_normal_info = "Kapitel %s   ·   %s   ·   %d / %d Level" % [chapter.numeral, _name_place(data.checkpoint_index),
-				data.best_times.size(), SaveData.LEVEL_COUNT]
-	accessibility_name = "Platz %d: %s" % [slot, _title.text]
+		_normal_info = "Kapitel %s   ·   %s" % [chapter.numeral, _name_place(data.checkpoint_index)]
+		_total.text = "Gesamtfortschritt   ·   %d von %d Leveln" % [data.best_times.size(), SaveData.LEVEL_COUNT]
+		var percent := data.get_percent(campaign.get_all_levels())
+		_total_bar.value = percent
+		_percent.text = PercentRing.format(percent)
+	accessibility_name = "Platz %d: %s %s" % [slot, _title.text, _difficulty.text if data else "Leer"]
 	show_message("")
 
 
-## Rückfrage oder Meldung anstelle der Angaben. Leer = wieder die Angaben.
+## Meldung anstelle der Angaben. Leer = wieder die Angaben.
 func show_message(text: String) -> void:
 	_info.text = _normal_info if text.is_empty() else text
 	_info.add_theme_color_override(&"font_color", UiPalette.MUTED if text.is_empty() else UiPalette.AMBER)

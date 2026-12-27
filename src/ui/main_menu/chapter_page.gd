@@ -1,7 +1,7 @@
 class_name ChapterPage
 extends Control
 ## Kapitelwahl: oben die fünf Kapitel, links ihre zehn Level untereinander, rechts die
-## Einsatzvorschau zum gewählten Level. Links, rechts und die Schultertasten blättern.
+## Einsatzvorschau zum gewählten Level, darüber der Gesamtfortschritt. Links, rechts und die Schultertasten blättern.
 ## Gesperrte Level und Kapitel ohne offenes Level fehlen, im Admin-Modus ist alles da.
 
 const LIST_WIDTH := 640.0
@@ -16,6 +16,8 @@ var _tabs := TabStrip.new()
 var _entries: Array[MenuEntry] = []
 var _region := Label.new()
 var _briefing := LevelBriefing.new()
+var _total := Label.new()
+var _total_bar := ProgressBar.new()
 
 
 func _ready() -> void:
@@ -31,10 +33,12 @@ func _ready() -> void:
 	_briefing.offset_left = LIST_WIDTH + 50.0
 	_briefing.offset_top = TOP
 	_briefing.offset_bottom = TOP + ROW_HEIGHT * 10.0 + ROW_GAP * 9.0
+	_add_total()
 
 
 ## Beginnt beim zuletzt gespielten Level.
 func open() -> void:
+	_show_total()
 	var campaign := GameSession.CAMPAIGN
 	var number := GameSession.progress.last_played_level if GameSession.progress else 1
 	if not GameSession.is_level_unlocked(number):
@@ -75,6 +79,39 @@ func _add_list() -> void:
 		entry.pressed.connect(_play)
 		list.add_child(entry)
 		_entries.append(entry)
+
+
+## Gesamtfortschritt über dem Bild, so breit wie das Bild und rechtsbündig.
+func _add_total() -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	add_child(box)
+	box.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	box.offset_left = LIST_WIDTH + 50.0
+	box.offset_top = 92.0
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_END
+	line.add_theme_constant_override(&"separation", 20)
+	box.add_child(line)
+	var title := Label.new()
+	title.text = "GESAMTFORTSCHRITT"
+	title.theme_type_variation = &"SectionLabel"
+	line.add_child(title)
+	line.add_child(_total)
+	_total_bar.custom_minimum_size.y = 6.0
+	_total_bar.show_percentage = false
+	box.add_child(_total_bar)
+
+
+func _show_total() -> void:
+	var progress := GameSession.progress if GameSession.progress else SaveData.new()
+	var chapters := 0
+	for chapter in GameSession.CAMPAIGN.chapters:
+		chapters += int(ProgressMenu.count_done(chapter.levels, progress) == chapter.levels.size())
+	var percent := progress.get_percent(GameSession.CAMPAIGN.get_all_levels())
+	_total.text = "%d von %d Kapiteln   ·   %d von %d Leveln   ·   %s" % [chapters, GameSession.CAMPAIGN.chapters.size(),
+			progress.best_times.size(), SaveData.LEVEL_COUNT, PercentRing.format(percent)]
+	_total_bar.value = percent
 
 
 func _show_chapter(index: int) -> void:

@@ -52,6 +52,12 @@ var boss: Boss
 var finale: FinalRepair
 ## In diesem Durchgang gefundene Energiekerne.
 var cores_found := 0
+## Nur der Bosskampf aus dem Hauptmenü, ohne den Weg dorthin und ohne Belohnung.
+var is_boss_only := false
+## Dauer des laufenden Bosskampfs, ohne Vorstellung und Pausen.
+var fight_time := 0.0
+## True nach einem Bosskampf in neuer Bestzeit.
+var is_record := false
 
 var _story: Dictionary
 var _beacons: Array[Beacon] = []
@@ -67,6 +73,8 @@ var _has_seen_boss := false
 var _lines_used := 0
 var _is_resetting := false
 var _is_warned := false
+## Angesparter Bruchteil des nächsten Heilpakets, siehe [method _drop_healing].
+var _healing_change := 0.5
 ## Angesparter Bruchteil des Kernsammlers.
 var _core_change := 0.0
 
@@ -75,6 +83,7 @@ func _init(p_level: Level, p_layout: LevelLayout) -> void:
 	level = p_level
 	layout = p_layout
 	number = maxi(GameSession.current_level, 1)
+	is_boss_only = GameSession.is_boss_fight
 	threat = CampaignData.get_threat(number)
 	chapter = maxi(GameSession.CAMPAIGN.get_chapter_index(number), 0)
 	_story = Story.get_level(number)
@@ -96,7 +105,7 @@ func _ready() -> void:
 	level.player.health.died.connect(_on_player_died)
 	hud = Hud.new(self)
 	add_child(hud)
-	if number == SaveData.LEVEL_COUNT:
+	if number == SaveData.LEVEL_COUNT and not is_boss_only:
 		_place_finale()
 	_skip_to_start()
 
@@ -105,6 +114,11 @@ func _ready() -> void:
 
 ## Beginnt nach dem Laden. Beim Fortsetzen entfällt der Vorspann.
 func begin() -> void:
+	if is_boss_only:
+		# Der Kampf beginnt mit dem nächsten Schritt von selbst.
+		stage = Stage.EXPLORE
+		Sound.play_ambience(chapter)
+		return
 	if level.start_index < 0 and DisplayServer.get_name() != "headless":
 		await _play_intro()
 	if stage == Stage.FINALE:
@@ -167,8 +181,13 @@ func allows_checkpoint(at: Vector3) -> bool:
 	return true
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if stage == Stage.BOSS:
+		fight_time += delta
 	if stage != Stage.EXPLORE or level.player.is_down or _is_resetting:
+		return
+	if is_boss_only:
+		_start_boss()
 		return
 	var at := level.player.global_position
 	_update_progress(at)
@@ -187,6 +206,7 @@ func _physics_process(_delta: float) -> void:
 
 func _start_boss() -> void:
 	stage = Stage.BOSS_INTRO
+	fight_time = 0.0
 	_gate.set_closed(true)
 	_spawn_boss()
 	level.battle.projectiles.clear_enemy_shots()
@@ -246,9 +266,9 @@ func _spawn_boss() -> void:
 func _on_boss_phase_changed(phase: int) -> void:
 	_boss_phase = maxi(_boss_phase, phase)
 	hud.flash_boss()
-	# Zwei Heilpakete je Phase, abseits des Bosses.
+	# Heilung für die nächste Phase, abseits des Bosses.
 	var away := (level.player.global_position - boss.global_position) * Vector3(1, 0, 1)
-	pickups.scatter(Pickups.Kind.HEALTH, level.player.global_position + away.normalized() * 2.0 + Vector3.UP * 1.5, 2)
+	_drop_healing(level.player.global_position + away.normalized() * 2.0 + Vector3.UP * 1.5, 2)
 
 
 func _on_boss_defeated(_enemy: Enemy) -> void:
@@ -264,13 +284,17 @@ func _win(at: Vector3, pause: float) -> void:
 	stage = Stage.VICTORY
 	Sound.play_music(&"", chapter)
 	level.player.health.heal(1000.0)
+	if is_boss_only:
+		is_record = GameSession.complete_boss_fight(fight_time)
 	await get_tree().create_timer(pause, false).timeout
-	_pay_boss(at)
 	Sound.play_music(&"victory", chapter)
-	hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
-	await get_tree().create_timer(4.2, false).timeout
+	if not is_boss_only:
+		_pay_boss(at)
+		hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
+		await get_tree().create_timer(4.2, false).timeout
 	await _play_victory()
-	GameSession.complete_level()
+	if not is_boss_only:
+		GameSession.complete_level()
 	level_finished.emit()
 	hud.show_results(self)
 
@@ -477,7 +501,9 @@ func _on_player_died() -> void:
 	# Fiel der letzte Gegner noch nach der Figur, zählt der Sieg.
 	if stage != Stage.VICTORY:
 		_reset()
-		_adapt_suit()
+		# Bestzeiten sollen unter gleichen Bedingungen entstehen.
+		if not is_boss_only:
+			_adapt_suit()
 	level.player.revive()
 	hud.hide_defeat()
 	_is_resetting = false
@@ -512,7 +538,8 @@ func _reset() -> void:
 		level.respawn_player()
 		return
 	stage = Stage.EXPLORE
-	Sound.play_music(&"explore", chapter)
+	if not is_boss_only:
+		Sound.play_music(&"explore", chapter)
 	level.respawn_player()
 
 
@@ -523,8 +550,11 @@ func on_player_fell() -> void:
 		return
 	var damage := FALL_DAMAGE * level.player.fall_damage_scale
 	if health.health > damage:
+		# Der Sturz geht am Schild vorbei und verbraucht ihn nicht.
+		var shield := health.shield
 		health.shield = 0.0
 		health.hurt(damage)
+		health.shield = shield
 	Sound.play_ui(&"hurt", -4.0)
 	hud.flash_fade()
 
@@ -539,9 +569,11 @@ func get_respawn() -> Variant:
 				at = option
 	elif stage == Stage.FINALE and finale.state != FinalRepair.State.LOCKED:
 		return finale.get_entry()
-	elif stage in [Stage.BOSS, Stage.FINALE]:
+	elif is_boss_only or stage in [Stage.BOSS, Stage.FINALE]:
 		var inward := level.path.arena - Vector3(layout.gate.x, level.path.arena.y, layout.gate.z)
 		at = level.path.arena - inward.normalized() * level.path.arena_radius * 0.6
+		if is_boss_only:
+			return Transform3D(Basis(Vector3.UP, atan2(-inward.x, -inward.z)), at + Vector3.UP * 0.05)
 	if at.is_equal_approx(Vector3.INF):
 		return null
 	return Transform3D(Basis(Vector3.UP, level.player.facing), at + Vector3.UP * 0.05)
@@ -550,10 +582,15 @@ func get_respawn() -> Variant:
 # --- Aufstellen ---------------------------------------------------------------
 
 func _place_pickups() -> void:
+	for k in layout.health.size():
+		# Je nach Schwierigkeitsgrad bleiben Plätze leer, gleichmäßig über den Weg verteilt.
+		var share := level.battle.difficulty.healing
+		if floori((k + 1) * share + 0.5) > floori(k * share + 0.5):
+			pickups.add(Pickups.Kind.HEALTH, layout.health[k])
+	if is_boss_only:
+		return
 	for k in layout.cores.size():
 		pickups.add(Pickups.Kind.CORE, layout.cores[k], k)
-	for spot in layout.health:
-		pickups.add(Pickups.Kind.HEALTH, spot)
 	for k in layout.data.size():
 		if GameSession.progress == null or not GameSession.progress.has_data_core(number, k):
 			pickups.add(Pickups.Kind.DATA, layout.data[k], k)
@@ -600,8 +637,9 @@ func _place_props() -> void:
 		add_child(Hologram.create(int(look.x) as Hologram.Kind, _to_point(path.holograms[k]), path.holograms[k].w, look.y))
 	for zone in path.debris:
 		add_child(DebrisFall.create(_to_point(zone), zone.w))
-	for spot in layout.patrols:
-		_place_patrol(spot)
+	if not is_boss_only:
+		for spot in layout.patrols:
+			_place_patrol(spot)
 	_gate = Barrier.wall(GATE_WIDTH, CHAPTER_COLORS[chapter])
 	_gate.position = Vector3(layout.gate.x, layout.gate.y, layout.gate.z)
 	_gate.rotation.y = layout.gate.w
@@ -699,6 +737,11 @@ func _place_beacons() -> void:
 
 ## Beim Fortsetzen gilt alles vor dem Rücksetzpunkt als erledigt.
 func _skip_to_start() -> void:
+	if is_boss_only:
+		for encounter in encounters:
+			encounter.skip()
+		level.respawn_player()
+		return
 	if level.start_index < 0:
 		return
 	var from := _nearest_step(level.get_checkpoints()[level.start_index].origin)
@@ -732,7 +775,7 @@ func _on_encounter_finished(encounter: Encounter) -> void:
 	hud.toast(encounter.step.get("done", "Bereich gesichert"), "+%d Energiekerne" % _get_reward())
 	_add_cores(_get_reward())
 	level.player.combat.add_energy(50.0)
-	pickups.scatter(Pickups.Kind.HEALTH, level.player.global_position + Vector3(0, 1.5, 0), 1)
+	_drop_healing(level.player.global_position + Vector3(0, 1.5, 0), 1)
 	if encounter.number == encounters.size() - 1:
 		_is_warned = true
 
@@ -751,17 +794,27 @@ func _on_enemy_defeated(enemy: Node3D) -> void:
 	if enemy is Boss:
 		return
 	var fallen := enemy as Enemy
-	if fallen.cores > 0:
+	if fallen.cores > 0 and not is_boss_only:
 		pickups.scatter(Pickups.Kind.CORE, fallen.get_aim_position(), fallen.cores)
 	level.player.combat.add_energy(level.player.combat.kill_energy)
 	var ratio := level.player.health.get_ratio()
-	if randf() < (0.22 if ratio < 0.4 else 0.09) * level.player.healing_luck:
+	if randf() < (0.22 if ratio < 0.4 else 0.09) * level.player.healing_luck * level.battle.difficulty.healing:
 		pickups.scatter(Pickups.Kind.HEALTH, fallen.get_aim_position(), 1)
 
 
+## Feste Heilung nach Kämpfen. Auf höheren Schwierigkeitsgraden kommt nur ein Teil davon,
+## der Rest wird bis zum nächsten Mal angespart.
+func _drop_healing(at: Vector3, count: int) -> void:
+	_healing_change += count * level.battle.difficulty.healing
+	var packs := floori(_healing_change)
+	_healing_change -= packs
+	pickups.scatter(Pickups.Kind.HEALTH, at, packs)
+
+
 func _on_crate_broken(crate: Crate) -> void:
-	pickups.scatter(Pickups.Kind.CORE, crate.get_aim_position(), 3 + level.player.crate_bonus)
-	if randf() < 0.25:
+	if not is_boss_only:
+		pickups.scatter(Pickups.Kind.CORE, crate.get_aim_position(), 3 + level.player.crate_bonus)
+	if randf() < 0.25 * level.battle.difficulty.healing:
 		pickups.scatter(Pickups.Kind.HEALTH, crate.get_aim_position(), 1)
 
 

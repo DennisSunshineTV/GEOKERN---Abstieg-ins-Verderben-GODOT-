@@ -92,9 +92,12 @@ func test_pillars_are_ignored_in_passing() -> void:
 
 
 func test_pillar_does_not_hide_standing_player() -> void:
-	_place(Vector3(-15, 0, 17.5))
-	await _frames(120)
-	check(_camera.global_position.z < 20.0, "Kamera steht vor der Säule: z = %.2f" % _camera.global_position.z)
+	for x: float in [-16.0, -15.7, -15.4, -15.2, -15.0, -14.6]:
+		_place(Vector3(x, 0, 17.5))
+		await _frames(150)
+		var ray := PhysicsRayQueryParameters3D.create(_player.global_position + Vector3.UP * 1.2,
+				_camera.global_position, CameraProbe.WORLD_LAYER)
+		check(_level.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "Figur ist zu sehen, x = %.1f" % x)
 
 
 func test_jump_keeps_image_calm() -> void:
@@ -152,6 +155,29 @@ func test_aim_moves_over_shoulder_and_back() -> void:
 	Input.action_release(InputActions.AIM)
 	await _frames(110)
 	check(_distance() > 4.6 and _camera.fov > 63.0, "Zurück zur Übersicht")
+
+
+func test_player_stands_beside_the_crosshair() -> void:
+	for device: GameInput.Device in [GameInput.Device.KEYBOARD, GameInput.Device.XBOX]:
+		GameInput.device = device
+		_place(Vector3(0, 0, 8))
+		await _frames(60)
+		var local := _camera.global_transform.affine_inverse() * (_player.global_position + Vector3.UP * 1.4)
+		check(local.x < -0.7, "Figur steht links vom Fadenkreuz: %.2f" % local.x)
+
+
+func test_shoulder_moves_smoothly_through_door() -> void:
+	# Dicht am rechten Rahmen vorbei, dort fehlt der Platz neben der Figur.
+	_place(Vector3(-0.5, 0, 9), PI)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await _frames(10)
+	var last := _camera.global_position.x
+	var worst := 0.0
+	for i in 130:
+		await get_tree().process_frame
+		worst = maxf(worst, absf(_camera.global_position.x - last))
+		last = _camera.global_position.x
+	check(worst < 0.12, "Größter seitlicher Sprung %.2f m" % worst)
 
 
 func test_shake_fades_and_can_be_disabled() -> void:

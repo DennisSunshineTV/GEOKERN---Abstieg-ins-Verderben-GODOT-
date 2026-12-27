@@ -313,7 +313,7 @@ func show_final_title() -> void:
 
 
 func show_results(p_director: LevelDirector) -> void:
-	var screen := ResultsScreen.new(p_director)
+	var screen := BossResultsScreen.new(p_director) if p_director.is_boss_only else ResultsScreen.new(p_director)
 	get_parent().add_child(screen)
 
 
@@ -423,7 +423,7 @@ func _queue_tutorial() -> void:
 		[[[InputActions.JUMP, "Springen"], [InputActions.DODGE, "Ausweichrolle"]], 6.0, after.call(12)],
 		[[[InputActions.AIM, "Zielen"], [InputActions.FIRE, "Schießen"], [InputActions.RELOAD, "Nachladen"]], 8.0, in_fight],
 		[[[InputActions.DODGE, "Rollen: Treffer gehen ins Leere"]], 5.0, in_fight],
-		[[[InputActions.ABILITY_PRIMARY, "Druckwelle"], [InputActions.ABILITY_SECONDARY, "Energieschild"]], 7.0, after.call(70)],
+		[[[InputActions.ABILITY_PRIMARY, "Druckwelle"], [InputActions.ABILITY_SECONDARY, "Schild auffüllen"]], 7.0, after.call(70)],
 		[[[InputActions.OBJECTIVES, "Ziel hervorheben"]], 5.0, after.call(130)],
 	]
 
@@ -445,6 +445,8 @@ func _build_radio() -> void:
 	_radio_box.add_child(_speaker)
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Umbruch nach dem ganzen Text, sonst springen Wörter beim Ausschreiben in die nächste Zeile.
+	_line.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_radio_box.add_child(_line)
 	for label: Label in [_speaker, _line]:
 		label.add_theme_constant_override(&"outline_size", 10)

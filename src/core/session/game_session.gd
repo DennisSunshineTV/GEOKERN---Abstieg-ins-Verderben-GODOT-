@@ -7,20 +7,33 @@ const SANDBOX := "res://src/levels/sandbox/sandbox.tscn"
 
 ## Null, solange weder eine Kampagne gestartet noch geladen wurde.
 var progress: SaveData
+## Gilt für alle Durchgänge zusammen, auch für nie gespeicherte.
+var best_times := BestTimes.new()
+## Bestzeiten der einzelnen Bosskämpfe.
+var boss_times := BestTimes.new()
 ## 0 = Testgelände, sonst Levelnummer.
 var current_level := 0
 var level_time := 0.0
 ## True, solange eine Kampagne läuft, die noch nie von Hand gespeichert wurde. So lange
 ## ruht das automatische Speichern, und ein bisheriger Spielstand bleibt unberührt.
 var is_unsaved := false
+## True, solange ein einzelner Bosskampf läuft. [member progress] ist dann eine Kopie mit
+## dem gewählten Schwierigkeitsgrad, die Kampagne selbst bleibt unberührt.
+var is_boss_fight := false
+## Nach einem Bosskampf öffnet das Hauptmenü die Bossauswahl bei diesem Level. 0 = nicht.
+var returning_boss := 0
 
 var _start_index := -1
+## Der Durchgang, der während eines Bosskampfs wartet.
+var _campaign: SaveData
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	set_process(false)
 	progress = SaveService.load_campaign()
+	best_times = SaveService.load_best_times()
+	boss_times = SaveService.load_boss_times()
 
 
 func _process(delta: float) -> void:
@@ -31,6 +44,7 @@ func _process(delta: float) -> void:
 
 
 func start_new_campaign(difficulty: SaveData.Difficulty) -> void:
+	_end_boss_fight()
 	progress = SaveData.new()
 	progress.difficulty = difficulty
 	is_unsaved = true
@@ -56,7 +70,7 @@ func take_start_index() -> int:
 
 ## Automatisches Speichern.
 func save() -> void:
-	if progress and not is_unsaved:
+	if progress and not is_unsaved and not is_boss_fight:
 		SaveService.save_campaign(progress)
 
 
@@ -69,6 +83,8 @@ func save_to_slot(slot: int) -> Error:
 	var had_checkpoint := progress.checkpoint_level > 0
 	if not had_checkpoint:
 		progress.set_checkpoint(progress.last_played_level, -1)
+	# Vorher sichern: Der überschriebene Stand könnte die einzige Quelle seiner Zeiten sein.
+	SaveService.save_best_times(best_times)
 	var error := SaveService.save_slot(slot, progress)
 	if not had_checkpoint:
 		progress.clear_checkpoint()
@@ -97,6 +113,7 @@ func is_campaign_in_slot(slot: int) -> bool:
 ## Level geht weiter, gilt danach aber als nicht gespeichert.
 func delete_slot(slot: int) -> Error:
 	var has_campaign := is_campaign_in_slot(slot)
+	SaveService.save_best_times(best_times)
 	var error := SaveService.delete_slot(slot)
 	if error != OK or not has_campaign:
 		return error
@@ -115,6 +132,7 @@ func load_from_slot(slot: int) -> bool:
 	var data := SaveService.load_slot(slot)
 	if data == null:
 		return false
+	_end_boss_fight()
 	progress = data
 	progress.slot = slot
 	is_unsaved = false
@@ -138,6 +156,7 @@ func is_level_unlocked(number: int) -> bool:
 
 ## Startet ein Level. Noch nicht gebaute Level führen ins Testgelände.
 func play_level(number: int, resume := false) -> void:
+	_end_boss_fight()
 	# Ladezeit ist keine Spielzeit.
 	set_process(false)
 	if not resume:
@@ -158,6 +177,7 @@ func play_level(number: int, resume := false) -> void:
 
 
 func play_sandbox() -> void:
+	_end_boss_fight()
 	set_process(false)
 	current_level = 0
 	SceneRouter.go_to(SANDBOX, "Testgelände")
@@ -166,8 +186,53 @@ func play_sandbox() -> void:
 func restart_level() -> void:
 	if current_level == 0:
 		play_sandbox()
+	elif is_boss_fight:
+		start_boss_fight(current_level, progress.difficulty)
 	else:
 		play_level(current_level)
+
+
+## Einen Boss gibt es einzeln, sobald sein Level auf demselben Schwierigkeitsgrad geschafft
+## ist, egal in welchem Durchgang. Im Admin-Modus sind alle frei.
+func is_boss_unlocked(number: int, difficulty: SaveData.Difficulty) -> bool:
+	return CAMPAIGN.get_level(number).is_built() \
+			and (is_admin() or best_times.get_time(difficulty, number) >= 0.0)
+
+
+## Startet nur den Bosskampf eines Levels, mit den Waffen und Verbesserungen der Kampagne.
+func start_boss_fight(number: int, difficulty: SaveData.Difficulty) -> void:
+	_enter_boss_fight(number, difficulty)
+	SceneRouter.go_to(CAMPAIGN.get_level(number).scene_path, "Bosskampf: " + BossNames.get_title(number),
+			BossNames.get_picture(number))
+
+
+func _enter_boss_fight(number: int, difficulty: SaveData.Difficulty) -> void:
+	set_process(false)
+	if not is_boss_fight:
+		_campaign = progress
+	progress = SaveData.from_dictionary(_campaign.to_dictionary()) if _campaign else SaveData.new()
+	progress.difficulty = difficulty
+	progress.clear_checkpoint()
+	is_boss_fight = true
+	_start_index = -1
+	current_level = number
+
+
+## Trägt die Zeit in die Bestenliste ein. Liefert true bei einer neuen Bestzeit.
+func complete_boss_fight(seconds: float) -> bool:
+	set_process(false)
+	var best := boss_times.get_time(progress.difficulty, current_level)
+	boss_times.add(progress.difficulty, current_level, seconds)
+	SaveService.save_boss_times(boss_times)
+	return best < 0.0 or seconds < best
+
+
+## Gibt der Kampagne ihren Durchgang zurück.
+func _end_boss_fight() -> void:
+	if is_boss_fight:
+		is_boss_fight = false
+		progress = _campaign
+		_campaign = null
 
 
 ## Wird von [Level] aufgerufen, sobald die Szene spielbereit ist.
@@ -187,6 +252,8 @@ func complete_level() -> void:
 	if current_level == 0 or progress == null:
 		return
 	progress.complete_level(current_level, level_time, CAMPAIGN.get_next_built(current_level))
+	best_times.add(progress.difficulty, current_level, level_time)
+	SaveService.save_best_times(best_times)
 	save()
 	_start_index = -1
 
@@ -194,6 +261,8 @@ func complete_level() -> void:
 ## Eine nicht gespeicherte Kampagne endet hier, der bisherige Spielstand gilt wieder.
 func return_to_menu() -> void:
 	set_process(false)
+	returning_boss = current_level if is_boss_fight else 0
+	_end_boss_fight()
 	if is_unsaved:
 		is_unsaved = false
 		progress = SaveService.load_campaign()

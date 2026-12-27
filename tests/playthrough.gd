@@ -4,6 +4,8 @@ extends Node
 ## godot --headless --fixed-fps 60 --path . res://tests/playthrough.tscn -- 1 2 3
 ## Endet mit Exitcode 0, wenn alle Level geschafft sind.
 ## Zusatz "mortal": Die Figur kann besiegt werden, zum Einschätzen der Schwierigkeit.
+## Zusatz "boss": nur der Bosskampf, wie über "Boss Kampf" im Hauptmenü.
+## Zusatz "easy" oder "hard": anderer Schwierigkeitsgrad als Normal.
 
 const LEVEL_LIMIT := 900.0
 ## Bleibt der Stand so lange unverändert, gilt das Level als festgefahren.
@@ -50,7 +52,12 @@ func _run() -> void:
 
 
 func _play(number: int) -> bool:
+	GameSession._end_boss_fight()
 	GameSession.progress = SaveData.new()
+	if "easy" in OS.get_cmdline_user_args():
+		GameSession.progress.difficulty = SaveData.Difficulty.EASY
+	elif "hard" in OS.get_cmdline_user_args():
+		GameSession.progress.difficulty = SaveData.Difficulty.HARD
 	GameSession.progress.highest_unlocked_level = number
 	# Etwa die Verbesserungen, die sich bis hierher bezahlen lassen.
 	# Kauft reihum, was sich bis hierher ungefähr verdienen lässt.
@@ -61,6 +68,8 @@ func _play(number: int) -> bool:
 		for id in Upgrades.get_available(number):
 			has_bought = Upgrades.buy(GameSession.progress, id) or has_bought
 	GameSession.current_level = number
+	if "boss" in OS.get_cmdline_user_args():
+		GameSession._enter_boss_fight(number, GameSession.progress.difficulty)
 	seed(number)
 	_level = load("res://src/levels/level_%02d/level_%02d.tscn" % [number, number]).instantiate()
 	add_child(_level)
@@ -158,6 +167,8 @@ func _think() -> void:
 	else:
 		Input.action_release(InputActions.INTERACT)
 		_travel()
+	if _player.health.shield <= 0.0:
+		_player.combat.use_shield()
 	if _time > 2.0 and fmod(_time, 6.0) < 0.02:
 		_player.combat.use_shockwave()
 

@@ -22,7 +22,7 @@ const ENTRIES: Dictionary[StringName, Dictionary] = {
 	&"armor": {"group": &"suit", "title": "Keramikpanzer", "effect": "+20 Lebenspunkte", "max": 4},
 	&"shield": {"group": &"suit", "title": "Schildgenerator", "effect": "+15 Schild", "max": 4},
 	&"plating": {"group": &"suit", "title": "Verbundplatten", "effect": "6 % weniger Schaden", "max": 4},
-	&"recharge": {"group": &"suit", "title": "Schildpuls", "effect": "Schild lädt früher und schneller", "max": 3},
+	&"recharge": {"group": &"suit", "title": "Schildpuls", "effect": "Schild 10 s früher wieder bereit", "max": 3},
 	&"nanites": {"group": &"suit", "title": "Nanogel", "effect": "Heilt langsam bis zur Hälfte", "max": 3},
 	&"thrusters": {"group": &"suit", "title": "Schubdüsen", "effect": "Rolle 30 % früher wieder bereit", "max": 2},
 	&"dampers": {"group": &"suit", "title": "Falldämpfer", "effect": "Stürze kosten 25 % weniger", "max": 3},
@@ -48,7 +48,7 @@ const ENTRIES: Dictionary[StringName, Dictionary] = {
 
 	&"reactor": {"group": &"abilities", "title": "Reaktor", "effect": "Energie lädt 30 % schneller", "max": 3},
 	&"capacitor": {"group": &"abilities", "title": "Speicherzelle", "effect": "+15 Energie", "max": 4},
-	&"efficiency": {"group": &"abilities", "title": "Sparschaltung", "effect": "Fähigkeiten kosten 8 % weniger", "max": 3},
+	&"efficiency": {"group": &"abilities", "title": "Sparschaltung", "effect": "Druckwelle kostet 8 % weniger", "max": 3},
 	&"harvest": {"group": &"abilities", "title": "Energieernte", "effect": "+3 Energie je besiegtem Gegner", "max": 3},
 	&"shockwave": {"group": &"abilities", "title": "Druckwelle", "effect": "+20 % Schaden, größerer Radius", "max": 3},
 	&"shield_field": {"group": &"abilities", "title": "Langzeitfeld", "effect": "Energieschild hält 0,8 s länger", "max": 3},
@@ -117,16 +117,14 @@ static func _apply_suit(player: Player, level: Callable) -> void:
 	var health := player.health
 	var full := health.get_ratio() >= 1.0
 	health.max_health = 100.0 + 20.0 * level.call(&"armor")
-	health.max_shield = 50.0 + 15.0 * level.call(&"shield")
-	health.shield_delay = 4.0 - 0.6 * level.call(&"recharge")
-	health.shield_rate = 25.0 * (1.0 + 0.25 * level.call(&"recharge"))
+	health.set_max_shield(50.0 + 15.0 * level.call(&"shield"))
 	health.regeneration = 1.0 * level.call(&"nanites")
 	health.set_max_rescues(level.call(&"last_stand"))
 	if full:
-		health.refill()
+		health.heal(health.max_health)
 	player.damage_taken_scale = 1.0 - 0.06 * level.call(&"plating")
 	if Battle.current:
-		player.damage_taken_scale *= Battle.current.difficulty.x
+		player.damage_taken_scale *= Battle.current.difficulty.damage_taken
 	player.dodge_cooldown_scale = 1.0 - 0.3 * level.call(&"thrusters")
 	player.fall_damage_scale = 1.0 - 0.25 * level.call(&"dampers")
 
@@ -152,6 +150,7 @@ static func _apply_abilities(combat: PlayerCombat, level: Callable) -> void:
 	combat.energy_rate = 5.0 * (1.0 + 0.3 * level.call(&"reactor"))
 	combat.set_max_energy(100.0 + 15.0 * level.call(&"capacitor"))
 	combat.ability_cost_scale = 1.0 - 0.08 * level.call(&"efficiency")
+	combat.set_shield_cooldown(40.0 - 10.0 * level.call(&"recharge"))
 	combat.kill_energy = 9.0 + 3.0 * level.call(&"harvest")
 	combat.shockwave_scale = 1.0 + 0.2 * level.call(&"shockwave")
 	combat.shield_duration = 4.0 + 0.8 * level.call(&"shield_field")

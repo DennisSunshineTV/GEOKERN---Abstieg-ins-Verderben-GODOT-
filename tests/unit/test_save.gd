@@ -40,6 +40,31 @@ func test_level_completion_unlocks_next() -> void:
 	check_equal(data.highest_unlocked_level, 50, "Kein Level 51")
 
 
+func test_best_times_per_difficulty() -> void:
+	var easy := SaveData.new()
+	easy.difficulty = SaveData.Difficulty.EASY
+	easy.complete_level(1, 446.0)
+	SaveService.save_slot(1, easy)
+	var hard := SaveData.new()
+	hard.difficulty = SaveData.Difficulty.HARD
+	hard.complete_level(1, 700.0)
+	SaveService.save_slot(2, hard)
+	var times := SaveService.load_best_times()
+	check_close(times.get_time(SaveData.Difficulty.EASY, 1), 446.0, "Leicht")
+	check_close(times.get_time(SaveData.Difficulty.NORMAL, 1), -1.0, "Mittel fehlt noch")
+	check_close(times.get_time(SaveData.Difficulty.HARD, 1), 700.0, "Schwer")
+	times.add(SaveData.Difficulty.HARD, 1, 650.0)
+	times.add(SaveData.Difficulty.HARD, 1, 900.0)
+	check_equal(SaveService.save_best_times(times), OK, "Speichern")
+	SaveService.delete_slot(1)
+	SaveService.delete_slot(2)
+	times = SaveService.load_best_times()
+	check_close(times.get_time(SaveData.Difficulty.EASY, 1), 446.0, "Bleibt nach dem Löschen")
+	check_close(times.get_time(SaveData.Difficulty.HARD, 1), 650.0, "Nur die beste Zeit zählt")
+	FileAccess.open(SaveService.directory.path_join(SaveService.BEST_TIMES), FileAccess.WRITE).store_string("[kaputt")
+	check_close(SaveService.load_best_times().get_time(SaveData.Difficulty.HARD, 1), -1.0, "Defekte Datei")
+
+
 func test_admin_mode_unlocks_everything() -> void:
 	Settings.set_value(Settings.ADMIN_MODE, false)
 	GameSession.progress = SaveData.new()
@@ -101,6 +126,37 @@ func test_shards_count_once_per_place() -> void:
 			check(level.count_shards() > 0, "Level %d hat Splitter" % level.number)
 
 
+func test_slot_shows_difficulty() -> void:
+	var row := SaveSlot.new()
+	add_child(row)
+	var data := SaveData.new()
+	for difficulty: SaveData.Difficulty in UiPalette.DIFFICULTY:
+		data.difficulty = difficulty
+		row.show_save(1, data)
+		check_equal(row._difficulty.text, ["LEICHT", "MITTEL", "SCHWER"][difficulty], "Name")
+		check_equal(row._difficulty.get_theme_color(&"font_color"), UiPalette.DIFFICULTY[difficulty], "Farbe")
+	row.show_save(1, null)
+	check(not row._difficulty.visible, "Ein leerer Platz zeigt keinen Schwierigkeitsgrad")
+	row.queue_free()
+
+
+func test_slot_shows_total_progress() -> void:
+	var row := SaveSlot.new()
+	add_child(row)
+	var data := SaveData.new()
+	for number in 12:
+		data.complete_level(number + 1, 100.0)
+		_collect_all(data, number + 1)
+	data.add_data_core(13, 0)
+	row.show_save(1, data)
+	check_equal(row._total.text, "Gesamtfortschritt   ·   12 von 50 Leveln", "Text")
+	check_equal(row._percent.text, "24,20 %", "Prozent")
+	check_close(row._total_bar.value, 24.2, "Balken")
+	row.show_save(1, null)
+	check(not row._total.visible and not row._total_bar.visible, "Ein leerer Platz zeigt keinen Fortschritt")
+	row.queue_free()
+
+
 func test_slots_are_independent() -> void:
 	check(SaveService.load_slot(1) == null, "Platz 1 ist anfangs leer")
 	for slot in range(1, SaveService.SLOT_COUNT + 1):
@@ -158,14 +214,42 @@ func test_slot_remembers_level_without_checkpoint() -> void:
 	GameSession.progress = null
 
 
+func test_level_progress_needs_everything() -> void:
+	var level := GameSession.CAMPAIGN.get_level(1)
+	var data := SaveData.new()
+	check_close(data.get_level_percent(level), 0.0, "Anfang")
+	data.complete_level(1, 100.0)
+	check_close(data.get_level_percent(level), 0.0, "Nur das Eingesammelte zählt")
+	for index in LevelData.DATA_CORES:
+		data.add_data_core(1, index)
+		check_close(data.get_level_percent(level), 10.0 * (index + 1), "Jeder Datenkern zählt 10 %")
+	for index in level.count_shards() - 1:
+		data.add_shard(1, index)
+		check_close(data.get_level_percent(level), 30.0 + floorf(7000.0 * (index + 1) / level.count_shards()) / 100.0, "Jeder Splitter zählt gleich viel")
+	check_close(data.get_level_percent(level), 99.33, "Ein Splitter fehlt")
+	data.add_shard(1, level.count_shards() - 1)
+	check_close(data.get_level_percent(level), 100.0, "Alles eingesammelt")
+
+
 func test_chapter_progress_in_percent() -> void:
 	var data := SaveData.new()
 	var chapters := GameSession.CAMPAIGN.chapters
-	check_equal(ProgressMenu.get_percent(chapters[0].levels, data), 0, "Anfang")
+	check_close(data.get_percent(chapters[0].levels), 0.0, "Anfang")
 	for number in [1, 2, 3, 11]:
-		data.complete_level(number, 100.0)
-	check_equal(ProgressMenu.get_percent(chapters[0].levels, data), 30, "Kapitel I")
-	check_equal(ProgressMenu.get_percent(chapters[1].levels, data), 10, "Kapitel II")
+		_collect_all(data, number)
+	check_close(data.get_percent(chapters[0].levels), 30.0, "Kapitel I")
+	check_close(data.get_percent(chapters[1].levels), 10.0, "Kapitel II")
+	check_close(data.get_percent(GameSession.CAMPAIGN.get_all_levels()), 8.0, "Insgesamt")
+	for number in SaveData.LEVEL_COUNT:
+		_collect_all(data, number + 1)
+	check_equal(PercentRing.format(data.get_percent(GameSession.CAMPAIGN.get_all_levels())), "100,00 %", "Alles eingesammelt")
+
+
+func _collect_all(data: SaveData, number: int) -> void:
+	for index in LevelData.DATA_CORES:
+		data.add_data_core(number, index)
+	for index in GameSession.CAMPAIGN.get_level(number).count_shards():
+		data.add_shard(number, index)
 
 
 func test_invalid_content_is_rejected_or_clamped() -> void:

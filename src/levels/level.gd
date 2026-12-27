@@ -60,7 +60,8 @@ func _ready() -> void:
 	var wanted := GameSession.take_start_index()
 	starts_finale = wanted >= FinalRepair.SAVE_INDEX and GameSession.current_level == SaveData.LEVEL_COUNT
 	start_index = mini(wanted, _checkpoints.size() - 1)
-	_reached = start_index
+	# Im einzelnen Bosskampf gibt es keine Rücksetzpunkte.
+	_reached = _checkpoints.size() - 1 if GameSession.is_boss_fight else start_index
 	battle = Battle.new()
 	add_child(battle)
 	if path:

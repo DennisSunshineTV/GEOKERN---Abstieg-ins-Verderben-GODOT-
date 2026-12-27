@@ -162,8 +162,9 @@ func _drop_echoes() -> void:
 func _fight() -> void:
 	await _shuffle()
 	var until := _time + 13.0
+	var limit := _get_timed_damage(0.085)
 	_found = 0.0
-	while _time < until and _found < health.max_health * 0.085:
+	while _time < until and _found < limit:
 		await approach(6.0, 1.3)
 		match randi() % 4:
 			0:
@@ -175,7 +176,7 @@ func _fight() -> void:
 				await _scream()
 			3:
 				await _step_shots()
-	if _found >= health.max_health * 0.085:
+	if _found >= limit:
 		await _short_out()
 	await track(0.3)
 

@@ -12,6 +12,9 @@ const SHIFT := 14.0
 		detail = value
 		_detail.text = value
 
+## Schriftfarbe ohne Auswahl.
+var tint := UiPalette.PAPER
+
 var _plate := Panel.new()
 var _detail := Label.new()
 var _margin := StyleBoxEmpty.new()
@@ -104,7 +107,7 @@ func _apply() -> void:
 	_margin.content_margin_left = _base_margin + SHIFT * _reveal
 	# Der Platz zum Einrücken ist immer eingerechnet, sonst würde das Menü bei Auswahl breiter.
 	_margin.content_margin_right = _right_margin + SHIFT * (1.0 - _reveal)
-	var idle := UiPalette.FAINT if disabled else UiPalette.PAPER
+	var idle := UiPalette.FAINT if disabled else tint
 	var text_color := idle if disabled else idle.lerp(UiPalette.INK, _reveal)
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_disabled_color"]:
 		add_theme_color_override(state, text_color)

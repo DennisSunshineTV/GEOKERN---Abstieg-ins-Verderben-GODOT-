@@ -65,7 +65,7 @@ func _ready() -> void:
 
 ## Kommt von oben herab und nimmt ihre Stellung ein.
 func deploy() -> void:
-	_health.setup(_life * Battle.current.difficulty.y)
+	_health.setup(_life)
 	is_active = true
 	_dash = -1.0
 	_model.visible = true

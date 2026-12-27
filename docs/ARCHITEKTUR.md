@@ -32,7 +32,7 @@ Die Reihenfolge in `project.godot` ist wichtig: Jedes System nutzt nur die über
 | `Settings` | Optionen laden, prüfen und speichern; meldet Änderungen über `changed` |
 | `Graphics` | Qualitätsstufen auf Fenster, Viewport und Levelumgebung anwenden |
 | `GameInput` | Sticks aufbereiten, Gerät erkennen, Vibration, Mauszeiger |
-| `SaveService` | Spielstand mit Sicherungskopie schreiben und lesen |
+| `SaveService` | Spielstand mit Sicherungskopie schreiben und lesen, dazu die Bestenlisten `best_times.json` (Level) und `boss_times.json` (einzelne Bosskämpfe) über alle Durchgänge (`BestTimes`) |
 | `GameSession` | Aktueller Durchgang: Kampagne, Level, Zeit, Fortschritt |
 | `Sound` | Klänge, Musik und Umgebungsgeräusche, Töne der Menüs |
 | `SceneRouter` | Szenenwechsel mit Blende und Laden im Hintergrund |
@@ -89,6 +89,7 @@ Physik läuft mit Jolt bei 120 Schritten pro Sekunde und Interpolation. Das halb
 ### Kamera
 
 - **Wände:** Eine Kugel tastet den Weg von der Figur zur Kamera ab. Die Kamera steht nie in oder hinter einer Wand. Fühler links und rechts erkennen Wände früher, dadurch rückt sie weich heran.
+- **Schulter:** Der Drehpunkt liegt `shoulder` Meter rechts der Figur, damit sie nicht hinter dem Fadenkreuz steht. Fehlt rechts der Platz, geht er rechtzeitig zurück.
 - **Säulen** ignoriert sie im Vorbeilaufen. Wer länger als 0,45 s dahinter steht, bekommt die Kamera herangeholt. Dabei gleitet sie kurz durch die Säule. Als Säule zählt, was links und rechts Platz lässt.
 - **Sprünge** geht sie nur zu 30 % mit. Bezug ist der zuletzt betretene Boden. Beim Sturz darunter folgt sie schnell.
 - **Mitdrehen** gibt es nur auf dem Gamepad, 0,9 s nach der letzten eigenen Drehung. Abschaltbar in den Einstellungen.
@@ -219,6 +220,7 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 - **Hologramme** (`Hologram`: Person, Gesteinsschichten, Erdmodell) sind reine Kulisse und kommen mit `_hologram()` aus dem Bauplan.
 - **Gegnerauswahl:** `_roster` im `LevelDirector` nennt je Gegner Punkte und erstes Level.
 - **Niederlage:** weiter am letzten Rücksetzpunkt. Er zählt erst, wenn die Kampfzonen davor geschafft sind (`allows_checkpoint()`). Der Boss gibt bei jedem Phasenwechsel Heilung frei. Ab der dritten Niederlage im selben Level sinkt der erlittene Schaden um je 10 %, höchstens um 40 %, und der Bosskampf beginnt in der bereits erreichten Phase (`HELP_AFTER`).
+- **Einzelner Bosskampf** (`GameSession.start_boss_fight()`): dasselbe Level, aber `LevelDirector.is_boss_only` erledigt alle Kampfzonen, stellt die Figur in die Arena und beginnt sofort. `GameSession.progress` ist dabei eine Kopie der Kampagne mit deren Waffen und Verbesserungen, gespeichert wird davon nichts. Es gibt keine Belohnung, kein Finale und keine Hilfe nach Niederlagen. `fight_time` zählt ab Kampfbeginn und beginnt nach einer Niederlage von vorn.
 - **Zwischensequenzen** laufen über `Cinematic` und lassen sich immer überspringen. Ein weiches Licht an der Filmkamera beleuchtet dabei nur Figuren.
 - **Finale** (`src/levels/level_50/`): `Level.starts_finale` lässt nach dem Boss die Reparatur beginnen. `FinalRepair` führt durch fünf Handgriffe an fünf Anschlüssen (`RepairPort`), danach laufen die 60 Sekunden (`HudCountdown`). Der Stand vor der Reparatur hat einen eigenen Rücksetzpunkt (`FinalRepair.SAVE_INDEX`): Wer scheitert oder das Spiel verlässt, muss den Boss nicht noch einmal besiegen. `Ending` zeigt danach die Schlusssequenz und den Abspann, ihre Texte stehen in `Story.FINALE` und `Story.ENDING`.
 - **Vorwärmen:** `Prewarm` zeigt hinter der Ladeblende einmal alle Shader, Modelle und Effekte. Sonst übersetzt Godot sie mitten im Kampf, und das Bild stockt. Neue Shader in `src/combat/shaders` und `src/world/shaders` nimmt es von selbst auf, andere Ordner dort eintragen.
@@ -231,7 +233,8 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 - **Treffer:** Ziele nehmen `take_hit(hit: Hit) -> bool` entgegen. `HitZone` leitet Treffer an einem Bauteil weiter, zum Beispiel an einer Schwachstelle.
 - **Geschosse, Effekte und Sammelstücke** haben keine eigenen Knoten. `Projectiles`, `Effects` und `Pickups` zeichnen sie gesammelt.
 - **Waffen** sind Ressourcen in `src/combat/weapons/` (`WeaponData`), dazu ein Modell aus `tools/models/weapon_models.gd` und ein Eintrag in `PlayerCombat.WEAPONS`.
-- **Schwierigkeitsgrade:** `Battle.DIFFICULTY` legt erlittenen Schaden, Leben und Tempo der Gegner fest.
+- **Schwierigkeitsgrade:** `DifficultyRules` legt erlittenen Schaden, Leben von Gegnern und Bossen, Tempo der Geschosse, Zahl der gleichzeitigen Angreifer und den Anteil der Heilpakete fest. Leicht ist die Grundlage. Muss ein Boss in einer Zeitspanne Schaden nehmen, gehört die Schwelle durch `_get_timed_damage()`, damit sie auf Schwer zu schaffen bleibt.
+- **Schild:** Er lädt sich nie von selbst auf. `PlayerCombat.use_shield()` füllt ihn auf und schützt dabei kurz vor allen Treffern, danach läuft eine Wartezeit (`shield_cooldown`, 40 s, je Stufe Schildpuls 10 s weniger). Energie braucht nur die Druckwelle. Nach einer Niederlage ist er wieder voll.
 - **Verbesserungen** stehen in `upgrades.gd`. `Upgrades.apply()` überträgt sie auf die Figur. `GROUPS` sind die Reiter der Werkstatt, je Reiter höchstens zehn Einträge. Kennungen nicht umbenennen, sie stehen im Spielstand.
 
 ### Gegner und Bosse
@@ -271,11 +274,14 @@ Alle Menüs teilen sich `geokern_theme.tres` und `UiPalette`: dunkle Flächen, h
 | `TabStrip` | Reiter mit wandernder Unterstreichung, geblättert mit den Schultertasten. Mit `is_nested` als Unterreiter, geblättert mit links und rechts |
 | `PreviewImage` | Levelbild mit Überblendung und Verlauf für die Schrift |
 | `StatColumn` | Kennzahl mit Überschrift und Raute, etwa der Spielstand oben rechts im Hauptmenü |
+| `PercentRing` | Prozentzahl im gelben Kreis, in der Einsatzvorschau der Fortschritt des Levels (`SaveData.get_level_percent()`: jeder Datenkern 10 %, der Rest verteilt auf die Kernsplitter). Kapitel und Gesamtfortschritt sind der Durchschnitt ihrer Level (`get_percent()`) |
 | `SettingRow`, `ButtonHint` | Zeile der Einstellungen, Tastenhinweis passend zum Gerät |
 
 Die Einstellungen (`SettingsMenu`) sind nach Kategorien in Reiter sortiert. Eine neue Option kommt in `settings_menu.gd` in die passende Liste, eine neue Kategorie ist ein weiterer Eintrag im selben Dictionary. „Steuerung“ (`ControlsPage`) hat Unterreiter und zeigt die Tastenbelegung aus der Input Map. Neue Aktionen dort in `ENTRIES` eintragen.
 
-`MainMenu` schaltet zwischen Hauptseite, Schwierigkeitsgrad, `ChapterPage` und Einstellungen um und legt Werkstatt und Archiv darüber. Der Schriftzug entsteht in `logo.gdshader` aus Abstandsfeldern und bleibt dadurch in jeder Auflösung scharf.
+`MainMenu` schaltet zwischen Hauptseite, Schwierigkeitsgrad, `ChapterPage`, `BossPage` und Einstellungen um und legt Werkstatt und Archiv darüber. Der Schriftzug entsteht in `logo.gdshader` aus Abstandsfeldern und bleibt dadurch in jeder Auflösung scharf.
+
+`BossPage` („Boss Kampf“) listet alle Bosse. Frei ist einer je Schwierigkeitsgrad, sobald `best_times.json` für sein Level dort eine Zeit kennt (`GameSession.is_boss_unlocked()`). Namen und Bilder kommen aus `BossNames`, damit das Menü keine Bossmodelle lädt.
 
 Dahinter steht `MenuStage` (`src/ui/main_menu/stage/`): Taven im Gegenlicht vor der zerstörten Stadt. Die Stadt backt `bake_level.gd -- menu` aus `tools/levels/level_menu.gd`. Jede Seite wählt mit `show_view()` eine Kameraeinstellung aus `VIEWS`. SSAO bleibt dort aus, weil es im Compatibility-Renderer erst nach der eigenen Tiefenunschärfe gerechnet wird und Sprenkel auf den weichen Hintergrund zeichnet.
 
@@ -284,6 +290,8 @@ Die Levelbilder für „Fortsetzen“, Kapitelwahl und Ladebildschirm liegen in 
 ```
 godot --path . --resolution 1280x720 --script res://tools/bake_previews.gd -- 1 2 3
 ```
+
+Mit `-- bosses 1 2 3` entstehen die Bilder für die Bossauswahl (`boss_01.jpg`). Nicht mehrere Läufe zugleich starten, sie teilen sich den Shader-Zwischenspeicher.
 
 ## Szenen laden
 
@@ -302,9 +310,9 @@ Level ohne `scene_path` öffnen das Testgelände. `GrayboxBlock` liefert Quader 
 
 ## Spielstand
 
-Zum Testen macht der Admin-Modus im Hauptmenü (`Settings.ADMIN_MODE`, abgefragt über `GameSession.is_admin()`) alle Level wählbar. Ohne ihn zeigt die Kapitelwahl nur geschaffte Level und das nächste. Im exportierten Spiel fehlt der Menüpunkt, und die Einstellung ist wirkungslos. Der Admin-Modus zeigt außerdem die Kernsplitter als „gefunden von vorhanden“: im Hauptmenü für das ganze Spiel, in der Einsatzvorschau und im Level für das einzelne Level. Gezählt werden die Energiekerne aus `LevelLayout.cores`, nicht die aus Gegnern und Kisten.
+Zum Testen macht der Admin-Modus im Hauptmenü (`Settings.ADMIN_MODE`, abgefragt über `GameSession.is_admin()`) alle Level wählbar. Ohne ihn zeigt die Kapitelwahl nur geschaffte Level und das nächste. Im exportierten Spiel fehlt der Menüpunkt, und die Einstellung ist wirkungslos. Kernsplitter stehen als „gefunden von vorhanden“ in der Einsatzvorschau, im Admin-Modus außerdem im Level und im Hauptmenü für das ganze Spiel. Gezählt werden die Energiekerne aus `LevelLayout.cores`, nicht die aus Gegnern und Kisten.
 
-Gespeichert wird automatisch an Rücksetzpunkten, nach Käufen und am Levelende: `user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Daneben gibt es fünf Plätze (`slot_1.json` bis `slot_5.json`), die man im Pausenmenü selbst belegt (`SaveMenu`). Laden geht dort und im Hauptmenü, Löschen auf beiden Seiten nach Rückfrage (`ConfirmDialog`). `SaveData.slot` merkt sich den Platz des laufenden Durchgangs: Wird er gelöscht, verschwindet auch `campaign.json` und damit „Fortsetzen“. Eine neue Kampagne wird erst gespeichert, wenn man es selbst tut: Solange `GameSession.is_unsaved` gilt, ruht das automatische Speichern, und ein vorhandener Stand bleibt unberührt. Ohne Spielstand fehlen im Hauptmenü „Fortsetzen“ und „Spielstand laden“. Erst das Speichern auf einen Platz löst `campaign.json` ab, die Rückkehr ins Hauptmenü verwirft die neue Kampagne nach Rückfrage. Ein Platz merkt sich Fortschritt, Level und Rücksetzpunkt, nicht die genaue Stelle. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
+Gespeichert wird automatisch an Rücksetzpunkten, nach Käufen und am Levelende: `user://saves/campaign.json`, dazu `campaign.backup.json` als Sicherung. Ist die Hauptdatei beschädigt, wird die Sicherung geladen. Daneben gibt es fünf Plätze (`slot_1.json` bis `slot_5.json`), die man im Pausenmenü selbst belegt (`SaveMenu`). Laden geht dort und im Hauptmenü, Löschen auf beiden Seiten. Überschreiben, Laden und Löschen fragen vorher nach (`ConfirmDialog`). `SaveData.slot` merkt sich den Platz des laufenden Durchgangs: Wird er gelöscht, verschwindet auch `campaign.json` und damit „Fortsetzen“. Eine neue Kampagne wird erst gespeichert, wenn man es selbst tut: Solange `GameSession.is_unsaved` gilt, ruht das automatische Speichern, und ein vorhandener Stand bleibt unberührt. Ohne Spielstand fehlen im Hauptmenü „Fortsetzen“ und „Spielstand laden“. Erst das Speichern auf einen Platz löst `campaign.json` ab, die Rückkehr ins Hauptmenü verwirft die neue Kampagne nach Rückfrage. Ein Platz merkt sich Fortschritt, Level und Rücksetzpunkt, nicht die genaue Stelle. Bei Formatänderungen `SaveData.VERSION` erhöhen und alte Daten in `from_dictionary()` umwandeln.
 
 ## Tests
 
@@ -324,4 +332,4 @@ Ein Bot spielt ganze Level mit Kampfzonen, Terminals und Finale:
 godot --headless --fixed-fps 60 --path . res://tests/playthrough.tscn -- 1 2 3
 ```
 
-Er ist unverwundbar und findet Stellen, an denen ein Level hängen bleibt. Mit dem Zusatz `mortal` kann er verlieren. Das hilft beim Einschätzen der Schwierigkeit, ersetzt aber keinen Menschen: Der Bot weicht kaum aus.
+Mit dem Zusatz `boss` spielt er nur den Bosskampf. Er ist unverwundbar und findet Stellen, an denen ein Level hängen bleibt. Mit dem Zusatz `mortal` kann er verlieren. Das hilft beim Einschätzen der Schwierigkeit, ersetzt aber keinen Menschen: Der Bot weicht kaum aus.

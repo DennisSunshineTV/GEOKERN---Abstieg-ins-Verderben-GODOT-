@@ -76,7 +76,7 @@ func _ready() -> void:
 	rotation = Vector3.ZERO
 	_setup()
 	var battle := Battle.current
-	max_health *= battle.difficulty.y * battle.enemy_health_scale
+	max_health *= battle.difficulty.enemy_health * battle.enemy_health_scale
 	if is_elite:
 		max_health *= 1.8
 		cores *= 2
@@ -280,7 +280,7 @@ func charge_up(seconds: float, at: Node3D = null) -> void:
 func shoot(from: Vector3, shot_speed: float, damage: float, spread := 0.02, lead := 0.4,
 		size := 0.11) -> Projectiles.Shot:
 	var battle := Battle.current
-	shot_speed *= battle.difficulty.z
+	shot_speed *= battle.difficulty.enemy_speed
 	var goal := get_player_position() + Vector3.UP * 1.0
 	goal += Vector3(get_player().velocity.x, 0, get_player().velocity.z) * goal.distance_to(from) / shot_speed * lead
 	var direction := (goal - from).normalized()

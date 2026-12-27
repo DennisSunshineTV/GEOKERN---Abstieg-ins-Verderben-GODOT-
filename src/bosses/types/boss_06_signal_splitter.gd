@@ -161,7 +161,7 @@ func _deceive() -> void:
 	_found = 0.0
 	var until := _time + 9.0
 	var next_shot := _time + 0.9
-	var limit := health.max_health * 0.035
+	var limit := _get_timed_damage(0.035)
 	while _time < until and _found < limit and not _ghosts.is_empty():
 		turn += 0.2 * get_physics_process_delta_time()
 		_orbit(turn, own, count, radius)

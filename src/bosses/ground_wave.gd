@@ -16,7 +16,7 @@ var _ring := MeshInstance3D.new()
 
 static func spawn(at: Vector3, speed: float, reach: float, damage: float, color: Color) -> GroundWave:
 	var wave := GroundWave.new()
-	wave._speed = speed * Battle.current.difficulty.z
+	wave._speed = speed * Battle.current.difficulty.enemy_speed
 	wave._reach = reach
 	wave._damage = damage
 	wave.position = at

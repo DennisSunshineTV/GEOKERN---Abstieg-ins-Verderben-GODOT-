@@ -19,13 +19,21 @@ func _ready() -> void:
 	_resume.pressed.connect(close)
 	%Restart.pressed.connect(GameSession.restart_level)
 	_settings_button.pressed.connect(_open_settings)
+	if GameSession.is_boss_fight:
+		%Restart.text = "KAMPF NEU STARTEN"
+		%Quit.text = "ZUR BOSSAUSWAHL"
 	(%Quit as MenuEntry).connect_confirmed(GameSession.return_to_menu,
 			func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
 	_settings.closed.connect(_close_settings)
 	# Im Testgelände gibt es keinen Durchgang, den man speichern könnte.
 	var is_campaign := GameSession.progress != null and GameSession.current_level > 0
 	for button: Button in [_workshop_button, %ProgressButton, %SaveButton]:
-		button.visible = is_campaign
+		button.visible = is_campaign and not GameSession.is_boss_fight
+	%LoadButton.visible = not GameSession.is_boss_fight
+	%Difficulty.visible = is_campaign
+	if is_campaign:
+		%DifficultyName.text = GameSession.progress.get_difficulty_name()
+		%DifficultyName.add_theme_color_override(&"font_color", UiPalette.DIFFICULTY[GameSession.progress.difficulty])
 	%ProgressButton.pressed.connect(func() -> void: _open_page(ProgressMenu.new(), %ProgressButton))
 	_workshop_button.pressed.connect(func() -> void: _open_page(WorkshopMenu.new(), _workshop_button))
 	%SaveButton.pressed.connect(func() -> void: _open_page(SaveMenu.new(SaveMenu.Mode.SAVE), %SaveButton))

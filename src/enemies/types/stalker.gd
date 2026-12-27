@@ -52,7 +52,7 @@ func _snipe() -> void:
 	var start := _time
 	Sound.play(&"charge", global_position, -5.0)
 	var muzzle := model.part("Muzzle")
-	while _time < start + 1.25 / Battle.current.difficulty.z:
+	while _time < start + 1.25 / Battle.current.difficulty.enemy_speed:
 		turn_to(get_player_direction(), 9.0)
 		_laser_end = get_player_position() + Vector3.UP * 1.1
 		_laser_width = 0.012 + (_time - start) * 0.012

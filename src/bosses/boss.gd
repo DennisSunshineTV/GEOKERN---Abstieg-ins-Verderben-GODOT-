@@ -47,7 +47,7 @@ func _ready() -> void:
 	facing = rotation.y
 	var threat := CampaignData.get_threat(GameSession.current_level)
 	var size := MAIN_HEALTH if CampaignData.is_main_boss(GameSession.current_level) else MINI_HEALTH
-	health.setup((3600.0 + threat * 420.0) * Battle.current.difficulty.y * size * _get_toughness())
+	health.setup((3600.0 + threat * 420.0) * Battle.current.difficulty.boss_health * size * _get_toughness())
 	model.set_tint(Color(0, 0, 0, 0))
 	weight = 1000.0
 	_can_fly = is_flying
@@ -146,6 +146,12 @@ func announce(title: String, text: String) -> void:
 
 func _get_toughness() -> float:
 	return 1.0
+
+
+## Schaden für eine Aufgabe unter Zeitdruck, als Anteil der Lebenspunkte. Der Zuschlag des
+## Schwierigkeitsgrads bleibt außen vor, sonst wäre die Zeit auf Schwer zu knapp.
+func _get_timed_damage(share: float) -> float:
+	return health.max_health / Battle.current.difficulty.boss_health * share
 
 
 ## Eine Runde des Kampfs. Wird wiederholt, bis der Boss besiegt ist.
@@ -497,7 +503,7 @@ func _aim_for(seconds: float) -> void:
 
 func _fire(from: Vector3, shot_velocity: Vector3, damage: float, size: float) -> Projectiles.Shot:
 	var shot := Battle.current.projectiles.fire(Hit.Team.ENEMY, from,
-			shot_velocity * Battle.current.difficulty.z, damage, size, glow)
+			shot_velocity * Battle.current.difficulty.enemy_speed, damage, size, glow)
 	shot.life = 7.0
 	shot.force = 3.0
 	return shot

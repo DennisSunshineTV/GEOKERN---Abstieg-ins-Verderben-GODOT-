@@ -21,7 +21,7 @@ const ENTRIES: Array[Array] = [
 	["Ausweichrolle", [InputActions.DODGE]],
 	["Druckwelle", [InputActions.ABILITY_PRIMARY]],
 	["Interagieren", [InputActions.INTERACT]],
-	["Energieschild", [InputActions.ABILITY_SECONDARY]],
+	["Schild auffüllen", [InputActions.ABILITY_SECONDARY]],
 	["Ziel hervorheben", [InputActions.OBJECTIVES]],
 	["Pause", [InputActions.PAUSE]],
 ]

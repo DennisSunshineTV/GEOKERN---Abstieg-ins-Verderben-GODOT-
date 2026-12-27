@@ -17,6 +17,8 @@ const COLORS: Dictionary[Kind, Color] = {
 	Kind.DATA: Color(0.68, 0.38, 1.0),
 }
 const CAPACITY := 220
+## Lebenspunkte je Heilpaket, ohne Feldmedizin.
+const HEALING := 20.0
 const MAGNET := 3.4
 const REACH := 0.95
 const GRAVITY := 18.0
@@ -167,7 +169,7 @@ func _collect(item: Item) -> void:
 			_last_core = _time
 			Sound.play_ui(&"pickup_core", -9.0, 0.0, 1.0 + minf(_combo, 12) * 0.045)
 		Kind.HEALTH:
-			Battle.current.player.health.heal(40.0 * Battle.current.player.healing_scale)
+			Battle.current.player.health.heal(HEALING * Battle.current.player.healing_scale)
 			Sound.play_ui(&"pickup_health", -4.0)
 		Kind.DATA:
 			Sound.play_ui(&"pickup_data", -2.0)

@@ -5,6 +5,9 @@ extends Resource
 ## Vorschaubilder aus tools/bake_previews.gd.
 const PREVIEW := "res://src/campaign/previews/level_%02d.jpg"
 
+## In jedem Level liegen gleich viele.
+const DATA_CORES := 3
+
 @export_range(1, 50) var number := 1
 @export var title := ""
 ## Leer, solange das Level noch nicht gebaut ist.

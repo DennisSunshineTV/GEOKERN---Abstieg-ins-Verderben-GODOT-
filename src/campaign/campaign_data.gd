@@ -21,6 +21,13 @@ func get_level(number: int) -> LevelData:
 	return null
 
 
+func get_all_levels() -> Array[LevelData]:
+	var result: Array[LevelData] = []
+	for chapter in chapters:
+		result.append_array(chapter.levels)
+	return result
+
+
 static func is_main_boss(level_number: int) -> bool:
 	return level_number % MAIN_BOSS_STEP == 0
 

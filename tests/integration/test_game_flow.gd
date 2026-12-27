@@ -74,7 +74,9 @@ func test_full_flow_with_gamepad() -> void:
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	check_equal(_focus_name(), "NewCampaign", "Neue Kampagne")
 	await _press(JOY_BUTTON_DPAD_DOWN)
-	check_equal(_focus_name(), "LoadButton", "Laden steht unter Neue Kampagne")
+	check_equal(_focus_name(), "BossFight", "Boss Kampf steht unter Neue Kampagne")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "LoadButton", "Danach folgt Laden")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("06_menue")
 	await _press(JOY_BUTTON_A)
@@ -110,6 +112,10 @@ func test_admin_mode_shows_all_levels() -> void:
 	await get_tree().create_timer(0.6).timeout
 	check_equal(_count_chapters(menu), 2, "Kapitel ohne Admin-Modus")
 	check_equal(_count_levels(menu), 2, "Level 11 und 12 in Kapitel II")
+	check_equal(menu._chapter_page._briefing._time_values[SaveData.Difficulty.HARD].text, "–", "Ohne Bestzeit steht ein Strich")
+	var shards := menu._chapter_page._briefing._values[2]
+	check(shards.is_visible_in_tree() and shards.text.begins_with("0 / ") and not shards.text.ends_with(" 0"), "Kernsplitter auch ohne Admin-Modus")
+	check_equal(menu._chapter_page._total.text, "1 von 5 Kapiteln   ·   11 von 50 Leveln   ·   0,00 %", "Gesamtfortschritt")
 	await _screenshot("08_kapitel_normal")
 	await _press(JOY_BUTTON_RIGHT_SHOULDER)
 	check_equal(_count_levels(menu), 10, "Weiterblättern überspringt gesperrte Kapitel")
@@ -127,6 +133,89 @@ func test_admin_mode_shows_all_levels() -> void:
 	check_equal(_count_levels(menu), 10, "Alle Level")
 	await _screenshot("08_kapitel_admin")
 	Settings.set_value(Settings.ADMIN_MODE, false)
+
+
+## Bossauswahl, Kampf, Auswertung und zurück. Die Kampagne auf Leicht bleibt unberührt.
+func test_boss_fight() -> void:
+	Settings.set_value(Settings.ADMIN_MODE, false)
+	GameSession.best_times = BestTimes.new()
+	GameSession.boss_times = BestTimes.new()
+	for number in 3:
+		GameSession.best_times.add(SaveData.Difficulty.HARD, number + 1, 100.0)
+	GameSession.best_times.add(SaveData.Difficulty.EASY, 1, 100.0)
+	GameSession.boss_times.add(SaveData.Difficulty.HARD, 1, 9999.0)
+	GameSession.progress = SaveData.new()
+	GameSession.progress.difficulty = SaveData.Difficulty.EASY
+	GameSession.progress.cores = 12
+	var campaign := GameSession.progress
+	var menu := get_tree().current_scene as MainMenu
+	menu._show_progress()
+	(menu.get_node(^"%BossFight") as Control).grab_focus()
+	await get_tree().create_timer(1.6).timeout
+	await _screenshot("12_menue")
+	await _press(JOY_BUTTON_A)
+	var page := menu._boss_page
+	check_equal(get_viewport().gui_get_focus_owner(), page._entries[2], "Der weiteste freie Boss ist gewählt")
+	check(page._entries[3].disabled and page._entries[3].text.contains(BossPage.UNKNOWN), "Boss 4 ist noch geheim")
+	await get_tree().create_timer(0.6).timeout
+	await _screenshot("12_bosse")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await _press(JOY_BUTTON_A)
+	check_equal(get_viewport().gui_get_focus_owner(), page._entries[3], "Ein gesperrter Boss öffnet nichts")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("12_gesperrt")
+	for k in 3:
+		await _press(JOY_BUTTON_DPAD_UP)
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Leicht", "Der Schwierigkeitsgrad der Kampagne ist vorgewählt")
+	await _press(JOY_BUTTON_B)
+	check_equal(get_viewport().gui_get_focus_owner(), page._entries[0], "Zurück führt zur Liste")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Mittel", "Auch gesperrte Grade sind anwählbar")
+	await _press(JOY_BUTTON_A)
+	check(not SceneRouter.is_busy, "Mittel ist gesperrt")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("12_auswahl")
+	await _press(JOY_BUTTON_A)
+	await _frames(20)
+	await _screenshot("12_laden")
+	await _until(_is_in_scene.bind("Level01"), "Bosskampf lädt")
+	var level := get_tree().current_scene as Level
+	await _until(func() -> bool: return level.director.cinematic.is_playing, "Der Boss stellt sich vor")
+	level.director.cinematic._is_skipped = true
+	await _until(func() -> bool: return level.director.stage == LevelDirector.Stage.BOSS, "Der Kampf beginnt")
+	level.player.health.max_health = 100000.0
+	level.player.health.health = 100000.0
+	await get_tree().create_timer(2.2).timeout
+	await _screenshot("12_kampf")
+	await _press(JOY_BUTTON_START)
+	check(not (level.find_child("SaveButton", true, false) as Control).visible, "Im Bosskampf gibt es kein Speichern")
+	await get_tree().create_timer(0.3).timeout
+	await _screenshot("12_pause")
+	await _press(JOY_BUTTON_B)
+	level.director.boss.health.hurt(1000000.0)
+	await _until(func() -> bool: return level.director.cinematic.is_playing, "Siegerpose")
+	level.director.cinematic._is_skipped = true
+	await _until(func() -> bool: return _focus_name() == "Again", "Auswertung")
+	await get_tree().create_timer(0.6).timeout
+	await _screenshot("12_auswertung")
+	check(level.director.is_record, "Schneller als vorher")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Bosses", "Zur Bossauswahl")
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Zurück im Menü")
+	menu = get_tree().current_scene as MainMenu
+	check(menu._boss_page.visible, "Die Bossauswahl ist wieder offen")
+	check_equal(get_viewport().gui_get_focus_owner(), menu._boss_page._entries[0], "Derselbe Boss ist gewählt")
+	check(GameSession.progress == campaign and campaign.cores == 12, "Die Kampagne ist unverändert")
+	await get_tree().create_timer(0.8).timeout
+	await _screenshot("12_zurueck")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "BossFight", "Zurück ins Hauptmenü")
+	GameSession.best_times = BestTimes.new()
+	GameSession.boss_times = BestTimes.new()
 
 
 ## Eine neue Kampagne lässt den alten Stand in Ruhe, bis von Hand gespeichert wird.
@@ -339,17 +428,33 @@ func _check_save_slots() -> void:
 	await _screenshot("04_speichern")
 	GameSession.progress.cores = 77
 	await _press(JOY_BUTTON_A)
-	check(SaveService.load_slot(1).cores != 77, "Überschreiben fragt nach")
+	check_equal(_focus_name(), "No", "Überschreiben fragt nach")
+	await get_tree().create_timer(0.3).timeout
+	await _screenshot("04_ueberschreiben")
 	await _press(JOY_BUTTON_A)
-	check_equal(SaveService.load_slot(1).cores, 77, "Der zweite Druck überschreibt")
+	check(SaveService.load_slot(1).cores != 77, "Nein überschreibt nichts")
+	check_equal((get_tree().current_scene.find_child("DifficultyName", true, false) as Label).text, "SCHWER", "Pausenmenü nennt den Schwierigkeitsgrad")
+	check_equal(_focus_name(), "Slot1", "Nein führt zurück zum Platz")
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	await _press(JOY_BUTTON_A)
+	check_equal(SaveService.load_slot(1).cores, 77, "Ja überschreibt")
+	check_equal(slot._info.text, "Gespeichert", "Die Meldung bestätigt es")
 	await _press(JOY_BUTTON_B)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	check_equal(_focus_name(), "LoadButton", "Laden erreichbar")
 	GameSession.progress.cores = 5
 	await _press(JOY_BUTTON_A)
 	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "No", "Laden fragt nach, Nein ist vorgewählt")
+	await get_tree().create_timer(0.3).timeout
 	await _screenshot("04_laden")
 	var before := get_tree().current_scene.get_instance_id()
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Slot1", "Nein führt zurück zum Platz")
+	check_equal(GameSession.progress.cores, 5, "Nein lädt nichts")
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_DPAD_LEFT)
 	await _press(JOY_BUTTON_A)
 	await _until(func() -> bool: return _is_in_scene("Level01") and get_tree().current_scene.get_instance_id() != before, "Spielstand lädt")
 	check_equal(GameSession.progress.cores, 77, "Der geladene Stand gilt")

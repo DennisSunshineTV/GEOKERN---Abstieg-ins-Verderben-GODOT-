@@ -149,7 +149,7 @@ func _tear_out() -> void:
 func _lift(out: Vector3) -> void:
 	_flap_goal = 1.0
 	set_open(_core, true, EXPOSED)
-	var limit := health.health - health.max_health * GRIP
+	var limit := health.health - _get_timed_damage(GRIP)
 	var start := _time
 	while _time < start + LIFT_TIME - phase * 0.4 and health.health > limit:
 		var t := minf((_time - start) / 1.6, 1.0)

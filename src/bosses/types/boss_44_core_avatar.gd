@@ -91,7 +91,7 @@ func _recharge() -> void:
 	lean = -0.2
 	Sound.play(&"charge", global_position, 4.0)
 	var beam := arena + _back * (arena_radius - 10.0) + Vector3.UP * 15.0
-	var limit := health.health - health.max_health * LIMIT
+	var limit := health.health - _get_timed_damage(LIMIT)
 	until = _time + CHARGE_TIME
 	while _time < until and health.health > limit:
 		# Er dreht der Figur den Rücken zu, der Strahl trifft von oben.

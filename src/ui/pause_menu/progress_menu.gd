@@ -1,6 +1,6 @@
 class_name ProgressMenu
 extends PanelContainer
-## Fortschritt je Kapitel und insgesamt. Gezählt werden abgeschlossene Level.
+## Fortschritt je Kapitel und insgesamt: geschaffte Level und wie viel eingesammelt ist.
 
 signal closed
 
@@ -20,10 +20,8 @@ func _ready() -> void:
 	var progress := GameSession.progress if GameSession.progress else SaveData.new()
 	var campaign := GameSession.CAMPAIGN
 	var current := campaign.get_chapter_index(GameSession.current_level)
-	var all: Array[LevelData] = []
 	for index in campaign.chapters.size():
 		var chapter := campaign.chapters[index]
-		all.append_array(chapter.levels)
 		box.add_child(_create_row("%s   %s" % [chapter.numeral, chapter.title], chapter.levels, progress, index == current))
 	var heading := Label.new()
 	heading.text = "GESAMTFORTSCHRITT"
@@ -31,7 +29,7 @@ func _ready() -> void:
 	heading.custom_minimum_size.y = 46.0
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	box.add_child(heading)
-	box.add_child(_create_row("Alle Kapitel", all, progress, false))
+	box.add_child(_create_row("Alle Kapitel", campaign.get_all_levels(), progress, false))
 	_back.theme_type_variation = &"MenuEntrySlim"
 	_back.name = "Back"
 	_back.text = "ZURÜCK"
@@ -49,12 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		closed.emit()
 
 
-## Anteil abgeschlossener Level in ganzen Prozent. 100 erst, wenn wirklich alle geschafft sind.
-static func get_percent(levels: Array[LevelData], progress: SaveData) -> int:
-	return floori(100.0 * _count_done(levels, progress) / maxi(levels.size(), 1))
-
-
-static func _count_done(levels: Array[LevelData], progress: SaveData) -> int:
+static func count_done(levels: Array[LevelData], progress: SaveData) -> int:
 	return levels.filter(func(level: LevelData) -> bool: return progress.is_level_completed(level.number)).size()
 
 
@@ -77,10 +70,10 @@ func _create_row(title: String, levels: Array[LevelData], progress: SaveData, is
 		cores += progress.count_data_cores(level.number)
 	var info := Label.new()
 	info.theme_type_variation = &"HintLabel"
-	info.text = "%d von %d Leveln   ·   %d von %d Datenkernen" % [_count_done(levels, progress), levels.size(),
-			cores, levels.size() * LevelBriefing.DATA_CORES]
+	info.text = "%d von %d Leveln   ·   %d von %d Datenkernen" % [count_done(levels, progress), levels.size(),
+			cores, levels.size() * LevelData.DATA_CORES]
 	texts.add_child(info)
-	var percent := get_percent(levels, progress)
+	var percent := progress.get_percent(levels)
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size = Vector2(240, 8)
 	bar.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -88,8 +81,8 @@ func _create_row(title: String, levels: Array[LevelData], progress: SaveData, is
 	bar.value = percent
 	layout.add_child(bar)
 	var value := Label.new()
-	value.text = "%d %%" % percent
-	value.custom_minimum_size.x = 90.0
+	value.text = PercentRing.format(percent)
+	value.custom_minimum_size.x = 130.0
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	layout.add_child(value)
 	return row

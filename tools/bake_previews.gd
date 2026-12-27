@@ -4,12 +4,16 @@ extends SceneTree
 ##
 ## godot --path . --resolution 1280x720 --script res://tools/bake_previews.gd -- 1 2 3
 ## (braucht ein Fenster, ohne Nummern kommen alle gebauten Level an die Reihe)
+## Mit dem Zusatz "bosses" entstehen stattdessen die Bilder der Bosse für die Bossauswahl.
 
 const TARGET := "res://src/campaign/previews/level_%02d.jpg"
+const BOSS_TARGET := "res://src/campaign/previews/boss_%02d.jpg"
 const SIZE := Vector2i(960, 540)
 const QUALITY := 0.86
 ## Standpunkt je Level: Meter auf dem Laufweg, Drehung in Grad, Höhe. Sonst START.
 const START := Vector3(4.0, 0.0, 0.4)
+## Näher heran an Bosse, die nur teilweise zu sehen sind.
+const BOSS_ZOOM: Dictionary[int, float] = {13: 0.8}
 const VIEWS: Dictionary[int, Vector3] = {}
 
 
@@ -21,8 +25,10 @@ func _run() -> void:
 	await process_frame
 	var session: Node = root.get_node(^"GameSession")
 	var numbers: Array[int] = []
+	var has_bosses := "bosses" in OS.get_cmdline_user_args()
 	for argument in OS.get_cmdline_user_args():
-		numbers.append(argument.to_int())
+		if argument.is_valid_int():
+			numbers.append(argument.to_int())
 	if numbers.is_empty():
 		for chapter: Resource in session.CAMPAIGN.chapters:
 			for level: Resource in chapter.levels:
@@ -30,7 +36,10 @@ func _run() -> void:
 					numbers.append(level.number)
 	for number in numbers:
 		session.current_level = number
-		await _photograph(number)
+		if has_bosses:
+			await _photograph_boss(number)
+		else:
+			await _photograph(number)
 	quit()
 
 
@@ -60,6 +69,69 @@ func _photograph(number: int) -> void:
 	root.add_child(camera)
 	camera.global_position = from
 	camera.look_at(from + toward.rotated(Vector3.UP, deg_to_rad(view.y)))
+	await _save(camera, TARGET % number)
+	level.queue_free()
+	await process_frame
+	await process_frame
+
+
+## Der Boss steht in seiner Arena, im oberen Teil des Bilds. Unten steht im Menü die Schrift.
+func _photograph_boss(number: int) -> void:
+	var session: Node = root.get_node(^"GameSession")
+	session.is_boss_fight = true
+	# Erst hier laden: Beim Start des Werkzeugs fehlen die Autoloads noch.
+	session.progress = load("res://src/core/save/save_data.gd").new()
+	var level: Node = load("res://src/levels/level_%02d/level_%02d.tscn" % [number, number]).instantiate()
+	root.add_child(level)
+	level.player.model.visible = false
+	var director: Node = level.director
+	director._spawn_boss()
+	# Der Boss baut sich erst sichtbar auf.
+	await create_timer(2.5).timeout
+	for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+		layer.visible = layer is FilmLook
+	var boss: Node3D = director.boss
+	var box := AABB(boss.get_aim_position(), Vector3.ZERO)
+	for mesh: MeshInstance3D in boss.model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree():
+			box = box.merge(mesh.global_transform * mesh.get_aabb())
+	# Was unter dem Boden steckt, zählt nicht mit.
+	var hidden := maxf(level.path.arena.y - box.position.y, 0.0)
+	box = AABB(box.position + Vector3.UP * hidden, box.size - Vector3.UP * hidden)
+	var gate: Vector4 = director.layout.gate
+	var entrance: Vector3 = (Vector3(gate.x, 0, gate.z) - level.path.arena) * Vector3(1, 0, 1)
+	var camera := Camera3D.new()
+	camera.fov = 46.0
+	camera.far = 600.0
+	root.add_child(camera)
+	var half := tan(deg_to_rad(camera.fov * 0.5))
+	var width := Vector2(box.size.x, box.size.z).length() * 0.8
+	var gap: float = maxf(box.size.y / (2.0 * half * 0.62), width / (2.0 * half * 1.78 * 0.62)) * 0.95 + width * 0.22
+	# Nicht weiter weg als bis kurz vor den Rand der Arena.
+	var room: float = level.path.arena_radius - 2.0 + (boss.global_position - level.path.arena).length()
+	gap = clampf(gap * BOSS_ZOOM.get(number, 1.0), 6.0, room)
+	var center := box.get_center()
+	var spot: Vector3 = center + entrance.normalized().rotated(Vector3.UP, 0.42) * gap
+	spot.y = maxf(center.y, level.path.arena.y + 1.6)
+	camera.global_position = spot
+	camera.look_at(center)
+	camera.rotate_object_local(Vector3.RIGHT, -atan(half * 0.26))
+	# Dasselbe weiche Licht wie in den Zwischensequenzen.
+	var light := OmniLight3D.new()
+	light.position = Vector3(-3.0, 2.5, 0.0)
+	light.light_color = Color(1.0, 0.93, 0.85)
+	light.light_energy = 2.4
+	light.light_cull_mask = 2
+	light.omni_range = gap * 2.5
+	light.omni_attenuation = 0.5
+	camera.add_child(light)
+	await _save(camera, BOSS_TARGET % number)
+	level.queue_free()
+	await process_frame
+	await process_frame
+
+
+func _save(camera: Camera3D, target: String) -> void:
 	for k in 24:
 		camera.current = true
 		await process_frame
@@ -67,8 +139,5 @@ func _photograph(number: int) -> void:
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
 	image.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
-	print("%s: %s" % [TARGET % number, error_string(image.save_jpg(TARGET % number, QUALITY))])
+	print("%s: %s" % [target, error_string(image.save_jpg(target, QUALITY))])
 	camera.free()
-	level.queue_free()
-	await process_frame
-	await process_frame

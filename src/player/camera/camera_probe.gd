@@ -42,8 +42,9 @@ func slide(space: PhysicsDirectSpaceState3D, from: Vector3, offset: Vector3) -> 
 	return from + offset * _cast(space, from, offset)
 
 
-## [param backward] zeigt vom Drehpunkt zur Kamera.
-func update(space: PhysicsDirectSpaceState3D, pivot: Vector3, backward: Vector3,
+## [param backward] zeigt vom Drehpunkt zur Kamera. [param body] ist die Figur, die neben
+## dem Drehpunkt steht und deshalb auch verdeckt sein kann, wenn dessen Weg frei ist.
+func update(space: PhysicsDirectSpaceState3D, body: Vector3, pivot: Vector3, backward: Vector3,
 		distance: float, delta: float) -> void:
 	var reach := PackedFloat32Array()
 	for i in range(-FAN_SIDE, FAN_SIDE + 1):
@@ -64,10 +65,12 @@ func update(space: PhysicsDirectSpaceState3D, pivot: Vector3, backward: Vector3,
 	# Eine Säule verdeckt im Vorbeilaufen nur kurz. Heranspringen würde mehr stören.
 	# Erst wer dahinter stehen bleibt, bekommt die Kamera weich herangeholt.
 	var is_pillar := reach[FAN_SIDE] < 1.0 and walls[FAN_SIDE] == 1.0
-	if is_pillar and not _is_blocked(space, pivot + backward * distance):
+	var eye := pivot + backward * distance
+	var sight := _cast(space, body, eye - body) if reach[FAN_SIDE] == 1.0 else 1.0
+	if sight < 1.0 or is_pillar and not _is_blocked(space, eye):
 		_hidden_time += delta
 		if _hidden_time > PILLAR_PATIENCE:
-			soft_limit = minf(soft_limit, hard_limit)
+			soft_limit = minf(soft_limit, minf(hard_limit, distance * sight))
 		hard_limit = distance
 	else:
 		_hidden_time = 0.0

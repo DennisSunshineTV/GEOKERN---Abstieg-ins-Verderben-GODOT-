@@ -7,6 +7,7 @@ var _menu := PanelContainer.new()
 ## Offene Unterseite und der Menüpunkt, der sie geöffnet hat.
 var _page: Control
 var _source: MenuEntry
+## Die beiden Hauptpunkte. Nach einem Bosskampf führen sie woandershin.
 var _next := MenuEntry.new()
 var _shop := MenuEntry.new()
 
@@ -27,14 +28,26 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 14)
 	_menu.add_child(box)
+	var first := _fill(box)
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_menu.create_tween().tween_property(_menu, ^"modulate:a", 1.0, 0.4).from(0.0)
+	first.grab_focus()
+
+
+## Füllt das Fenster und liefert den Punkt, der zuerst ausgewählt ist.
+func _fill(box: VBoxContainer) -> Control:
 	_add(box, "LEVEL GESCHAFFT", &"SectionLabel")
 	_add(box, GameSession.CAMPAIGN.get_level(_director.number).get_display_name().to_upper(), &"HeadingLabel")
 	var progress := GameSession.progress
 	var seconds := int(GameSession.level_time)
 	_add_row(box, "Zeit", "%d:%02d" % [seconds / 60, seconds % 60])
 	if progress:
-		var best := int(progress.best_times.get(_director.number, GameSession.level_time))
-		_add_row(box, "Bestzeit", "%d:%02d" % [best / 60, best % 60])
+		var best := int(GameSession.best_times.get_time(progress.difficulty, _director.number))
+		if best < 0:
+			best = seconds
+		_add_row(box, "Bestzeit " + progress.get_difficulty_name().capitalize(), "%d:%02d" % [best / 60, best % 60])
 	_add_row(box, "Energiekerne gefunden", str(_director.cores_found))
 	_add_row(box, "Datenkerne", "%d von 3" % (progress.count_data_cores(_director.number) if progress else 0))
 	var next := GameSession.CAMPAIGN.get_next_built(_director.number)
@@ -60,11 +73,7 @@ func _ready() -> void:
 	quit.text = "HAUPTMENÜ"
 	quit.connect_confirmed(GameSession.return_to_menu, func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
 	box.add_child(quit)
-	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_menu.create_tween().tween_property(_menu, ^"modulate:a", 1.0, 0.4).from(0.0)
-	(_next if next > 0 else _shop).grab_focus()
+	return _next if next > 0 else _shop
 
 
 ## [param page] braucht das Signal closed und die Methode focus_first().
@@ -95,10 +104,11 @@ func _add(parent: Node, text: String, variation: StringName) -> Label:
 	return label
 
 
-func _add_row(parent: Node, title: String, value: String) -> void:
+func _add_row(parent: Node, title: String, value: String) -> Label:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	_add(row, title, &"HintLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var label := Label.new()
 	label.text = value
 	row.add_child(label)
+	return label

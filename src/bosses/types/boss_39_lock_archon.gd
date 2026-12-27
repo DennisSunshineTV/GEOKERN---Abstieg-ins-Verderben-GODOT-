@@ -63,8 +63,6 @@ func _setup() -> void:
 
 func begin_fight() -> void:
 	super()
-	for carrier in _carriers:
-		carrier._life = health.max_health * DRONE_SHARE / Battle.current.difficulty.y
 	_deploy()
 
 

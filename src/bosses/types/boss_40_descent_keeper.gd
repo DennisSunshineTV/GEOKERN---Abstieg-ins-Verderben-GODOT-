@@ -204,7 +204,7 @@ func _assault() -> void:
 	_flap_goal = 1.0
 	set_open(_reactor, true, EXPOSED)
 	Sound.play(&"slam", global_position, 1.0)
-	var limit := health.health - health.max_health * GRIP
+	var limit := health.health - _get_timed_damage(GRIP)
 	until = _time + DRAIN_TIME - phase * 0.8
 	while _time < until and health.health > limit:
 		_steer(place + Vector3(sin(_time * 17.0), cos(_time * 13.0), 0) * 0.06, 8.0)

@@ -7,6 +7,8 @@ enum Difficulty { EASY, NORMAL, HARD }
 ## Bei Formatänderungen erhöhen und in [method from_dictionary] umwandeln.
 const VERSION := 3
 const LEVEL_COUNT := 50
+## Anteil eines Datenkerns am Fortschritt seines Levels.
+const DATA_CORE_PERCENT := 10
 
 var difficulty := Difficulty.NORMAL
 var highest_unlocked_level := 1
@@ -35,12 +37,36 @@ var saved_at := 0
 var slot := 0
 
 
+func get_difficulty_name() -> String:
+	return ["LEICHT", "MITTEL", "SCHWER"][difficulty]
+
+
 func is_level_unlocked(number: int) -> bool:
 	return number >= 1 and number <= highest_unlocked_level or is_level_completed(number)
 
 
 func is_level_completed(number: int) -> bool:
 	return best_times.has(number)
+
+
+## Fortschritt über mehrere Level, der Durchschnitt aus [method get_level_percent]. Alle
+## Level zusammen ergeben den Gesamtfortschritt. Abgerundet auf zwei Nachkommastellen.
+func get_percent(levels: Array[LevelData]) -> float:
+	var hundredths := 0
+	for level in levels:
+		hundredths += roundi(get_level_percent(level) * 100.0)
+	return (hundredths / maxi(levels.size(), 1)) / 100.0
+
+
+## Fortschritt in einem Level: Jeder Datenkern zählt [constant DATA_CORE_PERCENT], den Rest
+## teilen sich die Kernsplitter zu gleichen Teilen. 100 gibt es erst, wenn alles
+## eingesammelt ist. Abgerundet auf zwei Nachkommastellen.
+func get_level_percent(level: LevelData) -> float:
+	var total := maxi(level.count_shards(), 1)
+	var found := mini(count_shards(level.number), total)
+	var rest := 100 - DATA_CORE_PERCENT * LevelData.DATA_CORES
+	# In ganzen Hundertsteln, damit am Ende genau 100 herauskommt.
+	return (DATA_CORE_PERCENT * 100 * count_data_cores(level.number) + rest * 100 * found / total) / 100.0
 
 
 ## [param next] ist das Level, das dadurch frei wird. 0 = das folgende. Wer im Admin-Modus

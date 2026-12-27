@@ -9,9 +9,9 @@ const LOGO_TIME := 1.1
 ## Abdunklung der Unterseiten je Kameraeinstellung. In der Werkstatt bleibt Taven sichtbar.
 const DIM: Dictionary[StringName, float] = {&"mission": 1.0, &"workshop": 0.3}
 const DIFFICULTIES: Dictionary[StringName, Array] = {
-	&"Easy": [SaveData.Difficulty.EASY, "Du steckst mehr ein, Gegner fallen schneller und schießen langsamer. Für alle, denen die Geschichte wichtig ist."],
-	&"Normal": [SaveData.Difficulty.NORMAL, "Gegner und Schaden im Gleichgewicht. So ist GEOKERN gedacht."],
-	&"Hard": [SaveData.Difficulty.HARD, "Treffer schmerzen anderthalbmal so stark, Gegner halten mehr aus und schießen schneller."],
+	&"Easy": [SaveData.Difficulty.EASY, "Gegner und Schaden im Gleichgewicht, Heilung liegt reichlich bereit. Für alle, denen die Geschichte wichtig ist."],
+	&"Normal": [SaveData.Difficulty.NORMAL, "Treffer schmerzen anderthalbmal so stark, Gegner und Bosse halten mehr aus, Heilung ist knapper. So ist GEOKERN gedacht."],
+	&"Hard": [SaveData.Difficulty.HARD, "Treffer schmerzen doppelt so stark, mehr Gegner greifen zugleich an, Bosse halten doppelt so lange durch. Heilung ist selten."],
 }
 
 const SAVE_NOTE_NEW := "Speichere im Pausenmenü. Ohne Speichern geht die Kampagne beim Verlassen verloren."
@@ -26,6 +26,7 @@ var _motion: Tween
 @onready var _main_page: Control = %MainPage
 @onready var _difficulty_page: Control = %DifficultyPage
 @onready var _chapter_page: ChapterPage = %ChapterPage
+@onready var _boss_page: BossPage = %BossPage
 @onready var _settings_page: SettingsMenu = %SettingsPage
 @onready var _continue: MissionCard = %Continue
 @onready var _new_campaign: Button = %NewCampaign
@@ -45,6 +46,7 @@ func _ready() -> void:
 
 	_continue.pressed.connect(GameSession.continue_campaign)
 	_new_campaign.pressed.connect(_open_page.bind(_difficulty_page, _new_campaign))
+	%BossFight.pressed.connect(_open_page.bind(_boss_page, %BossFight))
 	_chapters_button.pressed.connect(_open_page.bind(_chapter_page, _chapters_button))
 	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
 	%LoadButton.pressed.connect(func() -> void: _open_overlay(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
@@ -65,7 +67,10 @@ func _ready() -> void:
 		_show_page(_main_page))
 	if GameSession.progress:
 		_source = _continue
-	_show_page(_main_page)
+	if GameSession.returning_boss > 0:
+		_open_page(_boss_page, %BossFight)
+	else:
+		_show_page(_main_page)
 	_play_intro()
 
 
@@ -90,9 +95,10 @@ func _show_progress() -> void:
 	_continue.show_level(campaign.get_level(number), campaign.chapters[maxi(campaign.get_chapter_index(number), 0)],
 			progress.best_times.size(), is_resumed)
 	%LevelsDone.show_value(str(progress.best_times.size()), str(SaveData.LEVEL_COUNT))
-	%DataCores.show_value(str(progress.count_data_cores()), str(SaveData.LEVEL_COUNT * LevelBriefing.DATA_CORES))
+	%DataCores.show_value(str(progress.count_data_cores()), str(SaveData.LEVEL_COUNT * LevelData.DATA_CORES))
 	%Cores.show_value(str(progress.cores))
-	%Difficulty.show_value(["LEICHT", "NORMAL", "SCHWER"][progress.difficulty])
+	%Difficulty.show_value(progress.get_difficulty_name())
+	%Difficulty.color_value(UiPalette.DIFFICULTY[progress.difficulty])
 
 
 ## Im Admin-Modus ist die Kapitelwahl auch ohne Spielstand offen.
@@ -142,7 +148,7 @@ func _close_overlay() -> void:
 
 func _show_page(page: Control) -> void:
 	_page = page
-	for candidate: Control in [_main_page, _difficulty_page, _chapter_page, _settings_page]:
+	for candidate: Control in [_main_page, _difficulty_page, _chapter_page, _boss_page, _settings_page]:
 		candidate.visible = candidate == page
 	_set_scene(page == _main_page or page == _difficulty_page, &"main" if page == _main_page else &"mission")
 	_animate_page(page)
@@ -154,6 +160,8 @@ func _show_page(page: Control) -> void:
 			%Normal.grab_focus()
 		_chapter_page:
 			_chapter_page.open()
+		_boss_page:
+			_boss_page.open()
 		_settings_page:
 			_settings_page.focus_first()
 

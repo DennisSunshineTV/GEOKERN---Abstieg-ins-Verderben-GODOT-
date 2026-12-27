@@ -19,7 +19,6 @@ const WEAPONS: Array[WeaponData] = [
 ]
 const SHOCKWAVE_COST := 40.0
 const SHOCKWAVE_RADIUS := 7.5
-const SHIELD_COST := 45.0
 const SWITCH_TIME := 0.34
 ## So lange blickt die Figur nach einem Schuss aus der Hüfte noch zum Ziel.
 const STANCE_TIME := 0.85
@@ -33,6 +32,8 @@ var weapon: WeaponData
 var energy := 100.0
 ## Verbleibende Zeit des Energieschilds.
 var shield_time := 0.0
+## Verbleibende Wartezeit, bis sich der Schild wieder auffüllen lässt.
+var shield_wait := 0.0
 ## Fortschritt beim Nachladen von 0 bis 1, sonst -1.
 var reload_progress := -1.0
 ## Fortschritt beim Waffenwechsel von 0 bis 1, sonst -1.
@@ -45,6 +46,8 @@ var energy_rate := 5.0
 var reload_scale := 1.0
 var max_energy := 100.0
 var ability_cost_scale := 1.0
+## Sekunden zwischen zwei Aufladungen des Schilds.
+var shield_cooldown := 40.0
 ## Energie für jeden besiegten Gegner.
 var kill_energy := 9.0
 var shield_duration := 4.0
@@ -106,6 +109,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_cooldown -= delta
 	_since_shot += delta
+	shield_wait = maxf(shield_wait - delta, 0.0)
 	if shield_time > 0.0:
 		shield_time = maxf(shield_time - delta, 0.0)
 		if shield_time <= 0.0 and shield_burst > 0.0:
@@ -161,8 +165,14 @@ func get_shockwave_cost() -> float:
 	return SHOCKWAVE_COST * ability_cost_scale
 
 
-func get_shield_cost() -> float:
-	return SHIELD_COST * ability_cost_scale
+## Kürzt auch eine laufende Wartezeit, wenn die Verbesserung mittendrin gekauft wird.
+func set_shield_cooldown(value: float) -> void:
+	shield_cooldown = value
+	shield_wait = minf(shield_wait, value)
+
+
+func is_shield_ready() -> bool:
+	return shield_wait <= 0.0 and shield_time <= 0.0
 
 
 func get_owned() -> Array[WeaponData]:
@@ -179,6 +189,7 @@ func refill() -> void:
 		_ammo[data.id] = get_magazine(data)
 	energy = max_energy
 	shield_time = 0.0
+	shield_wait = 0.0
 	reload_progress = -1.0
 	switch_progress = -1.0
 	ammo_changed.emit()
@@ -223,11 +234,13 @@ func use_shockwave() -> void:
 	ability_used.emit(&"shockwave")
 
 
+## Füllt den Schild des Anzugs auf und hält kurz alle Treffer ab.
 func use_shield() -> void:
-	if energy < get_shield_cost() or shield_time > 0.0:
+	if not is_shield_ready():
 		return
-	add_energy(-get_shield_cost())
+	shield_wait = shield_cooldown
 	shield_time = shield_duration
+	player.health.refill_shield()
 	GameInput.rumble(0.4, 0.2, 0.2)
 	Sound.play_ui(&"shield_on")
 	ability_used.emit(&"shield")

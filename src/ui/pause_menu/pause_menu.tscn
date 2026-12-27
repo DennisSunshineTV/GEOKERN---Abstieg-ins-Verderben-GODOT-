@@ -83,6 +83,29 @@ layout_mode = 2
 text = "ZUM HAUPTMENÜ"
 script = ExtResource("3")
 
+[node name="Difficulty" type="HBoxContainer" parent="Center/Menu/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Indent" type="Control" parent="Center/Menu/Items/Difficulty"]
+custom_minimum_size = Vector2(8, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Center/Menu/Items/Difficulty"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"HintLabel"
+text = "Schwierigkeitsgrad"
+
+[node name="DifficultyName" type="Label" parent="Center/Menu/Items/Difficulty"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"SectionLabel"
+
 [node name="SettingsMenu" parent="Center" instance=ExtResource("2")]
 unique_name_in_owner = true
 visible = false

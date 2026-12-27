@@ -29,6 +29,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	get_tree().current_scene = null
+	# Beim Start wurden Spielstand und Einstellungen des Spielers schon geladen.
+	GameSession.progress = null
+	GameSession.best_times = BestTimes.new()
+	GameSession.boss_times = BestTimes.new()
+	Settings.reset_to_defaults()
 	var groups := OS.get_cmdline_user_args()
 	if groups.is_empty():
 		groups = ["unit", "integration", "player", "gameplay", "levels"]

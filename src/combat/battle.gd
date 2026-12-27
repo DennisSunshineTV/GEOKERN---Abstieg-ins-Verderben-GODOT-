@@ -5,13 +5,6 @@ extends Node3D
 ## Das laufende Level. Null in Menüs.
 static var current: Battle
 
-## Einfluss des Schwierigkeitsgrads: erlittener Schaden, Leben und Tempo der Gegner.
-const DIFFICULTY: Dictionary[SaveData.Difficulty, Vector3] = {
-	SaveData.Difficulty.EASY: Vector3(0.55, 0.75, 0.85),
-	SaveData.Difficulty.NORMAL: Vector3(1.0, 1.0, 1.0),
-	SaveData.Difficulty.HARD: Vector3(1.5, 1.25, 1.2),
-}
-
 signal enemy_defeated(enemy: Node3D)
 
 var player: Player
@@ -22,12 +15,11 @@ var effects := Effects.new()
 var targets: Array[Node3D] = []
 ## Kisten und Ähnliches: durch Explosionen zerstörbar, aber kein Ziel der Zielhilfe.
 var breakables: Array[Node3D] = []
-var difficulty := Vector3.ONE
+var difficulty := DifficultyRules.new()
 ## Steigt mit dem Level, damit Verbesserungen spürbar bleiben, aber nötig sind.
 var enemy_health_scale := 1.0
 ## Leuchtfarbe der Gegner im Kapitel. Schwarz = Farbe des Modells.
 var enemy_glow := Color.BLACK
-var attack_slots := 3
 
 var _used_slots := 0
 
@@ -45,12 +37,12 @@ func _ready() -> void:
 	add_child(projectiles)
 	add_child(effects)
 	var progress := GameSession.progress
-	difficulty = DIFFICULTY[progress.difficulty if progress else SaveData.Difficulty.NORMAL]
+	difficulty = DifficultyRules.create(progress.difficulty if progress else SaveData.Difficulty.NORMAL)
 	enemy_health_scale = 1.0 + 0.05 * (CampaignData.get_threat(GameSession.current_level) - 1.0)
 
 
 func take_attack_slot() -> bool:
-	if _used_slots >= attack_slots:
+	if _used_slots >= difficulty.attackers:
 		return false
 	_used_slots += 1
 	return true

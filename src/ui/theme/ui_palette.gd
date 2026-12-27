@@ -7,3 +7,9 @@ const PAPER := Color(0.95, 0.935, 0.905)
 const MUTED := Color(0.68, 0.67, 0.645)
 const FAINT := Color(0.46, 0.455, 0.44)
 const AMBER := Color(1.0, 0.61, 0.23)
+## Schwierigkeitsgrad: Leicht grün, Normal gelb, Schwer rot.
+const DIFFICULTY: Dictionary[SaveData.Difficulty, Color] = {
+	SaveData.Difficulty.EASY: Color(0.45, 0.9, 0.45),
+	SaveData.Difficulty.NORMAL: Color(1.0, 0.87, 0.25),
+	SaveData.Difficulty.HARD: Color(1.0, 0.36, 0.3),
+}

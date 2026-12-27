@@ -46,6 +46,64 @@ func test_shield_absorbs_before_health() -> void:
 	check(_player.health.shield < 50.0, "Schild sinkt")
 
 
+func test_shield_stays_down_until_refilled() -> void:
+	_player.health.setup(100.0, 50.0)
+	_player.health.hurt(50.0)
+	await _wait(120 * 7)
+	check_close(_player.health.shield, 0.0, "Der Schild lädt sich nicht von selbst auf")
+	_player.combat.energy = 0.0
+	var press := InputEventAction.new()
+	press.action = InputActions.ABILITY_SECONDARY
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _wait(5)
+	check_close(_player.health.shield, 50.0, "Die Taste füllt ihn auf, auch ohne Energie")
+
+
+func test_shield_has_a_cooldown() -> void:
+	for step: Array in [[0, 40.0], [1, 30.0], [2, 20.0], [3, 10.0]]:
+		var progress := SaveData.new()
+		progress.upgrades[&"recharge"] = step[0]
+		Upgrades.apply(_player, progress)
+		_player.revive()
+		_player.combat.use_shield()
+		check_close(_player.combat.shield_wait, step[1], "Wartezeit auf Stufe %d" % step[0])
+	# Stufe 3: Nach 9 Sekunden noch gesperrt, nach 10 wieder bereit.
+	_player.health.hurt(_player.health.shield)
+	await _wait(120 * 9)
+	_player.combat.use_shield()
+	check_close(_player.health.shield, 0.0, "Vorher geht es nicht")
+	await _wait(130)
+	_player.combat.use_shield()
+	check_close(_player.health.shield, 50.0, "Danach geht es wieder")
+	Upgrades.apply(_player, SaveData.new())
+	_player.combat.shield_wait = 35.0
+	var progress := SaveData.new()
+	progress.upgrades[&"recharge"] = 2
+	Upgrades.apply(_player, progress)
+	check_close(_player.combat.shield_wait, 20.0, "Ein Kauf kürzt die laufende Wartezeit")
+
+
+func test_buying_upgrades_does_not_refill_the_shield() -> void:
+	var progress := SaveData.new()
+	Upgrades.apply(_player, progress)
+	_player.health.hurt(_player.health.max_shield)
+	progress.upgrades[&"shield"] = 1
+	Upgrades.apply(_player, progress)
+	check_close(_player.health.shield, 15.0, "Nur der Zugewinn kommt dazu")
+
+
+func test_health_pack_heals_twenty() -> void:
+	var pickups := Pickups.new()
+	_level.add_child(pickups)
+	_player.health.setup(100.0, 50.0)
+	_player.health.hurt(100.0)
+	pickups.add(Pickups.Kind.HEALTH, _player.global_position + Vector3.UP)
+	await _wait(30)
+	check_close(_player.health.health, 70.0, "Ein Heilpaket gibt 20 Lebenspunkte")
+	check_close(_player.health.shield, 0.0, "Der Schild bleibt leer")
+
+
 func test_dodge_avoids_damage() -> void:
 	_player.health.setup(100.0, 0.0)
 	Input.action_press(InputActions.MOVE_FORWARD)

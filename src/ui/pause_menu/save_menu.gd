@@ -1,7 +1,7 @@
 class_name SaveMenu
 extends PanelContainer
-## Fünf Speicherplätze zum Speichern, Laden und Löschen. Was etwas überschreibt, fragt vorher nach:
-## Erst der zweite Druck auf denselben Platz führt es aus.
+## Fünf Speicherplätze zum Speichern, Laden und Löschen. Wobei etwas verloren gehen
+## kann, das fragt vorher mit Ja und Nein nach.
 
 signal closed
 
@@ -16,8 +16,6 @@ var _saves: Array[SaveData] = []
 ## Löschknopf neben jedem Platz, nur bei belegten sichtbar.
 var _deletes: Array[MenuEntry] = []
 var _dialog: ConfirmDialog
-## Platz mit offener Rückfrage, -1 = keiner.
-var _asked := -1
 var _back := MenuEntry.new()
 
 
@@ -43,7 +41,7 @@ func _ready() -> void:
 		var slot := SaveSlot.new()
 		slot.name = "Slot%d" % (index + 1)
 		slot.pressed.connect(_press.bind(index))
-		slot.focus_exited.connect(_withdraw.bind(index))
+		slot.focus_exited.connect(_clear_message.bind(index))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", GAP)
 		# Der Platz für den Knopf bleibt frei, damit das Fenster nicht springt.
@@ -89,20 +87,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _press(index: int) -> void:
-	if _mode == Mode.LOAD and _saves[index] == null:
-		Sound.play_ui(&"ui_denied", -6.0)
-		return
-	# Ohne laufenden Durchgang geht beim Laden nichts verloren.
-	var replaces := _saves[index] != null and (_mode == Mode.SAVE or GameSession.progress != null)
-	if replaces and _asked != index:
-		_asked = index
-		_slots[index].show_message("Überschreiben? Noch einmal drücken." if _mode == Mode.SAVE
-				else "Fortschritt ersetzen? Noch einmal drücken.")
-		return
-	_asked = -1
-	if _mode == Mode.SAVE:
+	if _mode == Mode.LOAD:
+		_press_load(index)
+	elif _saves[index]:
+		_ask("PLATZ %d ÜBERSCHREIBEN" % (index + 1), "Auf diesem Platz liegt schon ein Spielstand. "
+				+ "Er wird durch den neuen ersetzt.\n\nFortfahren?", _slots[index], _save.bind(index))
+	else:
 		_save(index)
-	elif not GameSession.load_from_slot(index + 1):
+
+
+func _press_load(index: int) -> void:
+	if _saves[index] == null:
+		Sound.play_ui(&"ui_denied", -6.0)
+	elif GameSession.progress:
+		_ask("SPIELSTAND LADEN", "Möchtest du einen anderen Spielstand laden? "
+				+ "Nicht gespeicherter Fortschritt geht dabei verloren.\n\nFortfahren?", _slots[index], _load.bind(index))
+	else:
+		# Ohne laufenden Durchgang geht nichts verloren.
+		_load(index)
+
+
+func _load(index: int) -> void:
+	if not GameSession.load_from_slot(index + 1):
 		_slots[index].show_message("Dieser Spielstand lässt sich nicht laden.")
 		Sound.play_ui(&"ui_denied", -6.0)
 
@@ -118,29 +124,33 @@ func _ask_to_delete(index: int) -> void:
 	var text := "Den Spielstand wirklich löschen? Das kann nicht mehr rückgängig gemacht werden."
 	if GameSession.is_campaign_in_slot(index + 1):
 		text += " „Fortsetzen“ im Hauptmenü wird ebenfalls entfernt."
-	_dialog = ConfirmDialog.new("PLATZ %d LÖSCHEN" % (index + 1), text)
-	add_child(_dialog)
-	_dialog.answered.connect(_close_dialog.bind(index))
+	_ask("PLATZ %d LÖSCHEN" % (index + 1), text, _deletes[index], _delete.bind(index))
 
 
-func _close_dialog(is_yes: bool, index: int) -> void:
-	_dialog.hide()
-	_dialog.queue_free()
-	_dialog = null
-	if not is_yes:
-		_deletes[index].grab_focus()
-		return
+func _delete(index: int) -> void:
 	var error := GameSession.delete_slot(index + 1)
-	_show_slot(index)
 	_slots[index].grab_focus()
+	_show_slot(index)
 	if error != OK:
 		_slots[index].show_message("Löschen fehlgeschlagen")
 
 
-## Wer weitergeht, nimmt die Rückfrage zurück.
-func _withdraw(index: int) -> void:
-	if _asked == index:
-		_asked = -1
+## Rückfrage mit Ja und Nein. Danach ist wieder [param source] gewählt, bei Ja läuft
+## [param action].
+func _ask(title: String, text: String, source: Control, action: Callable) -> void:
+	_dialog = ConfirmDialog.new(title, text)
+	add_child(_dialog)
+	_dialog.answered.connect(func(is_yes: bool) -> void:
+		_dialog.hide()
+		_dialog.queue_free()
+		_dialog = null
+		source.grab_focus()
+		if is_yes:
+			action.call())
+
+
+## Wer weitergeht, sieht statt der Meldung wieder die Angaben zum Spielstand.
+func _clear_message(index: int) -> void:
 	_slots[index].show_message("")
 
 

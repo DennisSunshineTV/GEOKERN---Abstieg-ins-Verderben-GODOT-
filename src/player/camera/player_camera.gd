@@ -8,6 +8,8 @@ extends Camera3D
 @export_group("Position")
 @export var distance := 5.0
 @export var pivot_height := 1.5
+## Versatz nach rechts, damit die Figur nicht hinter dem Fadenkreuz steht.
+@export var shoulder := 0.8
 @export var default_pitch := -0.22
 @export var pitch_limits := Vector2(-1.25, 0.7)
 
@@ -43,6 +45,8 @@ extends Camera3D
 const FADE_RANGE := Vector2(0.55, 1.25)
 const PULL_IN_RATE := 9.0
 const EASE_OUT_RATE := 3.0
+## So viele Sekunden Laufweg voraus wird geprüft, ob neben der Figur Platz ist.
+const SHOULDER_LOOKOUT := 0.25
 ## Zielhilfe am Gamepad: Kegel, Verlangsamung und sanfter Zug zum Ziel.
 const ASSIST_CONE := 0.13
 const ASSIST_SLOWDOWN := 0.55
@@ -58,6 +62,8 @@ var _look_ahead := Vector3.ZERO
 ## Höhe des zuletzt betretenen Bodens. Bezug für ruhige Sprünge.
 var _ground_height := 0.0
 var _distance := 0.0
+## Aktueller Versatz über die Schulter. Neben Wänden kleiner als gewünscht.
+var _side := 0.0
 var _aim := 0.0
 var _since_manual := 0.0
 var _is_recentering := false
@@ -101,6 +107,7 @@ func snap_to_target() -> void:
 	_ground_height = target.global_position.y
 	_pivot = target.global_position + Vector3.UP * pivot_height
 	_distance = distance
+	_side = shoulder
 	_aim = 0.0
 	_trauma = 0.0
 	_is_recentering = false
@@ -210,11 +217,12 @@ func _update_distance(delta: float) -> void:
 	# Vom Körper aus starten, der nie in einer Wand steckt. Nur so bleibt auch der
 	# seitlich oder voraus verschobene Drehpunkt immer auf der richtigen Seite.
 	var body := target.get_visual_position() + Vector3.UP * 1.4
-	var pivot := _pivot + _look_ahead + orientation.x * aim_shoulder * _aim
+	_update_side(space, body, orientation.x, delta)
+	var pivot := _pivot + _look_ahead + orientation.x * _side
 	pivot = _probe.slide(space, body, pivot - body)
 
 	var wanted := lerpf(distance, aim_distance, _aim)
-	_probe.update(space, pivot, orientation.z, wanted, delta)
+	_probe.update(space, body, pivot, orientation.z, wanted, delta)
 	var rate := PULL_IN_RATE if _probe.soft_limit < _distance else EASE_OUT_RATE
 	# Beim Zielen bestimmt der Übergang selbst das Tempo, sonst hinkt er nach.
 	rate = lerpf(rate, 20.0, _aim)
@@ -224,6 +232,17 @@ func _update_distance(delta: float) -> void:
 	var head := body + Vector3.UP * 0.2
 	target.model.set_visibility(smoothstep(FADE_RANGE.x, FADE_RANGE.y,
 			global_position.distance_to(head)))
+
+
+## Nimmt den Versatz zurück, bevor rechts eine Wand oder ein Türrahmen kommt. So springt
+## das Bild nicht, wenn der Platz plötzlich fehlt.
+func _update_side(space: PhysicsDirectSpaceState3D, body: Vector3, right: Vector3, delta: float) -> void:
+	var wanted := lerpf(shoulder, aim_shoulder, _aim)
+	var ahead := _probe.slide(space, body, Vector3(target.velocity.x, 0.0, target.velocity.z) * SHOULDER_LOOKOUT)
+	var room := wanted
+	for from: Vector3 in [body, ahead]:
+		room = minf(room, _probe.slide(space, from, right * wanted).distance_to(from))
+	_side = lerpf(_side, room, _blend(11.0 if room < _side or _aim > 0.1 else 4.0, delta))
 
 
 func _update_effects(delta: float) -> void:

@@ -1,6 +1,6 @@
 class_name Health
 extends Node
-## Lebenspunkte mit optionalem Schild, der sich nach einer Pause wieder auflädt.
+## Lebenspunkte mit optionalem Schild. Er lädt sich nicht von selbst auf.
 
 signal changed
 ## [param absorbed] ist der Anteil, den der Schild geschluckt hat.
@@ -12,10 +12,9 @@ signal rescued
 
 @export var max_health := 100.0
 @export var max_shield := 0.0
-@export var shield_delay := 4.0
-@export var shield_rate := 25.0
-## Lebenspunkte je Sekunde, bis zur Hälfte und nur nach der Schildpause.
+## Lebenspunkte je Sekunde, bis zur Hälfte und nur nach einer Pause ohne Treffer.
 @export var regeneration := 0.0
+@export var regeneration_delay := 4.0
 
 var health := 0.0
 var shield := 0.0
@@ -33,14 +32,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_since_hit += delta
-	if is_dead or _since_hit < shield_delay:
+	if is_dead or _since_hit < regeneration_delay:
 		return
 	if regeneration > 0.0 and health < max_health * 0.5:
 		heal(minf(regeneration * delta, max_health * 0.5 - health))
-	if shield >= max_shield:
-		return
-	shield = minf(shield + shield_rate * delta, max_shield)
-	changed.emit()
 
 
 func setup(p_health: float, p_shield := 0.0) -> void:
@@ -55,6 +50,18 @@ func refill() -> void:
 	shield = max_shield
 	rescues = max_rescues
 	_since_hit = 0.0
+	changed.emit()
+
+
+func refill_shield() -> void:
+	shield = max_shield
+	changed.emit()
+
+
+## Der Schild wächst nur um den Zugewinn, verbrauchter Schild bleibt verbraucht.
+func set_max_shield(value: float) -> void:
+	shield = clampf(shield + value - max_shield, 0.0, value)
+	max_shield = value
 	changed.emit()
 
 

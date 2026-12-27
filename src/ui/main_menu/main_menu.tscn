@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://src/ui/components/menu_entry.gd" id="6"]
 [ext_resource type="Script" path="res://src/ui/main_menu/mission_card.gd" id="7"]
 [ext_resource type="Script" path="res://src/ui/main_menu/chapter_page.gd" id="8"]
+[ext_resource type="Script" path="res://src/ui/main_menu/boss_page.gd" id="11"]
 [ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="9"]
 [ext_resource type="Script" path="res://src/ui/components/stat_column.gd" id="10"]
 
@@ -215,6 +216,13 @@ theme_type_variation = &"MenuEntryTight"
 text = "NEUE KAMPAGNE"
 script = ExtResource("6")
 
+[node name="BossFight" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuEntryTight"
+text = "BOSS KAMPF"
+script = ExtResource("6")
+
 [node name="LoadButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -299,7 +307,7 @@ script = ExtResource("6")
 [node name="Normal" type="Button" parent="Pages/DifficultyPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "NORMAL"
+text = "MITTEL"
 script = ExtResource("6")
 
 [node name="Hard" type="Button" parent="Pages/DifficultyPage"]
@@ -334,6 +342,15 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("8")
+
+[node name="BossPage" type="Control" parent="Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("11")
 
 [node name="SettingsPage" parent="Pages" instance=ExtResource("3")]
 unique_name_in_owner = true

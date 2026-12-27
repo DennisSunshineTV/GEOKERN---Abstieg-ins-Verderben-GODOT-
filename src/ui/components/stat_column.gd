@@ -45,6 +45,11 @@ func show_value(value: String, total := "") -> void:
 	_total.visible = not total.is_empty()
 
 
+## Färbt den Wert, etwa den Schwierigkeitsgrad.
+func color_value(color: Color) -> void:
+	_value.add_theme_color_override(&"font_color", color)
+
+
 func _draw() -> void:
 	if get_index() > 0:
 		draw_line(Vector2(-LINE_GAP, 5), Vector2(-LINE_GAP, size.y - 6), Color(UiPalette.PAPER, 0.28), 1.5)

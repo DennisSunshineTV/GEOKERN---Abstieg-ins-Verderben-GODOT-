@@ -1,12 +1,14 @@
 class_name HudCorners
 extends HudDrawing
-## Feste Anzeigen in den Bildecken: Leben, Waffe, Fähigkeiten, Kerne und Ziel.
+## Feste Anzeigen in den Bildecken: Leben, Waffe, Fähigkeiten, Level, Kerne und Ziel.
 ##
 ## Schrift mit Umriss ist teuer. Deshalb zeichnet sich die Fläche nur neu, wenn sich ein
 ## Wert sichtbar geändert hat.
 
 ## So lange steht der Name nach einem Waffenwechsel da.
 const NAME_TIME := 2.6
+## Abstand der Anzeige oben rechts zur Bildschirmecke (Grundlinie der ersten Zeile).
+const CORNER := Vector2(-22, 32)
 ## Herzschlag neben den Lebenspunkten
 const PULSE: PackedVector2Array = [Vector2(0, 0), Vector2(8, 0), Vector2(12, -9), Vector2(18, 11), Vector2(24, -17), Vector2(29, 6), Vector2(33, 0), Vector2(41, 0)]
 
@@ -61,9 +63,9 @@ func _get_state() -> Array:
 	return [size, vitals, has_boss(), GameInput.device,
 		ceili(health.health), health.max_health, roundi(_trail * 300.0), roundi(health.get_shield_ratio() * 300.0), roundi(_time * 30.0) if is_low else 0,
 		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0), roundi(minf(_name_time * 2.0, 1.0) * 20.0),
-		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0),
+		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
-		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0)]
+		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time)]
 
 
 func _draw() -> void:
@@ -73,7 +75,11 @@ func _draw() -> void:
 	_draw_vitals()
 	_draw_weapon()
 	_draw_abilities()
-	_draw_cores()
+	_draw_place()
+	if director.is_boss_only:
+		_draw_fight_time()
+	else:
+		_draw_cores()
 	_draw_objective()
 
 
@@ -81,7 +87,7 @@ func _draw() -> void:
 func _draw_shade() -> void:
 	var dark := _fade(Color(UiPalette.INK, 0.62))
 	var clear := Color(UiPalette.INK, 0.0)
-	draw_polygon(PackedVector2Array([Vector2(size.x, 0), Vector2(size.x - 380, 0), Vector2(size.x, 170)]), PackedColorArray([dark, clear, clear]))
+	draw_polygon(PackedVector2Array([Vector2(size.x, 0), Vector2(size.x - 380, 0), Vector2(size.x, 256)]), PackedColorArray([dark, clear, clear]))
 	draw_polygon(PackedVector2Array([size, size - Vector2(780, 0), size - Vector2(0, 300)]), PackedColorArray([dark, clear, clear]))
 	draw_polygon(PackedVector2Array([Vector2(0, size.y), Vector2(620, size.y), Vector2(0, size.y - 240)]), PackedColorArray([dark, clear, clear]))
 
@@ -139,10 +145,23 @@ func _draw_abilities() -> void:
 	var combat := director.level.player.combat
 	var base := Vector2(size.x - MARGIN - 32.0, size.y - MARGIN)
 	_draw_ability(base - Vector2(76, 0), combat.energy / combat.get_shockwave_cost(), InputActions.ABILITY_PRIMARY, false, 0.0)
-	_draw_ability(base, combat.energy / combat.get_shield_cost(), InputActions.ABILITY_SECONDARY, true, combat.shield_time / combat.shield_duration)
-	# Gemeinsame Energie beider Fähigkeiten
-	_bar(base + Vector2(-104, 10), Vector2(136, 4), 1.0, TRACK)
-	_bar(base + Vector2(-104, 10), Vector2(136, 4), combat.energy / combat.max_energy, STEEL)
+	_draw_ability(base, 1.0 if combat.is_shield_ready() else 0.0, InputActions.ABILITY_SECONDARY, true, combat.shield_time / combat.shield_duration)
+	_draw_shield_wait(base - Vector2(0, 70), combat)
+	# Energie der Druckwelle
+	_bar(base + Vector2(-104, 10), Vector2(56, 4), 1.0, TRACK)
+	_bar(base + Vector2(-104, 10), Vector2(56, 4), combat.energy / combat.max_energy, STEEL)
+
+
+## Der Schild füllt sich nicht von selbst: Restliche Sekunden, und ein Ring, sobald er leer
+## ist und die Taste wieder hilft.
+func _draw_shield_wait(center: Vector2, combat: PlayerCombat) -> void:
+	if combat.is_shield_ready():
+		if director.level.player.health.shield <= 0.0:
+			draw_arc(center, 27.0, 0.0, TAU, 40, _fade(AMBER), 3.0, true)
+	elif combat.shield_time <= 0.0:
+		draw_arc(center, 27.0, 0.0, TAU, 40, _fade(TRACK), 3.0, true)
+		draw_arc(center, 27.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - combat.shield_wait / combat.shield_cooldown), 40, _fade(TEXT), 3.0, true)
+		draw_string(_bold, center + Vector2(-27, 8), str(ceili(combat.shield_wait)), HORIZONTAL_ALIGNMENT_CENTER, 54, 24, _fade(TEXT))
 
 
 func _draw_ability(base: Vector2, charge: float, action: StringName, is_shield: bool, active: float) -> void:
@@ -152,6 +171,9 @@ func _draw_ability(base: Vector2, charge: float, action: StringName, is_shield: 
 	if active > 0.0:
 		draw_arc(center, 27.0, -PI * 0.5, -PI * 0.5 + TAU * active, 40, _fade(STEEL), 3.0, true)
 	if is_shield:
+		# Sonst steht hier die Wartezeit, siehe [method _draw_shield_wait].
+		if not ready and active <= 0.0:
+			ink = Color.TRANSPARENT
 		var outline := PackedVector2Array([Vector2(0, -18), Vector2(14, -12), Vector2(13, 5), Vector2(0, 18), Vector2(-13, 5), Vector2(-14, -12)])
 		draw_colored_polygon(Transform2D(0.0, center) * outline, ink)
 	else:
@@ -162,8 +184,40 @@ func _draw_ability(base: Vector2, charge: float, action: StringName, is_shield: 
 	_key(base - Vector2(0, 21), GameInput.get_action_label(action), 1.0 if ready else 0.45)
 
 
+## Ganz oben rechts: Kapitel und Schwierigkeitsgrad in seiner Farbe, darunter kleiner das Level.
+func _draw_place() -> void:
+	var campaign := GameSession.CAMPAIGN
+	var index := campaign.get_chapter_index(director.number)
+	if index < 0:
+		return
+	var levels := campaign.chapters[index].levels
+	var chapter := "Kapitel %d" % (index + 1)
+	var level := "Level %d von %d" % [levels.find(campaign.get_level(director.number)) + 1, levels.size()]
+	var at := Vector2(size.x, 0) + CORNER
+	var width := _bold.get_string_size(chapter, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var grade := GameSession.progress.get_difficulty_name() if GameSession.progress else ""
+	var grade_width := _bold.get_string_size(grade, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 16.0 if grade else 0.0
+	var dark := _fade(Color(UiPalette.INK, 0.66))
+	var clear := Color(dark, 0.0)
+	var left := at.x - width - grade_width - 180.0
+	_gradient(Rect2(left, 0, size.x - left, at.y + 42), clear, dark, dark, clear)
+	_text_right(at - Vector2(grade_width, 0), chapter, 24, TEXT, _bold)
+	_text_right(at + Vector2(0, 28), level, 19, TEXT)
+	if GameSession.progress:
+		_text_right(at, grade, 20, UiPalette.DIFFICULTY[GameSession.progress.difficulty], _bold)
+
+
+## Im einzelnen Bosskampf läuft dort, wo sonst die Kerne stehen, die Uhr.
+func _draw_fight_time() -> void:
+	var at := Vector2(size.x, 80) + CORNER
+	var seconds := int(director.fight_time)
+	_text_right(at, "%d:%02d" % [seconds / 60, seconds % 60], 30, TEXT, _bold)
+	var best := GameSession.boss_times.get_time(GameSession.progress.difficulty, director.number)
+	_text_right(at + Vector2(0, 28), "Bestzeit " + BestTimes.format(best), 19, MUTED)
+
+
 func _draw_cores() -> void:
-	var at := Vector2(size.x - MARGIN, MARGIN + 14.0)
+	var at := Vector2(size.x, 80) + CORNER
 	var text := str(roundi(_shown_cores))
 	var grow := 30 + int(_core_pulse * 6.0)
 	_text_right(at, text, grow, TEXT, _bold)
@@ -187,13 +241,14 @@ func _draw_objective() -> void:
 	var width := _bold.get_string_size(_objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	var dark := _fade(Color(UiPalette.INK, 0.66).lerp(Color(AMBER, 0.55), _news * _news * 0.6))
 	var clear := Color(dark, 0.0)
-	_gradient(Rect2(0, at.y - 33, MARGIN + width + 160.0, 46), dark, clear, clear, dark)
+	var place := GameSession.CAMPAIGN.get_level(director.number).get_display_name()
+	var place_width := _bold.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
+	_gradient(Rect2(0, at.y - 33, MARGIN + maxf(width, place_width) + 160.0, 79), dark, clear, clear, dark)
 	var icon := at + Vector2(13, -10)
 	_diamond_line(icon, 14.0 + _news * 5.0, AMBER, 3.0)
 	_diamond(icon, 5.0, AMBER)
 	_text(at + Vector2(42, 0), _objective, 26, TEXT, _bold)
-	var below := at + Vector2(42, 36)
-	_text(below, GameSession.CAMPAIGN.get_level(director.number).get_display_name(), 20, MUTED)
+	_text(at + Vector2(42, 33), place, 23, TEXT, _bold)
 	var progress := director.get_progress()
 	if progress >= 0.0:
 		_bar(at + Vector2(42, 50), Vector2(300, 5), 1.0, TRACK)

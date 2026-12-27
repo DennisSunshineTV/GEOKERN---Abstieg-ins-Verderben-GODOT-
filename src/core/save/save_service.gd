@@ -10,6 +10,8 @@ extends Node
 signal saved
 
 const CAMPAIGN := "campaign"
+const BEST_TIMES := "best_times.json"
+const BOSS_TIMES := "boss_times.json"
 const SLOT_COUNT := 5
 
 var directory := "user://saves"
@@ -50,6 +52,55 @@ func delete_slot(slot: int) -> Error:
 
 func delete_campaign() -> Error:
 	return _delete(CAMPAIGN)
+
+
+## Bestenliste, ergänzt um die Zeiten aller vorhandenen Spielstände. Eine fehlende oder
+## defekte Datei ist deshalb kein Verlust, solange die Spielstände noch da sind.
+func load_best_times() -> BestTimes:
+	var result := _read_times(BEST_TIMES)
+	result.merge(load_campaign())
+	for slot in range(1, SLOT_COUNT + 1):
+		result.merge(load_slot(slot))
+	return result
+
+
+func save_best_times(times: BestTimes) -> Error:
+	return _write_times(BEST_TIMES, times)
+
+
+## Bestzeiten der einzelnen Bosskämpfe.
+func load_boss_times() -> BestTimes:
+	return _read_times(BOSS_TIMES)
+
+
+func save_boss_times(times: BestTimes) -> Error:
+	return _write_times(BOSS_TIMES, times)
+
+
+func _read_times(file_name: String) -> BestTimes:
+	var path := directory.path_join(file_name)
+	if FileAccess.file_exists(path):
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) == OK and json.data is Dictionary:
+			return BestTimes.from_dictionary(json.data)
+		push_warning("Bestenliste beschädigt: %s" % path)
+	return BestTimes.new()
+
+
+func _write_times(file_name: String, times: BestTimes) -> Error:
+	var error := DirAccess.make_dir_recursive_absolute(directory)
+	if error != OK:
+		return _fail(error)
+	var path := directory.path_join(file_name)
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if file == null:
+		return _fail(FileAccess.get_open_error())
+	file.store_string(JSON.stringify(times.to_dictionary(), "\t"))
+	error = file.get_error()
+	file.close()
+	if error == OK:
+		error = DirAccess.rename_absolute(path + ".tmp", path)
+	return OK if error == OK else _fail(error)
 
 
 ## Löscht auch die Sicherung, sonst käme der Stand beim nächsten Lesen zurück.

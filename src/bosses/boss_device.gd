@@ -63,7 +63,8 @@ func restore() -> void:
 	if is_active:
 		return
 	is_active = true
-	_health.setup(_life * Battle.current.enemy_health_scale * Battle.current.difficulty.y)
+	# Ohne Schwierigkeitsgrad: Der Boss selbst hält schon länger durch, sonst zählte es doppelt.
+	_health.setup(_life * Battle.current.enemy_health_scale)
 	_zone.set_active(true)
 	_model.set_tint(Color(color, 1.0))
 	Battle.current.targets.append(self)
