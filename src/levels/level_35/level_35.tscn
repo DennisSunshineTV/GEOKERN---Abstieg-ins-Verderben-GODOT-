@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/levels/level_35/level_35_environment.scn" id="2"]
+[ext_resource type="Script" path="res://src/levels/environment/motes.gd" id="3"]
+[ext_resource type="Resource" path="res://src/levels/level_35/level_35_path.tres" id="4"]
+[ext_resource type="Script" path="res://src/levels/environment/tremors.gd" id="5"]
+[ext_resource type="Script" path="res://src/core/graphics/film_look_settings.gd" id="film"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.066, 0.078, 0.092, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.66, 0.75, 0.86, 1)
+ambient_light_energy = 2.6
+reflected_light_source = 1
+tonemap_mode = 3
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.03
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.195, 0.23, 0.265, 1)
+fog_density = 0.0056
+fog_sky_affect = 0.0
+
+[sub_resource type="Resource" id="film_look"]
+script = ExtResource("film")
+shadow_tint = Color(0.465, 0.5, 0.535, 1)
+light_tint = Color(0.52, 0.505, 0.485, 1)
+vignette = 0.4
+
+[node name="Level35" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
+script = ExtResource("1")
+world_environment = NodePath("WorldEnvironment")
+sun = NodePath("Sun")
+spawn_point = NodePath("SpawnPoint")
+fall_limit = -60.0
+path = ExtResource("4")
+film_look = SubResource("film_look")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.321, 0, 0.643, 0.766, 0.5, -0.663, 0.557, 0, 30, 0)
+light_color = Color(0.82, 0.91, 1, 1)
+light_energy = 0.3
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 7)
+
+[node name="Environment" parent="." instance=ExtResource("2")]
+
+[node name="Motes" type="MeshInstance3D" parent="."]
+script = ExtResource("3")
+count = 900
+color = Color(0.72, 0.79, 0.86, 1)
+opacity = 0.34
+size = 0.026
+drift = Vector3(0.05, -0.18, 0.06)
+
+[node name="Tremors" type="Node" parent="."]
+script = ExtResource("5")

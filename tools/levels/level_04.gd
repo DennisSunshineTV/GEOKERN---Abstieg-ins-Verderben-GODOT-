@@ -35,6 +35,9 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_scale = 3.6
 	baker.min_sky = 0.45
 	baker.damp = 0.8
+	baker.lamp_purity = 0.75
+	baker.dress = LevelDresser.mine()
+	baker.ground_cover = Color(0.22, 0.195, 0.16, 0.45)
 	baker.probes = [
 		[Vector3(0, 10, -24), Vector3(82, 30, 90), 2.8],
 		[Vector3(7, 4, -88), Vector3(22, 14, 54), 2.6],

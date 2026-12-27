@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/pause_menu/pause_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/settings_menu/settings_menu.tscn" id="2"]
+[ext_resource type="Script" path="res://src/ui/components/menu_entry.gd" id="3"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -12,7 +13,7 @@ script = ExtResource("1")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.02, 0.027, 0.035, 0.72)
+color = Color(0.018, 0.02, 0.024, 0.7)
 
 [node name="Center" type="CenterContainer" parent="."]
 unique_name_in_owner = true
@@ -22,42 +23,47 @@ anchor_bottom = 1.0
 
 [node name="Menu" type="PanelContainer" parent="Center"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(580, 0)
 layout_mode = 2
 
 [node name="Items" type="VBoxContainer" parent="Center/Menu"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 2
 
 [node name="Heading" type="Label" parent="Center/Menu/Items"]
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
-text = "Pause"
+text = "PAUSE"
 
 [node name="Resume" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Weiterspielen"
+text = "WEITERSPIELEN"
+script = ExtResource("3")
 
 [node name="Restart" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Level neu starten"
+text = "LEVEL NEU STARTEN"
+script = ExtResource("3")
 
 [node name="SettingsButton" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Einstellungen"
+text = "EINSTELLUNGEN"
+script = ExtResource("3")
 
 [node name="WorkshopButton" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Werkstatt"
+text = "WERKSTATT"
+script = ExtResource("3")
 
 [node name="Quit" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Zum Hauptmenü"
+text = "ZUM HAUPTMENÜ"
+script = ExtResource("3")
 
 [node name="SettingsMenu" parent="Center" instance=ExtResource("2")]
 unique_name_in_owner = true

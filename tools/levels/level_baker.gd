@@ -12,6 +12,7 @@ const MATERIALS: Dictionary[Surface, String] = {
 	Surface.CRYSTAL: "crystal", Surface.WATER: "water", Surface.PANE: "pane",
 	Surface.FALL: "fall", Surface.ARMOR: "armor", Surface.MAGMA: "magma",
 	Surface.LEAVES: "leaves", Surface.RUST: "rust", Surface.SOIL: "soil", Surface.SIGN: "sign",
+	Surface.SHAFT: "shaft",
 }
 ## Hier darf die Farbe bis 2 reichen. Gespeichert wird die Hälfte, im Alpha steht der
 ## Vorrang aus LevelOverlaps (siehe surface.gdshader).
@@ -22,10 +23,10 @@ const COVERED: Array[Surface] = [Surface.CONCRETE, Surface.PLATES, Surface.ROCK,
 		Surface.SOIL]
 const NO_SHADOW: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.GLOW,
 		Surface.BEAM, Surface.ENERGY, Surface.CRYSTAL, Surface.WATER, Surface.PANE,
-		Surface.FALL, Surface.LEAVES, Surface.SIGN]
+		Surface.FALL, Surface.LEAVES, Surface.SIGN, Surface.SHAFT]
 ## Leuchten selbst und brauchen kein vorberechnetes Licht.
 const UNLIT: Array[Surface] = [Surface.GLOW, Surface.BEAM, Surface.ENERGY,
-		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL]
+		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL, Surface.SHAFT]
 ## Render-Ebene für alles Bewegliche. Echte Lampen wirken nur dort, weil ihr Licht in
 ## der Umgebung schon enthalten ist.
 const CHARACTER_LAYER := 2
@@ -45,9 +46,14 @@ var damp := 0.3
 var wet := 1.0
 ## Erde, Moos oder Staub auf Böden und Fels. Alpha = Menge.
 var ground_cover := Color.TRANSPARENT
+## Spuren des Verfalls entlang des Weges, siehe [LevelDresser]. null = keine.
+var dress: LevelDresser.Style
 ## Umgebungslicht, das auch in geschlossene Räume dringt.
 var min_sky := 0.13
 var lamp_scale := 1.0
+## Wie farbig das Lampenlicht auf Flächen fällt. Unter 1 bleibt die Eigenfarbe der Oberflächen
+## besser sichtbar, die Leuchten selbst behalten ihre Farbe.
+var lamp_purity := 1.0
 ## Ab diesem Wert wird Lampenlicht weich begrenzt, damit helle Räume nicht überstrahlen.
 ## 0 = keine Grenze.
 var lamp_limit := 0.0
@@ -59,16 +65,19 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 	root.name = "Environment"
 	host.add_child(root)
 	_add_solids(root, geometry)
+	await host.get_tree().physics_frame
+	await host.get_tree().physics_frame
+	if dress and path:
+		LevelDresser.new(geometry, host.get_world_3d().direct_space_state, path, dress).dress()
 	for line in LevelOverlaps.resolve(geometry):
 		push_warning("Flackert, Abstand zu klein: ", line)
-	await host.get_tree().physics_frame
-	await host.get_tree().physics_frame
 
 	var lighting := LevelLighting.new(host.get_world_3d().direct_space_state, geometry.lamps)
 	lighting.damp = damp
 	lighting.wet = wet
 	lighting.min_sky = min_sky
 	lighting.lamp_scale = lamp_scale
+	lighting.lamp_purity = lamp_purity
 	lighting.lamp_limit = lamp_limit
 	var visuals := _add_group(root, root, "Visuals")
 	var lit: Array[LevelGeometry.Chunk] = []
@@ -103,6 +112,8 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = chunk.indices
 	var format := 0
+	if chunk.surface == Surface.SHAFT:
+		arrays[Mesh.ARRAY_TEX_UV] = chunk.uvs
 	if chunk.surface not in UNLIT:
 		arrays[Mesh.ARRAY_TANGENT] = chunk.tangents
 		arrays[Mesh.ARRAY_TEX_UV] = chunk.uvs
@@ -119,6 +130,9 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 	instance.mesh = mesh
 	if chunk.is_detail:
 		instance.visibility_range_end = DETAIL_DISTANCE
+	if chunk.surface == Surface.SHAFT:
+		# Die Flächen stehen erst im Shader, das Mesh selbst ist nur eine Linie.
+		instance.extra_cull_margin = 16.0
 	if ground_cover.a > 0.0 and chunk.surface in COVERED:
 		instance.set_instance_shader_parameter(&"ground_cover", ground_cover)
 	if chunk.surface in NO_SHADOW or chunk.is_detail:

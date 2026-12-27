@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LevelPath" format=4]
+
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_mlmp4"]
+
+[resource]
+script = ExtResource("1_mlmp4")
+points = PackedVector3Array(0, 0, 15, 0, 0, -3, 0, 0, -5.5, 0, 0, -18, 0, 0, -19, 0, 0, -40, 0, 0, -46.3, -0.1539917, 0, -49.349472, -0.61333466, 0, -51.658745, -1.3701687, 0, -53.8883, -2.411543, 0, -56, -3.7196398, 0, -57.957706, -5.2720776, 0, -59.72792, -7.0422945, 0, -61.28036, -9, 0, -62.588455, -11.111698, 0, -63.62983, -13.341257, 0, -64.386665, -15.650528, 0, -64.84601, -18, 0, -65, -23.3, 0, -65, -25, 0, -65, -50, 0, -65, -57.8, 3.8, -65, -67.100006, 3.8, -65, -75.00001, 3.8, -65, -78.700005, 3.8, -65, -85.100006, 3.8, -65, -86.8, 3.8, -65, -109.8, 3.8, -65, -112.3, 3.8, -65, -130.8, 3.8, -65, -137.6, 0, -65, -138.6, 0, -65, -166.6, 0, -65, -170.01074, 0, -65.14582, -172.38632, 0, -65.58116, -174.69211, 0, -66.299675, -176.89447, 0, -67.29088, -178.9613, 0, -68.54032, -180.86246, 0, -70.029785, -182.57022, 0, -71.73755, -184.05968, 0, -73.6387, -185.30913, 0, -75.705536, -186.30032, 0, -77.907906, -187.01884, 0, -80.213684, -187.45418, 0, -82.589264, -187.6, 0, -85, -187.6, 0, -87.9, -187.6, 0, -98.4, -187.6, 0, -100.1, -187.6, 0, -123.1, -187.6, 0, -125.6, -187.6, 0, -140.1, -187.6, 0, -146.1, -187.6, 0, -154.5)
+fields = PackedVector4Array(0, 0, 6, 6.5, 0, 0, -29.5, 10, -37.5, 0, -65, 11, -98.3, 3.8, -65, 11, -152.6, 0, -65, 12, -187.6, 0, -111.6, 11)
+arena = Vector3(-187.6, 0, -172.1)
+arena_radius = 32.0
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array()
+plate_sizes = PackedVector3Array()
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array()
+crumble_kinds = PackedInt32Array()
+haze = PackedVector4Array()
+pressure = PackedVector4Array()
+shelters = PackedVector4Array()
+shelter_shifts = PackedInt32Array()
+magnets = PackedVector4Array()
+magnet_motion = PackedVector2Array()
+debris = PackedVector4Array()
+holograms = PackedVector4Array(-18, 7.3999996, -47, 1.5707964, -104.700005, 5, -57.6, 2.0707965, -162.6, 4.4, -56.6, 1.5707964, -187.6, 20, -172.1, 0)
+hologram_kinds = PackedVector2Array(2, 6.2, 1, 0.62, 2, 2.4, 2, 5.4)

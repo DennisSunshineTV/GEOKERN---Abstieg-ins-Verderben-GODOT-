@@ -14,7 +14,7 @@ uniform float vignette : hint_range(0.0, 1.0) = 0.35;
 uniform float grain : hint_range(0.0, 0.2) = 0.03;
 uniform float sharpness : hint_range(0.0, 1.0) = 0.35;
 
-const int STEPS = 14;
+const int STEPS = 9;
 
 float random(vec2 p) {
 	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));

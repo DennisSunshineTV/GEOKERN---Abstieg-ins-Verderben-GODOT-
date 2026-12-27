@@ -78,7 +78,7 @@ func play_level(number: int, resume := false) -> void:
 	progress.last_played_level = number
 	SaveService.save_campaign(progress)
 	current_level = number
-	SceneRouter.go_to(level.scene_path, level.get_display_name())
+	SceneRouter.go_to(level.scene_path, level.get_display_name(), level.get_preview())
 
 
 func play_sandbox() -> void:

@@ -49,7 +49,7 @@ static func _spawn(at: Vector3, yaw: float, inner: float, outer: float, half: fl
 
 
 func _ready() -> void:
-	_view.mesh = _build_floor()
+	_view.mesh = build_floor(_inner, _outer, _half)
 	_view.position.y = 0.04
 	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
@@ -112,19 +112,20 @@ func _shatter() -> void:
 	queue_free()
 
 
-func _build_floor() -> ArrayMesh:
+## Flacher Ring oder Kreisausschnitt in Richtung -Z. UV.x läuft von innen nach außen.
+static func build_floor(inner: float, outer: float, half: float) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var coords := PackedVector2Array()
 	var normals := PackedVector3Array()
-	var steps := maxi(6, roundi(_half * 2.0 * _outer / 1.2))
+	var steps := maxi(6, roundi(half * 2.0 * outer / 1.2))
 	for k in steps:
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var t := (k + corner.y) / steps
-			var angle := lerpf(-_half, _half, t)
-			var reach := lerpf(_inner, _outer, corner.x)
+			var angle := lerpf(-half, half, t)
+			var reach := lerpf(inner, outer, corner.x)
 			points.append(Vector3(-sin(angle), 0, -cos(angle)) * reach)
 			# Ein voller Kreis hat keinen seitlichen Rand.
-			coords.append(Vector2(corner.x, t if _half < PI else 0.5))
+			coords.append(Vector2(corner.x, t if half < PI else 0.5))
 			normals.append(Vector3.UP)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

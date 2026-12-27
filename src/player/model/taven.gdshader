@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Ein Material für die ganze Figur. Die Werte je Bauteil stehen in den Vertexdaten
+// Ein Material für alles außer dem Kopf. Die Werte je Bauteil stehen in den Vertexdaten
 // (siehe MeshSculptor).
 
 #include "res://src/models/figure_light.gdshaderinc"
@@ -39,9 +39,13 @@ void fragment() {
 	}
 	vec3 color = COLOR.rgb;
 	float rough = UV.y;
+	float metal = UV.x;
+	// 0 = glatt, 1 = Stoff (siehe MeshSculptor.Finish)
+	int kind = int(UV2.y + 0.5);
+	SPECULAR = 0.5;
 	vec3 face = abs(cross(dFdx(rest), dFdy(rest)));
 	vec2 spot = face.y > max(face.x, face.z) ? rest.xz : (face.x > face.z ? rest.zy : rest.xy);
-	if (UV2.y > 0.5) {
+	if (kind == 1) {
 		vec2 p = spot * fabric_scale;
 		vec3 weave = texture(fabric_map, p).rgb;
 		vec2 bump = texture(fabric_normal, p).xy * 2.0 - 1.0;
@@ -49,12 +53,11 @@ void fragment() {
 		rough = clamp(rough - weave.g * 0.12, 0.3, 1.0);
 		NORMAL = normalize(NORMAL + vec3(bump.x, -bump.y, 0.0) * 0.55);
 	}
-	// Das Gesicht bleibt sauber: Haut und Haar sind weder Stoff noch Metall.
-	if (wear > 0.0 && UV2.x < 0.05 && (UV2.y > 0.5 || UV.x > 0.05)) {
-		add_wear(color, rough, UV.x, wear_map, spot, smoothstep(0.75, 0.0, rest.y), get_bend(NORMAL, VERTEX), wear);
+	if (wear > 0.0 && UV2.x < 0.05 && (kind == 1 || kind == 0 && metal > 0.05)) {
+		add_wear(color, rough, metal, wear_map, spot, smoothstep(0.75, 0.0, rest.y), get_bend(NORMAL, VERTEX), wear);
 	}
 	ALBEDO = color * (1.0 - UV2.x * 0.85);
-	METALLIC = UV.x;
+	METALLIC = metal;
 	ROUGHNESS = rough;
 	// Feiner Lichtsaum löst die dunkle Figur auch vor dunklem Hintergrund ab.
 	float upward = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;

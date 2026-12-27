@@ -9,7 +9,9 @@ uniform float near_focus = 4.2; // ab hier beginnt die Unschärfe, in Metern
 uniform float full_blur = 40.0;
 uniform float strength = 5.0; // Radius in Pixeln bei 1080 Zeilen
 
-const int TAPS = 28;
+// Bei bis zu 5 Pixeln Radius decken die Proben die Fläche lückenlos ab. Mehr Radius ergibt
+// auf hellen Stellen ein Raster.
+const int TAPS = 20;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);

@@ -1,36 +1,49 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/main_menu/main_menu.gd" id="1"]
-[ext_resource type="Shader" path="res://src/ui/main_menu/earth_core.gdshader" id="2"]
+[ext_resource type="Shader" path="res://src/ui/main_menu/logo.gdshader" id="2"]
 [ext_resource type="PackedScene" path="res://src/ui/settings_menu/settings_menu.tscn" id="3"]
 [ext_resource type="Script" path="res://src/ui/components/button_hint.gd" id="4"]
 [ext_resource type="Script" path="res://src/ui/main_menu/stage/menu_stage.gd" id="5"]
-[ext_resource type="Shader" path="res://src/ui/main_menu/stage/title.gdshader" id="6"]
+[ext_resource type="Script" path="res://src/ui/components/menu_entry.gd" id="6"]
+[ext_resource type="Script" path="res://src/ui/main_menu/mission_card.gd" id="7"]
+[ext_resource type="Script" path="res://src/ui/main_menu/chapter_page.gd" id="8"]
+[ext_resource type="Texture2D" path="res://src/levels/environment/textures/noise.png" id="9"]
+[ext_resource type="Script" path="res://src/ui/components/stat_column.gd" id="10"]
 
-[sub_resource type="FastNoiseLite" id="noise"]
-frequency = 0.012
-fractal_octaves = 4
-
-[sub_resource type="NoiseTexture2D" id="texture"]
-seamless = true
-generate_mipmaps = true
-noise = SubResource("noise")
-
-[sub_resource type="ShaderMaterial" id="earth"]
+[sub_resource type="ShaderMaterial" id="logo"]
 shader = ExtResource("2")
-shader_parameter/noise = SubResource("texture")
-
-[sub_resource type="ShaderMaterial" id="title"]
-shader = ExtResource("6")
+shader_parameter/noise_map = ExtResource("9")
 
 [sub_resource type="Gradient" id="shade_colors"]
-offsets = PackedFloat32Array(0, 0.35, 0.6, 0.82, 1)
-colors = PackedColorArray(0.01, 0.018, 0.027, 0.88, 0.01, 0.018, 0.027, 0.66, 0.01, 0.018, 0.027, 0.3, 0.01, 0.018, 0.027, 0.07, 0.01, 0.018, 0.027, 0)
+offsets = PackedFloat32Array(0, 0.4, 0.7, 1)
+colors = PackedColorArray(0.018, 0.02, 0.024, 0.9, 0.018, 0.02, 0.024, 0.68, 0.018, 0.02, 0.024, 0.24, 0.018, 0.02, 0.024, 0)
 
 [sub_resource type="GradientTexture2D" id="shade"]
 gradient = SubResource("shade_colors")
 width = 256
 height = 4
+
+[sub_resource type="Gradient" id="floor_colors"]
+colors = PackedColorArray(0.018, 0.02, 0.024, 0, 0.018, 0.02, 0.024, 0.85)
+
+[sub_resource type="GradientTexture2D" id="floor"]
+gradient = SubResource("floor_colors")
+width = 4
+height = 128
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="corner_colors"]
+offsets = PackedFloat32Array(0, 0.62, 1)
+colors = PackedColorArray(0.018, 0.02, 0.024, 0.84, 0.018, 0.02, 0.024, 0.62, 0.018, 0.02, 0.024, 0)
+
+[sub_resource type="GradientTexture2D" id="corner"]
+gradient = SubResource("corner_colors")
+width = 256
+height = 128
+fill = 1
+fill_from = Vector2(1, 0)
+fill_to = Vector2(0, 0)
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -46,41 +59,116 @@ script = ExtResource("5")
 [node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 9
-anchor_right = 0.56
+anchor_right = 0.58
 anchor_bottom = 1.0
 mouse_filter = 2
 texture = SubResource("shade")
 expand_mode = 1
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Floor" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -190.0
+mouse_filter = 2
+texture = SubResource("floor")
+expand_mode = 1
+
+[node name="Dim" type="ColorRect" parent="."]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
-visible = false
-material = SubResource("earth")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+color = Color(0.018, 0.02, 0.024, 0.66)
 
-[node name="Title" type="Label" parent="."]
+[node name="Brand" type="Control" parent="."]
+unique_name_in_owner = true
 layout_mode = 0
-offset_left = 110.0
-offset_top = 90.0
-offset_right = 900.0
-offset_bottom = 230.0
-theme_type_variation = &"TitleLabel"
-material = SubResource("title")
-text = "GEOKERN"
+offset_left = 104.0
+offset_top = 84.0
+offset_right = 804.0
+offset_bottom = 284.0
+mouse_filter = 2
 
-[node name="Subtitle" type="Label" parent="."]
+[node name="Logo" type="ColorRect" parent="Brand"]
+unique_name_in_owner = true
+material = SubResource("logo")
 layout_mode = 0
-offset_left = 116.0
-offset_top = 228.0
-offset_right = 900.0
-offset_bottom = 270.0
+offset_top = -30.0
+offset_right = 690.0
+offset_bottom = 130.0
+mouse_filter = 2
+
+[node name="Subtitle" type="Label" parent="Brand"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 5.0
+offset_top = 114.0
+offset_right = 640.0
+offset_bottom = 156.0
 theme_type_variation = &"SubtitleLabel"
 text = "ABSTIEG INS VERDERBEN"
+
+[node name="Status" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -1320.0
+offset_bottom = 300.0
+mouse_filter = 2
+
+[node name="Shade" type="TextureRect" parent="Status"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("corner")
+expand_mode = 1
+
+[node name="Facts" type="HBoxContainer" parent="Status"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 50.0
+offset_right = -80.0
+offset_bottom = 130.0
+mouse_filter = 2
+theme_override_constants/separation = 52
+alignment = 2
+
+[node name="LevelsDone" type="VBoxContainer" parent="Status/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10")
+title = "LEVEL"
+
+[node name="DataCores" type="VBoxContainer" parent="Status/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10")
+title = "DATENKERNE"
+mark = Color(0.76, 0.62, 0.95, 1)
+
+[node name="Cores" type="VBoxContainer" parent="Status/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10")
+title = "ENERGIEKERNE"
+mark = Color(1, 0.61, 0.23, 1)
+
+[node name="Difficulty" type="VBoxContainer" parent="Status/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10")
+title = "SCHWIERIGKEIT"
 
 [node name="Pages" type="Control" parent="."]
 unique_name_in_owner = true
@@ -89,84 +177,119 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 110.0
-offset_top = 340.0
+offset_top = 70.0
+offset_right = -110.0
+offset_bottom = -110.0
 mouse_filter = 2
 
 [node name="MainPage" type="VBoxContainer" parent="Pages"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(480, 0)
 layout_mode = 0
-offset_right = 480.0
-offset_bottom = 400.0
-theme_override_constants/separation = 12
+offset_top = 226.0
+offset_right = 580.0
+offset_bottom = 860.0
+theme_override_constants/separation = 2
 
 [node name="Continue" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Fortsetzen"
+script = ExtResource("7")
+
+[node name="Gap" type="Control" parent="Pages/MainPage"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="NewCampaign" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Neue Kampagne"
+text = "NEUE KAMPAGNE"
+script = ExtResource("6")
 
 [node name="Chapters" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Kapitel"
+text = "KAPITEL"
+script = ExtResource("6")
 
 [node name="WorkshopButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Werkstatt"
+text = "WERKSTATT"
+script = ExtResource("6")
 
 [node name="ArchiveButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Archiv"
+text = "ARCHIV"
+script = ExtResource("6")
 
 [node name="SettingsButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Einstellungen"
+text = "EINSTELLUNGEN"
+script = ExtResource("6")
 
 [node name="Sandbox" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Testgelände"
+text = "TESTGELÄNDE"
+script = ExtResource("6")
 
 [node name="Quit" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Beenden"
+text = "BEENDEN"
+script = ExtResource("6")
 
 [node name="DifficultyPage" type="VBoxContainer" parent="Pages"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(620, 0)
+visible = false
 layout_mode = 0
+offset_top = 260.0
 offset_right = 620.0
-offset_bottom = 400.0
-theme_override_constants/separation = 12
+offset_bottom = 860.0
+theme_override_constants/separation = 6
 
 [node name="Heading" type="Label" parent="Pages/DifficultyPage"]
 layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-text = "Schwierigkeitsgrad"
+theme_type_variation = &"SectionLabel"
+text = "NEUE KAMPAGNE  /  SCHWIERIGKEITSGRAD"
+
+[node name="Gap" type="Control" parent="Pages/DifficultyPage"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Easy" type="Button" parent="Pages/DifficultyPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Leicht"
+text = "LEICHT"
+script = ExtResource("6")
 
 [node name="Normal" type="Button" parent="Pages/DifficultyPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Normal"
+text = "NORMAL"
+script = ExtResource("6")
 
 [node name="Hard" type="Button" parent="Pages/DifficultyPage"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Schwer"
+text = "SCHWER"
+script = ExtResource("6")
+
+[node name="Gap2" type="Control" parent="Pages/DifficultyPage"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DifficultyText" type="Label" parent="Pages/DifficultyPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(620, 108)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+autowrap_mode = 3
 
 [node name="OverwriteWarning" type="Label" parent="Pages/DifficultyPage"]
 unique_name_in_owner = true
@@ -174,73 +297,44 @@ layout_mode = 2
 theme_type_variation = &"WarningLabel"
 text = "Der bisherige Spielstand wird überschrieben."
 
-[node name="ChapterPage" type="VBoxContainer" parent="Pages"]
+[node name="ChapterPage" type="Control" parent="Pages"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(1240, 0)
-layout_mode = 0
-offset_right = 1240.0
-offset_bottom = 400.0
-theme_override_constants/separation = 12
-
-[node name="Heading" type="Label" parent="Pages/ChapterPage"]
-layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-text = "Kapitel"
-
-[node name="Columns" type="HBoxContainer" parent="Pages/ChapterPage"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="ChapterList" type="VBoxContainer" parent="Pages/ChapterPage/Columns"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(420, 0)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Details" type="VBoxContainer" parent="Pages/ChapterPage/Columns"]
-custom_minimum_size = Vector2(350, 0)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Region" type="Label" parent="Pages/ChapterPage/Columns/Details"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"SectionLabel"
-text = ""
-
-[node name="LevelList" type="VBoxContainer" parent="Pages/ChapterPage/Columns/Details"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 6
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("8")
 
 [node name="SettingsPage" parent="Pages" instance=ExtResource("3")]
 unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1060, 0)
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
-offset_top = -40.0
-offset_right = 980.0
-offset_bottom = -110.0
-custom_minimum_size = Vector2(980, 0)
+offset_right = 1060.0
 
 [node name="Hints" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 110.0
-offset_top = -84.0
+offset_left = 114.0
+offset_top = -78.0
 offset_right = 600.0
 offset_bottom = -40.0
 theme_override_constants/separation = 36
 
-[node name="Accept" type="HBoxContainer" parent="Hints"]
+[node name="AcceptHint" type="HBoxContainer" parent="Hints"]
 layout_mode = 2
 script = ExtResource("4")
 action = &"ui_accept"
 text = "Auswählen"
 
-[node name="Cancel" type="HBoxContainer" parent="Hints"]
+[node name="CancelHint" type="HBoxContainer" parent="Hints"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 script = ExtResource("4")
 action = &"ui_cancel"

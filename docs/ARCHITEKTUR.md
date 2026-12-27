@@ -96,15 +96,32 @@ Physik läuft mit Jolt bei 120 Schritten pro Sekunde und Interpolation. Das halb
 - **Erschütterung** löst `add_shake(stärke)` aus. Sie verschiebt nur das Bild, die Laufrichtung bleibt ruhig.
 - Alles, was die Kamera aufhalten soll, muss auf der Physikebene `world` liegen.
 
-Tavens Mesh entsteht in `taven_sculpture.gd`, der Kopf in `taven_face.gd`, und liegt fertig gebacken in `taven_mesh.res`. Nach Änderungen am Aussehen neu erzeugen:
+Tavens Körper entsteht in `taven_sculpture.gd` und liegt fertig gebacken in `taven_mesh.res`, Kopf und Haar liegen in `taven_head.res`. Nach Änderungen am Aussehen neu erzeugen (nur einen Teil: `-- body` oder `-- head`):
 
 ```
 godot --headless --path . --script res://tools/bake_taven.gd
 ```
 
-Die ganze Figur ist ein Mesh mit einem Material. Farbe, Metall, Rauheit und Leuchtkraft stecken in den Vertexdaten. Ab Kapitel II kommen Schutzmodule hinzu (`taven_modules_1.res` bis `_4.res`, gesetzt mit `TavenModel.set_modules()`). Dasselbe Werkzeug erzeugt sie.
+Der Körper ist ein Mesh mit einem Material. Farbe, Metall, Rauheit und Leuchtkraft stecken in den Vertexdaten. Ab Kapitel II kommen Schutzmodule hinzu (`taven_modules_1.res` bis `_4.res`, gesetzt mit `TavenModel.set_modules()`). Dasselbe Werkzeug erzeugt sie.
 
-Stoff und Leder sind im Mesh markiert (`Finish.fabric`, UV2.y) und bekommen eine Gewebetextur. Sie haftet über die Ruhelage in CUSTOM0, damit sie beim Laufen nicht über die Figur rutscht.
+Der Kopf ist wie aus Ton geformt, Maße in Millimetern ab der Mitte zwischen den Augen:
+
+- `taven_head_form.gd` verschmilzt Schädel, Knochen, Muskeln, Nase und Lippen weich zu einer Form. `distance()` sagt für jeden Punkt den Abstand zur Haut. Wer das Gesicht ändern will, fängt hier an.
+- `taven_face.gd` spannt die Haut darüber und setzt Lider, Augen, Ohren und Hals an. Hier stehen auch Verlauf und Dichte von Bart und Brauen.
+- `taven_hair.gd` baut die Frisur aus Büscheln, dazu Wimpern und einzelne Härchen an Brauen und Bart.
+- `taven_skin.gdshader` lässt Licht weich durch die Haut streuen und spiegelt den Himmel in den Augen. `taven_hair.gdshader` lässt den Glanz quer zu den Strähnen laufen.
+
+`taven_head.res` enthält vereinfachte Fassungen für die Ferne. Für Nahaufnahmen wie im Hauptmenü hält `TavenModel.set_head_detail()` den Kopf länger fein.
+
+Haut, Brauen, Bart und Narbe sind Texturen (`face_albedo.png`, `face_relief.png`), dazu kommen `hair_strands.png` und `eye.png`. `tools/textures/face_map.gdshader` malt sie Haar für Haar nach `docs/referenz/taven_rhyl.png` und schattiert sie nach der Form. Nach Änderungen am Gesicht deshalb beides neu backen, Texturen und Kopf:
+
+```
+godot --path . --script res://tools/bake_face.gd
+godot --headless --path . --script res://tools/bake_taven.gd
+godot --headless --path . --import
+```
+
+`Finish.fabric` (UV2.y) sagt dem Shader, woraus eine Stelle besteht: 0 glatt, 1 Gewebe, 2 Haut, 3 Haar, 4 Auge. Ab 2 trägt UV die Lage auf der Textur. Stoff und Leder bekommen eine Gewebetextur. Sie haftet über die Ruhelage in CUSTOM0, damit sie beim Laufen nicht über die Figur rutscht.
 
 Gegner, Bosse, Waffen und Geräte teilen `src/models/machine_material.tres`. Der Shader legt Bleche, Fugen und Schrauben (`hull_*.png`) in Objektkoordinaten auf jedes Bauteil. `figure_light.gdshaderinc` hellt alles Bewegliche leicht auf, damit es sich vom Hintergrund abhebt, ohne eine weitere Lampe zu kosten.
 
@@ -123,6 +140,7 @@ Umgebungen entstehen aus Code und werden fertig gebacken, wie das Mesh der Figur
 | `LevelMantle` | Erdmantel und Kern: Lava, Panzertore, Öfen, Festungswerke, Energiesäulen |
 | `LevelCrust` | Erdkruste: Zugwagen, Container, Förderbänder, Serverschränke, Alarmlampen |
 | `LevelLabs` | Labortiefen: Archivtürme, Relaisturm, Energieröhren, Pressen, Kühlanlage, gespaltenes Tor |
+| `LevelReactor` | Umfeld der Maschine: gebrochene Ringe, Segmentarena, Kühltanks, Datensäulen, Reaktortor, Randmauern |
 | `LevelPlan`, `LevelRoute` | Level 5–10 und ab 15: bauen die Strecke Stück für Stück und zeichnen den Laufweg mit auf |
 | `LevelGeometry` | Sammelt Flächen, Kollision und Lampen |
 | `LevelLighting` | Berechnet Lampenlicht, sichtbaren Himmel und Nässe je Vertex |
@@ -139,7 +157,8 @@ godot --headless --path . --script res://tools/bake_layout.gd -- 1
 Der zweite Aufruf verteilt Gegner und Gegenstände neu (siehe „Levelablauf“). Bei Level 1–4 und 11–14 davor `bake_paths.gd -- <Nummern>` ausführen, falls sich der Laufweg geändert hat.
 
 - **Die gebackene Szene nie von Hand ändern.** Zusätzliche Knoten gehören in `level_01.tscn`.
-- **Bewegliche Teile:** Ein Bauplan kann mit `get_parts()` und `build_part()` eigene Stücke liefern. `bake_level.gd` legt sie als `level_XX_part_<name>.scn` ab, nur Meshes mit Licht, ohne Kollision. Level 9 nutzt das für den Tunnel: Der Zug steht still, `TrainRide` zieht die Stücke an ihm vorbei. So läuft die Figur wie auf festem Boden.
+- **Bewegliche Teile:** Ein Bauplan kann mit `get_parts()` und `build_part()` eigene Stücke liefern. `bake_level.gd` legt sie als `level_XX_part_<name>.scn` ab, nur Meshes mit Licht, ohne Kollision. Level 9 und 40 nutzen das für Fahrten: Zug und Abstiegskapsel stehen still, `TrainRide` und `CapsuleRide` ziehen Tunnel und Schacht an ihnen vorbei. So läuft die Figur wie auf festem Boden. Anfahren, Bremsen und Fahrgeräusch teilen sich beide in `LevelRide`.
+- **Die Maschine GEOKERN** (`GeokernMachine`) besteht aus Kugel und drei Ringen in `src/levels/geokern/`, gebacken mit `bake_level.gd -- geokern [Stück]`. Der Bauplan stellt sie mit `_place_machine(Mitte, Größe)` in den Hintergrund. `strain` macht sie unruhig, `calm` führt sie am Ende von Rot nach Blau. Das Stück `strata` ist der Schacht durch die Erdschichten für die Schlusssequenz.
 - **Texturen** werden beim Import auf dem Prozessor komprimiert (`compress_with_gpu=false` in den Projekteinstellungen). Auf der Grafikkarte erzeugt der alte Treiber des Laptops dabei Datenmüll. `test_textures.gd` prüft das Ergebnis.
 - **Lampen:** Ihr Licht steckt in den Vertexdaten, die Anzahl ist deshalb egal. Zusätzlich entstehen wenige echte Lichter, die nur Render-Ebene 2 beleuchten. Alles Bewegliche (Figur, Gegner) gehört auf Ebene 2. So taucht es auch nicht in den einmalig aufgenommenen Spiegelungen auf.
 - **Aufeinander liegende Flächen** aus Beton, Stahl, Platten, Fels, Asphalt oder Gitter sind erlaubt. Der Backvorgang regelt, welche vorn ist. Leuchtflächen und Glas brauchen mindestens 1 cm Abstand zum Untergrund, sonst warnt er.
@@ -147,17 +166,17 @@ Der zweite Aufruf verteilt Gegner und Gegenstände neu (siehe „Levelablauf“)
 - **Spiegelungen:** `baker.probes` legt Bereiche fest, die beim Laden einmal aufgenommen werden. Das geschieht in `Level.prepare()` hinter der Ladeblende, damit sie beim Aufblenden schon fertig sind.
 - **Rücksetzpunkte:** `baker.checkpoints` legt fest, wo es nach einem Sturz weitergeht. Berührt die Figur einen Punkt im Umkreis von 5 m, gilt er als erreicht.
 - **Helligkeit unter der Erde:** `ambient_light_source = 2` (feste Farbe) in der Levelszene, dazu `baker.min_sky` und `baker.lamp_scale` im Bauplan. Licht vom Himmel wäre in Höhlen fast schwarz. Räume mit vielen Lampen bekommen zusätzlich `baker.lamp_limit`, das begrenzt das Lampenlicht weich, damit nichts überstrahlt.
-- **Leuchtende Flächen:** Kristall, Wasser, Glas und Wasserfall haben eigene Shader ohne vorberechnetes Licht. Ihr Schein auf die Umgebung kommt aus den Lampen, die die Bausteine in `LevelDepths` und `LevelStation` selbst setzen.
+- **Leuchtende Flächen:** Kristall, Wasser, Glas und Wasserfall haben eigene Shader ohne vorberechnetes Licht. Lavafälle verdecken den Fels dahinter (`fall.gdshader` erkennt sie an der Farbe), Wasser legt sich als Licht darüber. Der Schein auf die Umgebung kommt aus den Lampen, die die Bausteine in `LevelDepths` und `LevelStation` selbst setzen.
 - **Große Metallwände:** `Surface.ARMOR` statt `STEEL` nehmen. Die Platten sind größer und fast ohne Flecken, Rost würde sich auf hohen Wänden sichtbar wiederholen.
 - **Regen** endet an der Höhenkarte (`cover_map`). Unter Dächern bleibt es ohne weiteres Zutun trocken.
-- **Leistung:** Große Wände verdecken, was dahinter liegt. Kleinteile verschwinden nach 62 m.
+- **Leistung:** Sonnenschatten nur einschalten, wenn die Sonne stärker als 0,25 ist. Sie kosten bis zu 4 ms je Bild. Dünne Streben (`LevelIndustry.beam()`) bleiben kantig und grob unterteilt. Große Wände verdecken, was dahinter liegt. Kleinteile verschwinden nach 62 m, kleine Objekte mit `MachineModel.set_reach()` ähnlich früh. Wo man weit sieht, spart `g.chunk_size = 48.0` im Bauplan etwa ein Drittel der Draw Calls.
 - **Texturen** berechnet `tools/textures/surfaces.gdshader`. Neu erzeugen mit `godot --path . --script res://tools/bake_textures.gd` (braucht ein Fenster), danach `--import`. Eine einzelne Oberfläche: Namen anhängen, zum Beispiel `-- armor`. Bei einer neuen Oberfläche die Importeinstellungen von `armor_*` übernehmen, sonst fehlen die Mipmaps und sie flimmert.
 
 Maße für Sprungstrecken: Lücken bis 2,6 m und Stufen bis 1 m sind aus dem normalen Lauf gut zu schaffen. `tests/levels/` läuft jedes Level vom Start bis in die Arena ab (Basis: `LevelTestCase`). Der Testläufer springt an Kanten und über Hindernisse von 0,5 bis 1,3 m Höhe.
 
 ### Verwitterter Look
 
-Vorlage ist `docs/referenz/Grafikvorbild/apocalypse.png`. Bisher auf Level 1 bis 3 angewendet.
+Vorlage ist `docs/referenz/Grafikvorbild/apocalypse.png`. Auf alle gebauten Level angewendet.
 
 | Baustein | Aufgabe |
 |---|---|
@@ -166,7 +185,12 @@ Vorlage ist `docs/referenz/Grafikvorbild/apocalypse.png`. Bisher auf Level 1 bis
 | `tools/textures/leaf_atlas.gd`, `sign_atlas.gd` | Zeichnen die Atlanten `leaves` und `signs`. Neu erzeugen mit `bake_textures.gd -- leaves signs`, danach `--import` |
 | `LevelGeometry.rock()`, `terrain()` | Feines Felsrelief nur in der sichtbaren Fläche. Die Kollision bleibt glatt, das Licht wird vor der Kollision berechnet (`light_origins`) |
 | `baker.ground_cover` | Farbe und Stärke von Staub oder Moos auf waagerechten Flächen. Deckkraft 0 schaltet ab |
+| `tools/levels/level_dresser.gd` (`LevelDresser`) | Lässt fertige Level altern: Geröll, Staubwehen, Schrott, Papier, Bewuchs, hängende Kabel. Sucht sich seine Plätze mit Strahlen entlang des Weges und in der Arena. Je Level eine Vorlage in `baker.dress`, zum Beispiel `LevelDresser.ash()` |
+| `LevelIndustry.light_shaft()`, `shaft.gdshader` | Lichtkegel durch offene Decken. Die Fläche dreht sich zur Kamera und zeigt deshalb keine Kanten |
+| `baker.lamp_purity` | Wie farbig Lampenlicht auf Flächen fällt. Unter 1 bleiben Fels und Beton natürlich, die Leuchten selbst behalten ihre Farbe |
 | `FilmLook`, `FilmLookSettings` | Bildstimmung je Level: Sonnenstrahlen, Farbton, Kontrast, Vignette, Korn. Wird in der Levelszene eingetragen |
+
+Gegen sichtbare Wiederholung wechselt `rock.gdshader` ab 13 m auf eine größere Kachel, `surface.gdshader` blendet die Flecken einer Kachel ab 12 m aus. Muster aus `noise_map` wiederholen sich nach 1 / Faktor Metern, deshalb dort Faktoren unter 0,1 verwenden. In `LevelIndustry.cavern()` wird der Fels fast nur quer zur Fläche verschoben. Sonst faltet er sich, und einzelne Dreiecke fangen Sonnenlicht.
 
 Bei tief stehender Sonne braucht das Licht `directional_shadow_pancake_size = 150`, sonst zeigt sich an der Schattengrenze eine helle Naht.
 
@@ -179,17 +203,24 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 | `level_XX_path.tres` (`LevelPath`) | Laufweg, freie Flächen, Arena | `bake_paths.gd` (Level 1–4, 11–14), `bake_level.gd` (übrige) |
 | `level_XX_layout.tres` (`LevelLayout`) | Kampfzonen, Sammelstücke, Fallen, Plattformen, Kisten | `bake_layout.gd` |
 
-`Level` startet damit den `LevelDirector`. Er führt durch die Abschnitte `INTRO`, `EXPLORE`, `BOSS_INTRO`, `BOSS` und `VICTORY`.
+`Level` startet damit den `LevelDirector`. Er führt durch die Abschnitte `INTRO`, `EXPLORE`, `BOSS_INTRO`, `BOSS` und `VICTORY`, in Level 50 nach dem Boss zusätzlich durch `FINALE`.
 
 - **Kampfzonen** (`Encounter`) schließen ein Kraftfeld und schicken Gegnerwellen. Es gibt sieben Aufgaben: alle besiegen, Terminal hacken, Generatoren zerstören, durchhalten, mehrere Terminals bedienen, Gegenstände einsammeln, falsche Funksignale abschalten. Wer 9 s außer Sicht feststeckt, taucht an einer freien Stelle neu auf. So kann keine Zone hängen bleiben.
 - **Aufträge:** `missions.gd` legt je Kampfzone Aufgabe und Texte fest. Level ohne Eintrag wechseln die Aufgaben selbst ab. Die Zahl der Einträge muss zur Zahl der Zonen passen. `skin` gibt Generatoren ein anderes Aussehen (Projektor, Geröll, Eis, Verteidigungskern), `item` bestimmt den Gegenstand, `airborne` schickt nur Flieger.
 - **Boss:** Sind alle Zonen geschafft, öffnet sich das Tor zur Arena. Dort wartet in jedem Level ein Boss. Ob es ein Hauptboss ist, sagt `CampaignData.is_main_boss()` (jedes fünfte Level).
 - **Förderbänder** stehen im `LevelPath` (`belts`, `belt_motion`) und schieben die Figur.
+- **Brechende Platten** (`CrumblingPlate`, Glas oder Blech) stehen im `LevelPath` (`crumbles`, `crumble_kinds`). Der Bauplan setzt sie mit `route.crumble()`. Sie brechen kurz nach dem Betreten weg und kehren zurück.
+- **Aschewolken:** `route.haze()` markiert Zonen im `LevelPath`, der Knoten `AshHaze` in der Levelszene verdichtet dort den Dunst. **Erdstöße** liefert der Knoten `Tremors`.
+- **Druckwellen** (Level 36): `route.pressure()` markiert Zonen, `route.shelter()` setzt Schutzfelder (`PressureDome`) hinein. Der Knoten `PressureField` in der Levelszene gibt den Takt vor: Ruhe, Warnung, Welle. Wandernde Schutzfelder wechseln sich dabei ab.
+- **Metallblöcke** (`MagnetBlock`, Level 37) pendeln quer zum Weg. `route.magnet()` setzt sie auf Stege ab 6,5 m Breite, damit neben dem Block immer Platz zum Ausweichen bleibt.
+- **Lichtscanner** (`LightScanner`, Level 38) ist ein Knoten der Levelszene: Lichtkegel in Blickrichtung und eine Welle, die Gegner durch Licht und Ton verrät. Vor dem ersten Auftrag leuchtet er nur schwach.
 - **Bodenfelder** (`FloorTrap`: Strom, Frost, Glut) und **Holowände** (`HoloGate`) setzt der Bauplan mit `route.trap_deck()`, `route.traps()` und `route.holo()`. Beide warnen, bevor sie schaden.
+- **Trümmerfall** (`DebrisFall`): `route.debris()` markiert Zonen, in denen Trümmer von der Decke stürzen. Jeder Einschlag kündigt sich am Boden an.
 - **Hologramme** (`Hologram`: Person, Gesteinsschichten, Erdmodell) sind reine Kulisse und kommen mit `_hologram()` aus dem Bauplan.
 - **Gegnerauswahl:** `_roster` im `LevelDirector` nennt je Gegner Punkte und erstes Level.
 - **Niederlage:** weiter am letzten Rücksetzpunkt. Er zählt erst, wenn die Kampfzonen davor geschafft sind (`allows_checkpoint()`). Der Boss gibt bei jedem Phasenwechsel Heilung frei. Ab der dritten Niederlage im selben Level sinkt der erlittene Schaden um je 10 %, höchstens um 40 %, und der Bosskampf beginnt in der bereits erreichten Phase (`HELP_AFTER`).
 - **Zwischensequenzen** laufen über `Cinematic` und lassen sich immer überspringen. Ein weiches Licht an der Filmkamera beleuchtet dabei nur Figuren.
+- **Finale** (`src/levels/level_50/`): `Level.starts_finale` lässt nach dem Boss die Reparatur beginnen. `FinalRepair` führt durch fünf Handgriffe an fünf Anschlüssen (`RepairPort`), danach laufen die 60 Sekunden (`HudCountdown`). Der Stand vor der Reparatur hat einen eigenen Rücksetzpunkt (`FinalRepair.SAVE_INDEX`): Wer scheitert oder das Spiel verlässt, muss den Boss nicht noch einmal besiegen. `Ending` zeigt danach die Schlusssequenz und den Abspann, ihre Texte stehen in `Story.FINALE` und `Story.ENDING`.
 - **Vorwärmen:** `Prewarm` zeigt hinter der Ladeblende einmal alle Shader, Modelle und Effekte. Sonst übersetzt Godot sie mitten im Kampf, und das Bild stockt. Neue Shader in `src/combat/shaders` und `src/world/shaders` nimmt es von selbst auf, andere Ordner dort eintragen.
 - **Texte** (Aufträge, Funksprüche, Datenkerne, Abspann) stehen in `story.gd`.
 
@@ -208,7 +239,7 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 - Verhalten ist ein Ablauf mit `await` in `_behave()`. Er wartet auf `ticked`. Bei Betäubung oder Zerstörung bleibt der Takt aus, und der Ablauf steht von selbst still.
 - Neuer Gegner: Klasse in `src/enemies/types/` von `Enemy` ableiten, Modell in `tools/models/enemy_models.gd` formen, in `_roster` eintragen.
 - Bosse liegen in `src/bosses/types/boss_XX_name.gd`. Die Nummer ordnet sie dem Level zu. `Boss` bringt drei Phasen, Schwachstellen und fertige Angriffe mit. `MechBoss`, `SpiderBoss` und `FloatBoss` sind Grundlagen für Zweibeiner, Mehrbeiner und Flieger.
-- Bausteine für Bosse: `ArmRig` (Greifarme), `ShieldBubble` (Schutzschild), `BossDevice` (zerstörbares Gerät in der Arena, etwa Datensäule oder Kupplung), `FrostPatch` (vereiste Bodenfläche). Helfer eines Bosses kommen über `_add_minion()`.
+- Bausteine für Bosse: `ArmRig` (Greifarme), `ShieldBubble` (Schutzschild), `BossDevice` (zerstörbares Gerät in der Arena, etwa Datensäule oder Kupplung), `VentFan` (freizuschießender Lüfter), `ClampWall` (ausfahrende Sperrwand), `SinkingFloor` (Arenaboden aus absinkenden Segmenten, steht als Knoten in der Levelszene, weil der Boden im Backergebnis fehlt), `FrostPatch` (vereiste Bodenfläche), `BossSwitch` (Gerät in der Arena, das man im Kampf bedient, zum Beispiel Lichtsender oder Schutzmodul), `SlideSlab` (geschobene Platte, die vor Druckwellen schützt), `ScrapShield` (kreisende Trümmer), `ShieldCarrier` (Drohne mit Schildplatte), `SegmentFloor` (ringförmiger Boden, dessen Segmente herausgerissen werden oder wegbrechen, ebenfalls ein Knoten der Levelszene), `HeatSector` (Bodenausschnitt, der heiß oder kalt wird), `HoloBarrier` (wandernde Schranke aus Licht). Helfer eines Bosses kommen über `_add_minion()`.
 - Modelle neu erzeugen: `godot --headless --path . --script res://tools/bake_models.gd`
 
 ### Physikebenen
@@ -228,9 +259,29 @@ Ohne Namen erzeugt `bake_sounds.gd` alle Klänge. Je Kapitel laufen `explore_N` 
 
 ## Anzeige
 
-`Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet Leben, Waffe, Fadenkreuz, Bossleiste und Zielmarke direkt.
+`Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet, was sich ständig bewegt: Fadenkreuz, Treffer, Bossleiste, Zielmarke. `HudCorners` zeichnet Leben, Waffe, Fähigkeiten und Auftrag und wird nur bei Änderungen neu gezeichnet, `HudCompass` den Kompass am oberen Rand. Farben, Schriften und Balken teilen sich alle über `HudDrawing`, die Waffensilhouetten liegen in `WeaponIcons`.
 
-Hinter dem Hauptmenü steht `MenuStage` (`src/ui/main_menu/stage/`): Taven auf einem Felsvorsprung, dahinter die Kulisse `CoreScenery` mit dem aufbrechenden Erdkern, drei Halteringen, Lavasee, Stationen und schwebenden Brocken. Netze und Rauschen entstehen einmal beim Laden, danach bewegen Shader fast alles. Alle sechs bis zehn Sekunden folgt ein Ausbruch; `MenuStage` gibt dafür nur die Sekunden seit dem letzten Ausbruch an `CoreScenery.update()` weiter. Mit `erupt()` lässt er sich auslösen.
+## Menüs
+
+Alle Menüs teilen sich `geokern_theme.tres` und `UiPalette`: dunkle Flächen, helle Schrift, eine Akzentfarbe (Bernstein). Bausteine in `src/ui/components/`:
+
+| Baustein | Zweck |
+|---|---|
+| `MenuEntry` | Menüpunkt mit heller Auswahlplatte, dazu `follow_mouse()` für alles, was der Mauszeiger auswählen darf |
+| `TabStrip` | Reiter mit wandernder Unterstreichung, geblättert mit den Schultertasten |
+| `PreviewImage` | Levelbild mit Überblendung und Verlauf für die Schrift |
+| `StatColumn` | Kennzahl mit Überschrift und Raute, etwa der Spielstand oben rechts im Hauptmenü |
+| `SettingRow`, `ButtonHint` | Zeile der Einstellungen, Tastenhinweis passend zum Gerät |
+
+`MainMenu` schaltet zwischen Hauptseite, Schwierigkeitsgrad, `ChapterPage` und Einstellungen um und legt Werkstatt und Archiv darüber. Der Schriftzug entsteht in `logo.gdshader` aus Abstandsfeldern und bleibt dadurch in jeder Auflösung scharf.
+
+Dahinter steht `MenuStage` (`src/ui/main_menu/stage/`): Taven im Gegenlicht vor der zerstörten Stadt. Die Stadt backt `bake_level.gd -- menu` aus `tools/levels/level_menu.gd`. Jede Seite wählt mit `show_view()` eine Kameraeinstellung aus `VIEWS`. SSAO bleibt dort aus, weil es im Compatibility-Renderer erst nach der eigenen Tiefenunschärfe gerechnet wird und Sprenkel auf den weichen Hintergrund zeichnet.
+
+Die Levelbilder für „Fortsetzen“, Kapitelwahl und Ladebildschirm liegen in `src/campaign/previews/`. Nach Änderungen an der Grafik eines Levels neu aufnehmen (Fenster nötig), danach `--import`:
+
+```
+godot --path . --resolution 1280x720 --script res://tools/bake_previews.gd -- 1 2 3
+```
 
 ## Szenen laden
 

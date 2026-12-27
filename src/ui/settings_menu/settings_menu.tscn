@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/settings_menu/settings_menu.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/components/menu_entry.gd" id="2"]
 
 [node name="SettingsMenu" type="PanelContainer"]
 custom_minimum_size = Vector2(980, 760)
@@ -15,7 +16,7 @@ theme_override_constants/separation = 18
 [node name="Heading" type="Label" parent="Layout"]
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
-text = "Einstellungen"
+text = "EINSTELLUNGEN"
 
 [node name="Scroll" type="ScrollContainer" parent="Layout"]
 layout_mode = 2
@@ -35,12 +36,16 @@ theme_override_constants/separation = 18
 
 [node name="Back" type="Button" parent="Layout/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-text = "Zurück"
+theme_type_variation = &"MenuEntrySlim"
+text = "ZURÜCK"
+script = ExtResource("2")
 
 [node name="Reset" type="Button" parent="Layout/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-text = "Standardwerte"
+theme_type_variation = &"MenuEntrySlim"
+text = "STANDARDWERTE"
+script = ExtResource("2")

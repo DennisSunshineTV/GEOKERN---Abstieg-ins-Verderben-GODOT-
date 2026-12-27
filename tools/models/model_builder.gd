@@ -106,6 +106,7 @@ func hose(points: PackedVector3Array, radius: float, finish: Finish, steps := 10
 ## Prisma mit beliebigem Umriss (x, y), entlang Z um [param depth] ausgezogen.
 func prism(frame: Transform3D, outline: PackedVector2Array, depth: float, finish: Finish,
 		bevel := 0.0) -> void:
+	outline = _from_outer_corner(outline)
 	var middle := Vector2.ZERO
 	for point in outline:
 		middle += point / outline.size()
@@ -135,6 +136,20 @@ func prism(frame: Transform3D, outline: PackedVector2Array, depth: float, finish
 				frame * Vector3(outline[n].x, outline[n].y, -flank),
 				frame * Vector3(outline[n].x, outline[n].y, flank),
 				frame * Vector3(outline[k].x, outline[k].y, flank)], finish, {}, center)
+
+
+## Dreht den Umriss so, dass seine zweite Ecke nach außen zeigt. Aus den ersten drei Ecken
+## folgt, wo die Deckfläche oben hat; auf einem Innenbogen käme sie verkehrt herum heraus.
+static func _from_outer_corner(outline: PackedVector2Array) -> PackedVector2Array:
+	var count := outline.size()
+	var area := 0.0
+	for k in count:
+		area += outline[k].cross(outline[(k + 1) % count])
+	for k in count:
+		var here := outline[(k + 1) % count]
+		if (here - outline[k]).cross(outline[(k + 2) % count] - here) * area > 0.0:
+			return outline.slice(k) + outline.slice(0, k)
+	return outline
 
 
 ## Leicht gebogener Dorn von [param base] nach [param tip]. Er wölbt sich zu [param up].

@@ -63,8 +63,10 @@ func test_full_flow_with_gamepad() -> void:
 	await _press(JOY_BUTTON_A)
 	await _frames(5)
 	await _screenshot("06_kapitel")
-	await _press(JOY_BUTTON_A)
-	check(_focus_name() != "", "Level 1 ist wählbar")
+	check(get_viewport().gui_get_focus_owner() is MenuEntry, "Level 1 ist wählbar")
+	await _press(JOY_BUTTON_RIGHT_SHOULDER)
+	await _press(JOY_BUTTON_LEFT_SHOULDER)
+	check(get_viewport().gui_get_focus_owner() is MenuEntry, "Blättern behält die Auswahl")
 	await _press(JOY_BUTTON_A)
 	await _until(_is_in_scene.bind("Level01"), "Level aus der Kapitelwahl startet")
 

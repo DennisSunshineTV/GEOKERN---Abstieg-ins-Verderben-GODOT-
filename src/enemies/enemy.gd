@@ -13,6 +13,8 @@ class Clock extends RefCounted:
 
 const GRAVITY := 22.0
 const SPAWN_TIME := 0.8
+## Abstand der Kantenprüfungen. Bis zur nächsten legt ein Gegner rund 20 cm zurück.
+const EDGE_TIME := 0.03
 ## Abstand, in dem Gegner einander ausweichen.
 const SEPARATION := 1.6
 
@@ -50,6 +52,9 @@ var _has_attack_slot := false
 var _sees_player := false
 var _next_look := 0.0
 var _strafe_side := 1.0
+## Ausweichwinkel vor Kanten und wann er wieder geprüft wird. NAN = kein Weg frei.
+var _detour := 0.0
+var _next_edge := 0.0
 
 
 func _ready() -> void:
@@ -352,12 +357,18 @@ func _avoid_edges(wish: Vector3) -> Vector3:
 	if wish.length() < 0.2 or not is_on_floor():
 		return wish
 	var direction := Vector3(wish.x, 0, wish.z).normalized()
+	if _time >= _next_edge:
+		_next_edge = _time + EDGE_TIME
+		_detour = _find_detour(direction)
+	return Vector3.ZERO if is_nan(_detour) else direction.rotated(Vector3.UP, _detour) * wish.length()
+
+
+func _find_detour(direction: Vector3) -> float:
 	for turn: float in [0.0, 0.9, -0.9, 1.7, -1.7]:
-		var way := direction.rotated(Vector3.UP, turn)
-		var ahead := global_position + way * (body_radius + 0.5 + speed * 0.06)
+		var ahead := global_position + direction.rotated(Vector3.UP, turn) * (body_radius + 0.5 + speed * 0.06)
 		if not is_nan(Battle.current.find_floor(ahead, 0.8, 1.2)):
-			return way * wish.length()
-	return Vector3.ZERO
+			return turn
+	return NAN
 
 
 func _die() -> void:

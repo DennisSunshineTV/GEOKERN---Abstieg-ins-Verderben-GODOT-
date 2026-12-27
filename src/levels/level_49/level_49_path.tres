@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LevelPath" format=4]
+
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_grmvh"]
+
+[resource]
+script = ExtResource("1_grmvh")
+points = PackedVector3Array(0, 0, 15, 0, 0, -3, 0, 0, -21.3, 0, 0, -24, 0, 0, -28.699999, 0, 0, -28.9, 0, 0, -50.9, 0, 0, -61.2, 0, -0.3, -64.850006, 0, -0.3, -75.350006, 0, -0.3, -77.05, 0, -0.3, -98.05, 0, -0.3, -101.05, 0, -0.3, -105.450005, 0, 0, -106.65, 0, 0, -111.15, 0, -0.3, -112.35, 0, -0.3, -117.05, 0, -0.3, -125.55, 0, -0.3, -127.25, 0, -0.3, -149.25, 0, 3.5, -157.05, 0, 3.5, -165.35, 0, 3.8, -169, 0, 3.8, -176.5, 0, 3.8, -178.2, 0, 3.8, -199.2, 0, 3.8, -202.2, 0, 3.8, -206.7, 0, 3.8, -213.2, 0, 3.8, -215.9, 0, 3.8, -220.59999, 0, 3.8, -220.79999, 0, 3.8, -242.79999, 0, 3.8, -259.09998, 0, 3.8, -265.8, 0, 3.8, -273.3)
+fields = PackedVector4Array(0, 0, 6, 8.5, 0, 0, -39.9, 9.5, 0, -0.3, -87.55, 9.5, 0, -0.3, -138.25, 9.5, 0, 3.8, -188.7, 9.5, 0, 3.8, -231.79999, 9.5)
+arena = Vector3(0, 3.8, -289.8)
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array()
+plate_sizes = PackedVector3Array()
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array(0, 0, -24, 0, 0, -0.3, -101.05, 0, 0, 0, -106.65, 0, 0, -0.3, -112.35, 0, 0, 3.8, -202.2, 0, 0, 3.8, -215.9, 0)
+crumble_kinds = PackedInt32Array(1, 1, 1, 1, 1, 1)
+haze = PackedVector4Array()
+pressure = PackedVector4Array()
+shelters = PackedVector4Array()
+shelter_shifts = PackedInt32Array()
+magnets = PackedVector4Array()
+magnet_motion = PackedVector2Array()
+debris = PackedVector4Array(0, 0, -71.9, 18, 0, -0.3, -170.25, 20, 0, 3.8, -257.8, 14)
+machine = Vector4(0, 59.8, -393.8, 0.72)
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

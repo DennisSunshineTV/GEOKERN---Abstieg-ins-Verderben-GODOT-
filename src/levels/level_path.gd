@@ -24,6 +24,27 @@ extends Resource
 @export var holo_gates := PackedVector4Array()
 ## Dazu Breite, Höhe und Drehung.
 @export var holo_sizes := PackedVector3Array()
+## Platten, die nach dem Betreten wegbrechen: Mitte der Oberseite und Drehung.
+@export var crumbles := PackedVector4Array()
+## Dazu das Aussehen ([enum CrumblingPlate.Kind]).
+@export var crumble_kinds := PackedInt32Array()
+## Zonen mit dichtem Dunst: x, y, z und Radius (siehe [AshHaze]).
+@export var haze := PackedVector4Array()
+## Zonen, in denen Druckwellen auftreten: x, y, z und Radius (siehe [PressureField]).
+@export var pressure := PackedVector4Array()
+## Schutzfelder dagegen: Mitte am Boden und Radius.
+@export var shelters := PackedVector4Array()
+## Dazu 1, wenn sich das Feld mit anderen abwechselt.
+@export var shelter_shifts := PackedInt32Array()
+## Metallblöcke, die quer zum Weg pendeln: Mitte am Boden und Drehung (siehe [MagnetBlock]).
+@export var magnets := PackedVector4Array()
+## Dazu Ausschlag und Versatz im Takt.
+@export var magnet_motion := PackedVector2Array()
+## Zonen, in denen Trümmer herabstürzen: x, y, z und Radius (siehe [DebrisFall]).
+@export var debris := PackedVector4Array()
+## Standort der Maschine GEOKERN: Mitte und Größe, 1 = Originalgröße (siehe
+## [GeokernMachine]). Größe 0 = sie ist hier nicht zu sehen.
+@export var machine := Vector4.ZERO
 ## Projektionen als Kulisse: Fußpunkt und Drehung.
 @export var holograms := PackedVector4Array()
 ## Dazu Art ([enum Hologram.Kind]) und Größe.

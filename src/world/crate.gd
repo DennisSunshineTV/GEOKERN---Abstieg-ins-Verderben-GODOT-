@@ -24,6 +24,7 @@ func _ready() -> void:
 	_model = MachineModel.new(MODEL)
 	add_child(_model)
 	_model.global_transform = global_transform
+	_model.set_reach(60.0)
 	Battle.current.add_breakable(self)
 	set_process(false)
 

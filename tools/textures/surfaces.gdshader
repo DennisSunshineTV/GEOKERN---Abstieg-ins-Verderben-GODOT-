@@ -360,33 +360,94 @@ Surface grate(vec2 uv) {
 	return s;
 }
 
-// Gebrochener Fels: gekippte Bruchflächen in drei Größen, waagerechte Schichten, feine Klüfte.
+// Wie facets, aber mit eigener Zellenzahl je Richtung: flache Quader statt runder Brocken.
+vec3 slabs(vec2 uv, vec2 period) {
+	vec2 p = uv * period;
+	vec2 cell = floor(p);
+	vec2 f = fract(p);
+	float best = 8.0;
+	float second = 8.0;
+	vec2 nearest = vec2(0.0);
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 r = o + hash2(mod(cell + o, period)) * 0.85 - f;
+			// Zwischen rund und eckig gemessen: Die Kanten knicken wie an gebrochenem Stein.
+			float d = mix(length(r), max(abs(r.x), abs(r.y)), 0.75);
+			if (d < best) {
+				second = best;
+				best = d;
+				nearest = r;
+				id = hash(mod(cell + o, period) + 13.0);
+			} else {
+				second = min(second, d);
+			}
+		}
+	}
+	vec2 lean = vec2(fract(id * 17.3), fract(id * 41.9)) - 0.5;
+	return vec3((id - 0.5) * 0.7 + dot(nearest, lean) * 1.7, second - best, id);
+}
+
+// Höhe von gebrochenem Fels: Bänke, darin Quader in drei Größen, dazu Klüfte und Korn.
+float rock_height(vec2 uv) {
+	vec2 warp = (vec2(fbm(uv, 4.0, 6), fbm(uv + 0.4, 4.0, 6)) - 0.5) * 0.085;
+	vec2 bent = uv + warp;
+	vec3 large = slabs(bent, vec2(3.0, 5.0));
+	vec3 middle = slabs(bent + 0.17, vec2(8.0, 13.0));
+	vec3 small = slabs(uv + warp * 0.6 + 0.31, vec2(24.0, 35.0));
+	vec3 tiny = slabs(uv + warp * 0.3 + 0.67, vec2(71.0, 89.0));
+	float along = uv.y * 6.0 + (fbm(uv + 0.7, 2.0, 5) - 0.5) * 2.2;
+	float bed = floor(along);
+	float out_low = hash(vec2(mod(bed, 6.0), 4.0));
+	float out_high = hash(vec2(mod(bed + 1.0, 6.0), 4.0));
+	float step_out = mix(out_low, out_high, smoothstep(0.90, 1.0, fract(along)));
+	float joint = 1.0 - smoothstep(0.0, 0.055, large.y);
+	float split = (1.0 - smoothstep(0.0, 0.05, middle.y)) * smoothstep(0.40, 0.60, noise(uv, 6.0));
+	float fine = fbm(uv, 48.0, 6) - 0.5;
+	return 0.50 + large.x * 0.17 + middle.x * 0.15 + small.x * 0.075 + tiny.x * 0.022
+			+ (step_out - 0.5) * 0.20 + fine * 0.13 - joint * 0.06 - split * 0.05;
+}
+
+// Gebrochener Fels. Unter Tage gibt es kaum gerichtetes Licht, deshalb steckt der Schatten
+// der Bruchkanten schon in der Farbe: hell, was nach oben zeigt, dunkel, was darunter liegt.
 Surface rock(vec2 uv) {
 	Surface s;
-	vec2 warp = vec2(fbm(uv, 3.0, 6), fbm(uv + 0.4, 3.0, 6)) * 0.17;
-	vec2 bent = uv + warp;
-	vec3 large = facets(bent, 4.0);
-	vec3 middle = facets(bent + 0.17, 11.0);
-	vec3 small = facets(uv + warp * 0.4 + 0.31, 31.0);
-	float ridge = 1.0 - abs(fbm(bent, 5.0, 7) * 2.0 - 1.0);
-	float fissure = smoothstep(0.955, 0.995, 1.0 - abs(fbm(bent + 0.27, 4.0, 7) * 2.0 - 1.0)) * smoothstep(0.35, 0.55, noise(uv, 5.0));
-	float along = uv.y * 7.0 + fbm(uv, 3.0, 5) * 2.4;
-	float layer = fract(along);
-	float ledge = smoothstep(0.0, 0.70, layer) * (1.0 - smoothstep(0.90, 1.0, layer));
-	float layer_tone = hash(vec2(mod(floor(along), 7.0), 2.0));
-	float fine = fbm(uv, 64.0, 5);
-	float grain = noise(uv, 420.0);
-	s.height = 0.10 + large.x * 0.30 + middle.x * 0.17 + small.x * 0.065 + ridge * 0.22 + ledge * 0.14 + (fine - 0.5) * 0.16 - fissure * 0.07;
-	float cavity = (1.0 - smoothstep(0.0, 0.09, large.y)) * smoothstep(0.42, 0.62, noise(uv, 7.0));
-	float shade = 0.300 + (large.z - 0.5) * 0.09 + (middle.z - 0.5) * 0.09 + (small.z - 0.5) * 0.05 + (layer_tone - 0.5) * 0.07
-			+ (ridge - 0.6) * 0.20 + (fine - 0.5) * 0.30 + (grain - 0.5) * 0.06;
-	vec3 tint = mix(vec3(1.0, 1.0, 0.995), vec3(1.03, 1.0, 0.955), smoothstep(0.38, 0.62, fbm(uv + 0.8, 3.0, 6)));
-	s.color = vec3(max(shade, 0.05)) * tint;
-	s.color = mix(s.color, vec3(0.42, 0.405, 0.375), smoothstep(0.62, 0.78, fbm(uv + 0.15, 7.0, 7)) * 0.30);
-	s.color *= 1.0 - max(cavity * 0.22, fissure * 0.22);
-	s.roughness = 0.80 - (middle.z - 0.5) * 0.24 + (fine - 0.5) * 0.24;
+	float h = rock_height(uv);
+	float near = 3.0 / 2048.0;
+	float far = 15.0 / 2048.0;
+	float wide = 44.0 / 2048.0;
+	float over = rock_height(uv - vec2(0.0, near));
+	float under = rock_height(uv + vec2(0.0, near));
+	float roof = rock_height(uv - vec2(0.0, far));
+	float base = rock_height(uv + vec2(0.0, far));
+	float side = rock_height(uv - vec2(far, 0.0));
+	float other = rock_height(uv + vec2(far, 0.0));
+	float shelf = rock_height(uv - vec2(far * 0.6, wide));
+	float around = (roof + base + side + other) * 0.25;
+	// Oben liegt im Bild bei kleinem uv.y
+	float slope = clamp((under - over) * 9.0, -1.0, 1.0);
+	// Ganze Bruchflächen: nach oben und zur Seite gekippte sind heller
+	float plane = clamp((base - roof) * 3.4 + (other - side) * 1.5, -1.0, 1.0);
+	float shadow = clamp((roof - h) * 3.2, 0.0, 0.75) + clamp((shelf - h) * 1.5, 0.0, 0.5);
+	float edge = clamp((h - around) * 6.0, -1.0, 1.0);
+	float fine = fbm(uv + 0.23, 64.0, 5) - 0.5;
+	float grain = noise(uv, 512.0) - 0.5;
+	// Jede Bruchfläche fängt das Licht anders
+	vec2 warp = (vec2(fbm(uv, 4.0, 6), fbm(uv + 0.4, 4.0, 6)) - 0.5) * 0.085;
+	float large_tone = slabs(uv + warp, vec2(3.0, 5.0)).z;
+	float middle_tone = slabs(uv + warp + 0.17, vec2(8.0, 13.0)).z;
+	float shade = 0.285 * (1.0 + slope * 0.30 + plane * 0.42 + edge * 0.16 + (large_tone - 0.5) * 0.30 + (middle_tone - 0.5) * 0.34 + fine * 0.55 + grain * 0.22);
+	shade *= 1.0 - min(shadow, 0.72) * 0.78;
+	float mineral = fbm(uv + 0.8 + vec2(fine, grain) * 0.02 + (h - 0.5) * 0.06, 9.0, 6);
+	vec3 tint = mix(vec3(1.0, 1.0, 0.985), vec3(1.05, 1.0, 0.93), smoothstep(0.30, 0.70, mineral));
+	s.color = vec3(max(shade, 0.035)) * tint;
+	// Heller Abrieb auf vorstehenden Kanten
+	s.color = mix(s.color, vec3(0.47, 0.455, 0.43), smoothstep(0.5, 1.0, edge) * 0.10);
+	s.height = clamp(h, 0.0, 1.0);
+	s.roughness = 0.84 + fine * 0.24;
 	s.metal = 0.0;
-	s.occlusion = (1.0 - cavity * 0.35) * (1.0 - fissure * 0.2) * mix(0.75, 1.0, smoothstep(0.30, 0.60, s.height));
+	s.occlusion = 1.0 - min(shadow, 0.7) * 0.6;
 	return s;
 }
 
@@ -560,6 +621,11 @@ Surface evaluate(vec2 uv) {
 	}
 }
 
+// Nur die Höhe. Beim Fels ist sie viel schneller berechnet als die ganze Oberfläche.
+float get_height(vec2 uv) {
+	return kind == 4 ? rock_height(fract(uv)) : evaluate(uv).height;
+}
+
 vec3 to_srgb(vec3 c) {
 	return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
@@ -575,11 +641,11 @@ void fragment() {
 		COLOR = vec4(clamp(s.color, 0.0, 1.0), clamp(s.height, 0.0, 1.0));
 	} else if (map == 1) {
 		float e = 1.0 / size;
-		float depth = 0.055 * size / meters * (kind == 4 ? 2.4 : 1.0);
-		float l = evaluate(UV - vec2(e, 0.0)).height;
-		float r = evaluate(UV + vec2(e, 0.0)).height;
-		float t = evaluate(UV - vec2(0.0, e)).height;
-		float b = evaluate(UV + vec2(0.0, e)).height;
+		float depth = 0.055 * size / meters * (kind == 4 ? 3.2 : 1.0);
+		float l = get_height(UV - vec2(e, 0.0));
+		float r = get_height(UV + vec2(e, 0.0));
+		float t = get_height(UV - vec2(0.0, e));
+		float b = get_height(UV + vec2(0.0, e));
 		vec3 n = normalize(vec3((l - r) * depth, (b - t) * depth, 2.0));
 		COLOR = vec4(n * 0.5 + 0.5, 1.0);
 	} else {

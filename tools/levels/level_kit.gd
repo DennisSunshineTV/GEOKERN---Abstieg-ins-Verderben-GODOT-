@@ -84,7 +84,7 @@ func railing(points: PackedVector3Array, color := rail, lit := false) -> void:
 				continue
 			var foot := a.lerp(b, float(m) / posts)
 			g.box(Surface.STEEL, foot + Vector3.UP * 0.53, Vector3(0.09, 1.06, 0.09), 0.015, false, color)
-			g.box(Surface.STEEL, foot + Vector3.UP * 0.03, Vector3(0.2, 0.06, 0.2), 0.01, false, DARK)
+			g.box(Surface.STEEL, foot + Vector3.UP * 0.03, Vector3(0.2, 0.06, 0.2), 0.0, false, DARK)
 		g.tube(Surface.STEEL, [a + Vector3.UP * 1.08, b + Vector3.UP * 1.08], 0.05, 8, color)
 		g.tube(Surface.STEEL, [a + Vector3.UP * 0.62, b + Vector3.UP * 0.62], 0.03, 6, color)
 		var flat := Vector3(b.x - a.x, 0, b.z - a.z)

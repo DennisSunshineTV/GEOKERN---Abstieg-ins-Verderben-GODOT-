@@ -60,9 +60,13 @@ func free_attack_slot() -> void:
 	_used_slots = maxi(_used_slots - 1, 0)
 
 
+## Darf für dasselbe Ziel mehrmals kommen, etwa wenn eine Drohne zurückkehrt.
 func add_target(target: Node3D) -> void:
-	targets.append(target)
-	target.tree_exiting.connect(targets.erase.bind(target))
+	if target not in targets:
+		targets.append(target)
+	var leave := targets.erase.bind(target)
+	if not target.tree_exiting.is_connected(leave):
+		target.tree_exiting.connect(leave)
 
 
 func add_breakable(target: Node3D) -> void:

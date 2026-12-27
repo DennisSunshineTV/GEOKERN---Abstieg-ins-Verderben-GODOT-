@@ -38,7 +38,6 @@ func _bake() -> void:
 	_viewport.disable_3d = true
 	root.add_child(_viewport)
 	var rect := ColorRect.new()
-	_material.shader = SHADER
 	rect.material = _material
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_viewport.add_child(rect)
@@ -93,8 +92,12 @@ func _draw_atlas(file: String) -> void:
 
 func _render(kind: int, map: int, meters: float, size: int, file: String) -> void:
 	_viewport.size = Vector2i(size, size)
-	_material.set_shader_parameter("kind", kind)
-	_material.set_shader_parameter("map", map)
+	# Als feste Werte eingesetzt, damit die Grafikkarte nur diese eine Oberfläche übersetzt.
+	# Alle zusammen sind für den Compatibility-Renderer zu viel.
+	var shader := Shader.new()
+	shader.code = SHADER.code.replace("uniform int kind;", "const int kind = %d;" % kind) \
+			.replace("uniform int map;", "const int map = %d;" % map)
+	_material.shader = shader
 	_material.set_shader_parameter("meters", meters)
 	_material.set_shader_parameter("size", float(size))
 	for i in 2:

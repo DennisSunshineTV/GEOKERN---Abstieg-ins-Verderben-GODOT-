@@ -17,6 +17,8 @@ const RIGHT := 2
 
 var g: LevelGeometry
 var kit: LevelKit
+## Stege ohne Gitterfelder, für Beläge, die darüber gelegt werden
+var plain_decks := false
 
 
 func _init(geometry: LevelGeometry, level_kit: LevelKit) -> void:
@@ -37,7 +39,13 @@ func beam(a: Vector3, b: Vector3, thickness := 0.2, color := DARK, solid := fals
 	var d := b - a
 	var length := d.length()
 	g.push(a, atan2(-d.x, -d.z), asin(clampf(d.y / length, -1.0, 1.0)))
-	g.box(surface, Vector3(0, 0, -length * 0.5), Vector3(thickness, thickness, length), 0.02, solid, color)
+	# Fachwerk besteht aus Tausenden Streben. Dünne bleiben kantig und grob unterteilt, das
+	# sieht niemand und spart in manchen Leveln die Hälfte aller Dreiecke.
+	var is_thin := thickness < 0.3
+	var before := g.coarseness
+	g.coarseness = before * (2.5 if is_thin else 1.6)
+	g.box(surface, Vector3(0, 0, -length * 0.5), Vector3(thickness, thickness, length), 0.0 if is_thin else 0.02, solid, color)
+	g.coarseness = before
 	g.pop()
 
 
@@ -49,7 +57,7 @@ func deck(from: Vector3, to: Vector3, width := 4.0, rails := LEFT | RIGHT, truss
 	g.push(from, yaw_to(from, to), asin(d.y / length))
 	g.box(Surface.PLATES, Vector3(0, -0.1, -length * 0.5), Vector3(width, 0.2, length), 0.03, true)
 	var fields := maxi(1, roundi(length / 3.4))
-	for k in fields:
+	for k in 0 if plain_decks else fields:
 		var z := -length * (k + 0.5) / fields
 		var h := Vector2(width * 0.27, length / fields * 0.5 - 0.25)
 		g.quad(Surface.GRATE, Vector3(-h.x, 0.02, z + h.y), Vector3(h.x, 0.02, z + h.y), Vector3(h.x, 0.02, z - h.y), Vector3(-h.x, 0.02, z - h.y))
@@ -501,8 +509,18 @@ func curtain(a: Vector3, b: Vector3, height: float, bottom: Color, top := Color.
 	g.sheet(Surface.BEAM, [middle, b, b + up, middle + up], [low, dark, dark, high], 2, 10)
 
 
-## Lichtsäule aus gekreuzten Vorhängen.
+## Lichtkegel durch eine Öffnung in der Decke. Mit [param flow] ungleich 0,5 strömt stattdessen
+## Dunst auf oder ab.
 func light_shaft(foot: Vector3, height: float, width: float, bottom: Color, top := Color.BLACK, flow := 0.5) -> void:
+	if is_equal_approx(flow, 0.5):
+		var color := bottom.lerp(top, 0.7) * 0.95
+		# Alle Strahlen eines Levels fallen gleich schräg ein.
+		var lean := Vector3(0.10, 0, -0.07) * height
+		for k in 3:
+			var off := LevelGeometry.polar(maxf(width, height * 0.22) * (0.0 if k == 0 else 0.34), k * 2.4 + foot.x)
+			var size: float = maxf(width, height * 0.22) * [0.85, 0.50, 0.38][k]
+			g.shaft(foot + off * 1.3 - lean, foot + off + lean + Vector3.UP * height, size, size * 0.55, color * (1.0 - 0.1 * k))
+		return
 	for k in 3:
 		var across := Vector3.RIGHT.rotated(Vector3.UP, PI * k / 3.0 + 0.3) * width * 0.5
 		curtain(foot - across, foot + across, height, bottom, top, flow)
@@ -519,6 +537,8 @@ func cavern(center: Vector3, radii: Vector2, height: float, skylight := 0.0, rou
 	var around := roundi((radii.x + radii.y) * 3.4 / step)
 	var wall := maxi(2, roundi(height * 0.7 / step))
 	var roof := maxi(2, roundi(minf(radii.x, radii.y) / (step * 1.4)))
+	# Offene Decken bekommen einen Kragen nach oben, sonst wirkt der Rand dünn wie Papier.
+	var collar := 3 if skylight > 0.0 else 0
 	var at := func(i: int, j: int) -> Vector3:
 		# i läuft so herum, dass die Innenseite sichtbar ist
 		var angle := TAU * (i % around) / around
@@ -527,15 +547,22 @@ func cavern(center: Vector3, radii: Vector2, height: float, skylight := 0.0, rou
 		var shape := Vector2(signf(c) * pow(absf(c), squareness), signf(s) * pow(absf(s), squareness))
 		var scale := 1.0
 		var y := 0.0
+		var t := clampf(float(j - wall) / roof, 0.0, 1.0)
 		if j <= wall:
 			y = height * 0.7 * j / wall
 		else:
-			var t := float(j - wall) / roof
-			scale = lerpf(1.0, skylight, t)
-			y = height * (0.7 + 0.3 * sin(t * PI * 0.5))
+			scale = lerpf(1.0, skylight, t) * (1.0 + maxi(j - wall - roof, 0) * 0.05)
+			y = height * (0.7 + 0.3 * sin(t * PI * 0.5)) + maxi(j - wall - roof, 0) * step
 		var p := Vector3(shape.x * radii.x * scale, y, shape.y * radii.y * scale)
-		return center + p + rock_shift(noise, center + p, roughness * clampf(0.35 + y / height, 0.35, 1.0)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
-	g.rock_sheet(around, wall + roof, at, skip, color, surface)
+		var shift := rock_shift(noise, center + p, roughness * clampf(0.35 + y / height, 0.35, 1.0)) * Vector3(1, 0.6 if j > 0 else 0.0, 1)
+		# Quer zur Fläche nur wenig verschieben. Sonst faltet sich der Fels über sich selbst
+		# und einzelne Dreiecke zeigen nach oben.
+		var outward := Vector3(shape.x * radii.y, 0, shape.y * radii.x).normalized()
+		if j > wall and j <= wall + roof:
+			outward = outward.lerp(Vector3.UP, minf(t * 3.0, 1.0)).normalized()
+		var across := outward * shift.dot(outward)
+		return center + p + across + (shift - across).limit_length(step * 0.35)
+	g.rock_sheet(around, wall + roof + collar, at, skip, color, surface)
 
 
 ## Felswand entlang einer Linie. Sichtbar von der Seite, von der aus die Linie nach

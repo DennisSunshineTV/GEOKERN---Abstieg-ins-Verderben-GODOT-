@@ -78,7 +78,6 @@ func _wrecks() -> void:
 	ruins.car(Vector3(-6.4, 0, -38.0), 1.9, 1)
 	for z: float in [-12.0, -31.0, -52.0]:
 		ruins.lamp_post(Vector3(_road_x(z) - 6.2, 0, z), PI * 0.5, 7.5, 0.05 + 0.1 * absf(sin(z)))
-	ruins.signpost(LevelRuins.Sign.TO_GATE, Vector3(-6.6, 0, -13.5), 0.4, 2.6, 1.7)
 	kit.barrier(Vector3(2.2, 0, -19.0), 0.25, 3.2, 1.05)
 	kit.barrier(Vector3(-0.9, 0, -20.2), -0.12, 3.2, 1.05)
 	for p: Array in [[-6.8, -4.6, 2.2, 18, 0.9], [6.8, -6.8, 2.4, 22, 1.2], [7.4, -20.0, 3.4, 26, 1.6], [-7.5, -28.0, 3.6, 24, 1.8]]:

@@ -10,7 +10,10 @@ func bake() -> void:
 	BossModelsUpper.new().bake(FOLDER)
 	BossModelsCrust.new().bake(FOLDER)
 	BossModelsArchive.new().bake(FOLDER)
+	BossModelsMantle.new().bake(FOLDER)
 	BossModelsLower.new().bake(FOLDER)
+	BossModelsAbyss.new().bake(FOLDER)
+	BossModelsCore.new().bake(FOLDER)
 
 
 ## Oberkörper für zweibeinige Maschinen: Becken, Brustkorb, Rücken und Schultern.

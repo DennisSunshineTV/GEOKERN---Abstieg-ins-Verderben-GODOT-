@@ -12,6 +12,7 @@ const SKINS: Dictionary[StringName, Dictionary] = {
 	&"projector": {"model": preload("res://src/world/models/projector.scn"), "color": Color(0.15, 0.85, 1.0), "sparks": true, "life": 1.0},
 	&"rubble": {"model": preload("res://src/world/models/rubble_block.scn"), "color": Color(1.0, 0.5, 0.15), "sparks": false, "life": 1.15},
 	&"ice": {"model": preload("res://src/world/models/ice_block.scn"), "color": Color(0.55, 0.85, 1.0), "sparks": false, "life": 1.0},
+	&"glass": {"model": preload("res://src/world/models/glass_block.scn"), "color": Color(1.0, 0.5, 0.2), "sparks": false, "life": 1.05},
 	&"defense": {"model": preload("res://src/world/models/defense_core.scn"), "color": Color(1.0, 0.36, 0.08), "sparks": true, "life": 1.25},
 }
 

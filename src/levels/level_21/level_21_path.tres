@@ -1,10 +1,21 @@
 [gd_resource type="Resource" script_class="LevelPath" format=4]
 
-[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_1ujw8"]
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_pvcud"]
 
 [resource]
-script = ExtResource("1_1ujw8")
+script = ExtResource("1_pvcud")
 points = PackedVector3Array(0, 0, 13, 0, 0, -7, 0, 0, -9.5, 0, 0, -34, 0, 0, -35, 0, 0, -46.8, 7, 0, -46.8, 53.3, 0, -46.8, 55, 0, -46.8, 64.8, 0, -46.8, 64.8, 0, -52.8, 64.8, 0, -61.63333, 64.8, 0, -65.333336, 64.8, 0, -72.36667, 64.8, 0, -76.066666, 64.8, 0, -83.1, 64.8, 0, -85.1, 62.04468, 0, -85.64806, 59.708836, 0, -87.208824, 58.14807, 0, -89.54468, 57.600002, 0, -92.299995, 56.9, 0, -92.299995, 51.200005, 2.85, -92.299995, 33.900005, 2.85, -92.299995, 32.200005, 2.85, -92.299995, 20.400005, 2.85, -92.299995, 20.400005, 2.85, -98.299995, 20.400005, 2.85, -106.6, 20.400005, 2.4499998, -110.299995, 20.400005, 2.4499998, -111.59999, 20.400005, 2.0499997, -116.69999, 20.400005, 2.0499997, -117.999985, 20.400005, 1.6499997, -123.09998, 20.400005, 1.6499997, -124.39998, 20.400005, 1.6499997, -129.49998, 20.400005, 1.6499997, -129.69998, 20.400005, 1.6499997, -145.69998, 20.400005, 1.6499997, -148.19998, 20.400005, 1.6499997, -176.69998, 20.400005, 1.6499997, -182.69998, 20.400005, 1.6499997, -191.54999)
 fields = PackedVector4Array(0, 0, 3, 9.5, 0, 0, -42, 6.5, 61, 0, -46.8, 5.5, 64.8, 0, -92.299995, 0, 25.200005, 2.85, -92.299995, 5.5, 20.400005, 1.6499997, -137.69998, 7.5)
 arena = Vector3(20.400005, 1.6499997, -209.69998)
 arena_radius = 33.0
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array()
+plate_sizes = PackedVector3Array()
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array()
+crumble_kinds = PackedInt32Array()
+haze = PackedVector4Array()
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

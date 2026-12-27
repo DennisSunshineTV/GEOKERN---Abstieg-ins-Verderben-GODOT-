@@ -56,6 +56,8 @@ func _set_light(baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.68
 	baker.min_sky = 0.30
 	baker.damp = 0.5
+	baker.dress = LevelDresser.mine()
+	baker.ground_cover = Color(0.16, 0.155, 0.15, 0.36)
 	baker.wet = 1.0
 	baker.cover_area = Rect2i(0, 0, 1, 1)
 

@@ -7,6 +7,11 @@ vec3 room_fill(vec3 albedo, float upward, float metal) {
 	return albedo * tone * (1.0 - metal * 0.35);
 }
 
+// Pralles Sonnenlicht würde helle Haut ausbrennen: Starke Lampen wirken etwas schwächer.
+vec3 tame_light(vec3 light) {
+	return light / (1.0 + 0.06 * max(light.r, max(light.g, light.b)));
+}
+
 // Lichtkante, von oben stärker als von unten.
 float edge_light(vec3 normal, vec3 view, float upward, float strength) {
 	float edge = pow(1.0 - clamp(dot(normal, view), 0.0, 1.0), 3.5);

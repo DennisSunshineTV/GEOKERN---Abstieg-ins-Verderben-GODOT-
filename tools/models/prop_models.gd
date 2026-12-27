@@ -25,7 +25,14 @@ func bake() -> void:
 	_projector()
 	_rubble_block()
 	_ice_block()
+	_glass_block()
+	_glass_plate()
+	_loose_plate()
+	_pressure_module()
 	_defense_core()
+	_record()
+	_authority_key()
+	_magnet_block()
 	_crate()
 	_terminal()
 	_generator()
@@ -205,6 +212,76 @@ func _ice_block() -> void:
 	m.save(FOLDER + "ice_block.scn")
 
 
+## Obsidianbrocken mit scharfen Kanten, in dem noch Glut steckt.
+func _glass_block() -> void:
+	var m := ModelBuilder.new("GlassBlock")
+	var k := MachineKit.new(m, Color(0.62, 0.55, 0.75), DARK, STEEL, Color(1.0, 0.45, 0.12))
+	var glass := MeshSculptor.Finish.new(Color(0.34, 0.32, 0.40), 0.3, 0.07, 0.5)
+	var clear := MeshSculptor.Finish.new(Color(0.62, 0.58, 0.72), 0.3, 0.07, 0.55)
+	m.part("Body")
+	m.ball(Vector3(0, 0.5, 0), Vector3(0.6, 0.5, 0.6), k.glow, Vector3.ZERO, -1, 1, 10, 6)
+	for j in 11:
+		var a := j * 2.39996
+		var tall := 2.5 - 0.13 * j
+		var out := Vector3(cos(a), 0, sin(a)) * (0.14 + 0.085 * j)
+		m.lathe(Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), -0.06 - 0.075 * j) * Basis(Vector3.UP, j * 1.3), out), [Vector2(0.36 - 0.012 * j, 0), Vector2(0.44 - 0.02 * j, tall * 0.5), Vector2(0.0, tall)], glass if j % 3 else clear, 5)
+	m.save(FOLDER + "glass_block.scn")
+
+
+## Brüchige Glasplatte im Metallrahmen, 4 x 4 m, Oberseite bei 0.
+func _glass_plate() -> void:
+	var m := ModelBuilder.new("GlassPlate")
+	var k := MachineKit.new(m, Color(0.36, 0.34, 0.41), DARK, STEEL, Color(0.88, 0.82, 1.0))
+	var glass := MeshSculptor.Finish.new(Color(0.29, 0.275, 0.35), 0.3, 0.07, 0.5)
+	var pale := MeshSculptor.Finish.new(Color(0.47, 0.45, 0.55), 0.3, 0.07, 0.5)
+	m.part("Body")
+	# Scherbenmuster: acht Keile um einen verschobenen Bruchpunkt
+	var middle := Vector2(0.35, -0.25)
+	var rim: Array[Vector2] = [Vector2(-1.96, -1.96), Vector2(0.2, -1.96), Vector2(1.96, -1.96), Vector2(1.96, 0.3), Vector2(1.96, 1.96), Vector2(-0.4, 1.96), Vector2(-1.96, 1.96), Vector2(-1.96, -0.5)]
+	for j in 8:
+		var a: Vector2 = rim[j]
+		var b: Vector2 = rim[(j + 1) % 8]
+		var inward := ((a + b) * 0.5 - middle).normalized() * 0.03
+		m.prism(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, -0.13 - 0.012 * (j % 2), 0)), PackedVector2Array([middle + inward, a.move_toward(middle, 0.03), b.move_toward(middle, 0.03)]), 0.24, pale if j % 3 == 1 else glass, 0.02)
+	for side: float in [-1.0, 1.0]:
+		m.spike(Vector3(side * 1.1, -0.2, -0.6), Vector3(side * 1.3, -1.3, -0.4), 0.3, Vector3.FORWARD, glass)
+		m.spike(Vector3(side * 0.5, -0.2, 0.9), Vector3(side * 0.4, -1.7, 0.7), 0.36, Vector3.FORWARD, pale)
+		m.box(Vector3(side * 1.9, -0.05, 0), Vector3(0.05, 0.06, 2.6), k.glow, Vector3.ZERO, Vector2.ONE, 0.01)
+	m.save(FOLDER + "glass_plate.scn")
+
+
+## Lose Laufplatte aus Riffelblech auf zwei verbogenen Trägern, 4 x 4 m.
+func _loose_plate() -> void:
+	var m := ModelBuilder.new("LoosePlate")
+	var k := MachineKit.new(m, Color(0.33, 0.30, 0.28), DARK, Color(0.62, 0.43, 0.10), Color(1.0, 0.52, 0.14))
+	m.part("Body")
+	for x: float in [-1.32, 0.0, 1.32]:
+		for z: float in [-1.0, 1.0]:
+			m.box(Vector3(x, -0.07, z), Vector3(1.26, 0.13, 1.92), k.shell, Vector3(0.0, 0.0, 0.0), Vector2.ONE, 0.02)
+	for x: float in [-1.0, 1.0]:
+		m.box(Vector3(x, -0.26, 0), Vector3(0.18, 0.26, 3.9), k.frame, Vector3(0, x * 0.03, 0), Vector2.ONE, 0.03)
+		m.box(Vector3(x * 1.94, -0.05, 0), Vector3(0.12, 0.1, 3.9), k.trim, Vector3.ZERO, Vector2.ONE, 0.01)
+		m.box(Vector3(x * 1.99, -0.18, 0), Vector3(0.05, 0.08, 2.4), k.glow, Vector3.ZERO, Vector2.ONE, 0.01)
+	m.save(FOLDER + "loose_plate.scn")
+
+
+## Druckschutzmodul: gepanzertes Herz in einem Ring aus vier Spannbacken.
+func _pressure_module() -> void:
+	var m := ModelBuilder.new("PressureModule")
+	var k := MachineKit.new(m, Color(0.52, 0.54, 0.57), DARK, Color(0.62, 0.14, 0.10), Color(1.0, 0.62, 0.2))
+	m.part("Body")
+	m.lathe(Transform3D(Basis(), Vector3(0, -0.26, 0)), [Vector2(0, 0), Vector2(0.17, 0), Vector2(0.2, 0.08), Vector2(0.2, 0.44), Vector2(0.17, 0.52), Vector2(0, 0.52)], k.glow, 16)
+	for y: float in [-0.24, 0.24]:
+		m.torus(Transform3D(Basis(), Vector3(0, y, 0)), 0.22, 0.05, k.trim, 22, 6)
+	for j in 4:
+		var a := TAU * j / 4.0
+		var d := Vector3(sin(a), 0, cos(a))
+		m.box(d * 0.29, Vector3(0.24, 0.6, 0.12), k.shell, Vector3(0, a, 0), Vector2(0.8, 0.8), 0.03)
+		m.box(d * 0.36, Vector3(0.05, 0.36, 0.03), k.glow, Vector3(0, a, 0), Vector2.ONE, 0.008)
+	m.torus(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), 0.44, 0.022, k.shell, 26, 6)
+	m.save(FOLDER + "pressure_module.scn")
+
+
 ## Leitkern der Verteidigungsanlage: gepanzerter Turm mit glühendem Herz.
 func _defense_core() -> void:
 	var m := ModelBuilder.new("DefenseCore")
@@ -222,6 +299,68 @@ func _defense_core() -> void:
 		m.lathe(ModelBuilder.facing(d * 0.5, d), [Vector2(0.17, 0), Vector2(0.17, 0.2), Vector2(0.11, 0.24), Vector2(0.11, 0.6), Vector2(0.15, 0.62), Vector2(0.15, 0.72), Vector2(0.07, 0.72), Vector2(0, 0.6)], k.trim, 10)
 	m.torus(ModelBuilder.facing(Vector3.ZERO, Vector3.UP), 0.66, 0.05, k.glow, 22, 5)
 	m.save(FOLDER + "defense_core.scn")
+
+
+## Auftragsgegenstand: verschlüsselte Forschungsaufzeichnung, eine Bandspule im Panzerrahmen.
+func _record() -> void:
+	var m := ModelBuilder.new("Record")
+	var k := MachineKit.new(m, Color(0.34, 0.35, 0.34), DARK, BRONZE, RED)
+	m.part("Body")
+	m.box(Vector3.ZERO, Vector3(0.86, 0.54, 0.14), k.shell, Vector3.ZERO, Vector2.ONE, 0.05)
+	for side: float in [-1.0, 1.0]:
+		for f: float in [-1.0, 1.0]:
+			var out := Vector3(0, 0, f)
+			m.torus(ModelBuilder.facing(Vector3(side * 0.2, 0.05, f * 0.075), out), 0.145, 0.018, k.trim, 24, 5)
+			m.lathe(ModelBuilder.facing(Vector3(side * 0.2, 0.05, f * 0.06), out), [Vector2(0.13, 0), Vector2(0.13, 0.02), Vector2(0.05, 0.03), Vector2(0, 0.03)], k.frame, 20)
+			for a in 3:
+				var d := Vector3(cos(TAU * a / 3.0), sin(TAU * a / 3.0), 0) * 0.085
+				m.box(Vector3(side * 0.2, 0.05, f * 0.088) + d, Vector3(0.05, 0.05, 0.012), k.shell, Vector3(0, 0, TAU * a / 3.0), Vector2.ONE, 0.004)
+		m.box(Vector3(side * 0.44, 0, 0), Vector3(0.08, 0.60, 0.20), k.trim, Vector3.ZERO, Vector2.ONE, 0.02)
+	for f: float in [-1.0, 1.0]:
+		m.box(Vector3(0, -0.18, f * 0.075), Vector3(0.52, 0.05, 0.015), k.glow, Vector3.ZERO, Vector2.ONE, 0.005)
+	m.save(FOLDER + "record.scn")
+
+
+## Auftragsgegenstand: eine Hälfte der Notfallautorisierung, ein zerteilter Schlüsselring.
+func _authority_key() -> void:
+	var m := ModelBuilder.new("AuthorityKey")
+	var k := MachineKit.new(m, Color(0.50, 0.42, 0.26), DARK, STEEL, AMBER)
+	m.part("Body")
+	for j in 9:
+		var a := -PI * 0.5 + PI * (j + 0.5) / 9.0
+		var d := Vector3(cos(a), sin(a), 0)
+		m.box(d * 0.34, Vector3(0.17, 0.135, 0.12), k.shell, Vector3(0, 0, a), Vector2.ONE, 0.015)
+		if j % 2 == 0:
+			m.box(d * 0.45, Vector3(0.08, 0.10, 0.09), k.trim, Vector3(0, 0, a), Vector2.ONE, 0.012)
+		for f: float in [-1.0, 1.0]:
+			m.box(d * 0.34 + Vector3(0, 0, f * 0.062), Vector3(0.04, 0.11, 0.012), k.glow, Vector3(0, 0, a), Vector2.ONE, 0.004)
+	m.box(Vector3(-0.02, 0, 0), Vector3(0.09, 0.94, 0.16), k.frame, Vector3.ZERO, Vector2.ONE, 0.02)
+	for y: float in [-0.26, 0.0, 0.26]:
+		m.box(Vector3(-0.11, y, 0), Vector3(0.12, 0.10, 0.08), k.trim, Vector3.ZERO, Vector2.ONE, 0.015)
+	m.ball(Vector3(0.11, 0, 0), Vector3(0.10, 0.10, 0.08), k.glow, Vector3.ZERO, -1, 1, 14, 8)
+	m.save(FOLDER + "authority_key.scn")
+
+
+## Metallblock im Magnetfeld, 2,2 m breit und 2,3 m hoch, schwebt knapp über dem Boden.
+func _magnet_block() -> void:
+	var m := ModelBuilder.new("MagnetBlock")
+	var k := MachineKit.new(m, Color(0.30, 0.31, 0.34), DARK, Color(0.46, 0.27, 0.15), VIOLET)
+	m.part("Body")
+	m.box(Vector3(0, 1.27, 0), Vector3(1.86, 1.96, 1.86), k.frame, Vector3.ZERO, Vector2.ONE, 0.08)
+	for y: float in [0.34, 2.2]:
+		m.box(Vector3(0, y, 0), Vector3(2.2, 0.44, 2.2), k.shell, Vector3.ZERO, Vector2.ONE, 0.07)
+	for turn in 4:
+		var angle := turn * PI * 0.5
+		var spin := Basis(Vector3.UP, angle)
+		var yaw := Vector3(0, angle, 0)
+		m.box(spin * Vector3(0.98, 1.27, 0.98), Vector3(0.28, 1.7, 0.28), k.shell, yaw, Vector2.ONE, 0.05)
+		for j in 4:
+			m.box(spin * Vector3(0, 0.82 + j * 0.30, 0.97), Vector3(1.5, 0.17, 0.14), k.trim, yaw, Vector2.ONE, 0.05)
+		m.box(spin * Vector3(0, 1.27, 1.05), Vector3(0.24, 1.3, 0.05), k.glow, yaw, Vector2.ONE, 0.015)
+		m.box(spin * Vector3(0.62, 0.34, 1.11), Vector3(0.34, 0.12, 0.02), k.glow, yaw, Vector2.ONE, 0.005)
+		m.box(spin * Vector3(-0.62, 0.34, 1.11), Vector3(0.34, 0.12, 0.02), k.glow, yaw, Vector2.ONE, 0.005)
+	m.lathe(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.14, 0)), [Vector2(0.8, 0), Vector2(0.6, 0.04), Vector2(0, 0.05)], k.glow, 18)
+	m.save(FOLDER + "magnet_block.scn")
 
 
 ## Nachschubkiste, 1,1 m Kantenlänge.

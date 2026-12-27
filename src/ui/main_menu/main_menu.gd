@@ -1,59 +1,60 @@
+class_name MainMenu
 extends Control
-## Hauptmenü mit Seiten für Schwierigkeitsgrad, Kapitelwahl und Einstellungen. Im
-## Hintergrund steht die [MenuStage], bei der Kapitelwahl der Schnitt durch die Erde.
+## Hauptmenü. Im Hintergrund läuft die [MenuStage], jede Seite hat dort ihre eigene
+## Kameraeinstellung. Unterseiten dunkeln das Bild ab und blenden den Schriftzug aus.
+
+const PAGE_TIME := 0.22
+const ENTRY_DELAY := 0.035
+const LOGO_TIME := 1.1
+## Abdunklung der Unterseiten je Kameraeinstellung. In der Werkstatt bleibt Taven sichtbar.
+const DIM: Dictionary[StringName, float] = {&"mission": 1.0, &"workshop": 0.3}
+const DIFFICULTIES: Dictionary[StringName, Array] = {
+	&"Easy": [SaveData.Difficulty.EASY, "Du steckst mehr ein, Gegner fallen schneller und schießen langsamer. Für alle, denen die Geschichte wichtig ist."],
+	&"Normal": [SaveData.Difficulty.NORMAL, "Gegner und Schaden im Gleichgewicht. So ist GEOKERN gedacht."],
+	&"Hard": [SaveData.Difficulty.HARD, "Treffer schmerzen anderthalbmal so stark, Gegner halten mehr aus und schießen schneller."],
+}
 
 var _page: Control
-var _chapter_index := 0
 var _overlay: Control
-var _fade: Tween
-var _slim_styles: Dictionary[StringName, StyleBox] = {}
+var _motion: Tween
 
-@onready var _background: ColorRect = %Background
+@onready var _stage: MenuStage = %Stage
+@onready var _pages: Control = %Pages
 @onready var _main_page: Control = %MainPage
 @onready var _difficulty_page: Control = %DifficultyPage
-@onready var _chapter_page: Control = %ChapterPage
+@onready var _chapter_page: ChapterPage = %ChapterPage
 @onready var _settings_page: SettingsMenu = %SettingsPage
-@onready var _continue: Button = %Continue
+@onready var _continue: MissionCard = %Continue
 @onready var _new_campaign: Button = %NewCampaign
 @onready var _chapters_button: Button = %Chapters
-@onready var _normal: Button = %Normal
-@onready var _chapter_list: VBoxContainer = %ChapterList
-@onready var _level_list: VBoxContainer = %LevelList
-@onready var _region: Label = %Region
+## Von welchem Punkt eine Seite geöffnet wurde. Dorthin kehrt die Auswahl zurück.
+@onready var _source: Button = _new_campaign
 
 
 func _ready() -> void:
 	GameInput.gameplay_active = false
 	Sound.play_music(&"menu")
 	Sound.play_ambience(-1)
-	resized.connect(_update_background_size)
-	_update_background_size()
-	var has_progress := GameSession.progress != null
-	_continue.visible = has_progress
-	%WorkshopButton.visible = has_progress
-	%ArchiveButton.visible = has_progress
-	_chapters_button.visible = has_progress
-	%OverwriteWarning.visible = has_progress
+	_show_progress()
 	%Sandbox.visible = OS.is_debug_build()
 
 	_continue.pressed.connect(GameSession.continue_campaign)
-	_new_campaign.pressed.connect(_show_page.bind(_difficulty_page))
-	_chapters_button.pressed.connect(_show_page.bind(_chapter_page))
-	%SettingsButton.pressed.connect(_show_page.bind(_settings_page))
+	_new_campaign.pressed.connect(_open_page.bind(_difficulty_page, _new_campaign))
+	_chapters_button.pressed.connect(_open_page.bind(_chapter_page, _chapters_button))
+	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
 	%WorkshopButton.pressed.connect(_open_overlay.bind(WorkshopMenu, %WorkshopButton))
 	%ArchiveButton.pressed.connect(_open_overlay.bind(ArchiveMenu, %ArchiveButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
 	%Quit.pressed.connect(get_tree().quit)
-	%Easy.pressed.connect(GameSession.start_new_campaign.bind(SaveData.Difficulty.EASY))
-	_normal.pressed.connect(GameSession.start_new_campaign.bind(SaveData.Difficulty.NORMAL))
-	%Hard.pressed.connect(GameSession.start_new_campaign.bind(SaveData.Difficulty.HARD))
+	for id in DIFFICULTIES:
+		var button := get_node("%" + id) as Button
+		button.pressed.connect(GameSession.start_new_campaign.bind(DIFFICULTIES[id][0]))
+		button.focus_entered.connect(%DifficultyText.set_text.bind(DIFFICULTIES[id][1]))
 	_settings_page.closed.connect(_show_page.bind(_main_page))
-	if has_progress:
-		_build_chapter_list()
-		var progress := GameSession.progress
-		var next := progress.checkpoint_level if progress.checkpoint_level > 0 else progress.last_played_level
-		_continue.text = "Fortsetzen: Level %d" % next
+	if GameSession.progress:
+		_source = _continue
 	_show_page(_main_page)
+	_play_intro()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -62,132 +63,96 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_page(_main_page)
 
 
+## Zeigt den Spielstand. Ohne Spielstand bleiben nur die Punkte, die etwas bewirken.
+func _show_progress() -> void:
+	var progress := GameSession.progress
+	for node: Control in [_continue, _chapters_button, %WorkshopButton, %ArchiveButton, %OverwriteWarning, %Status]:
+		node.visible = progress != null
+	if progress == null:
+		return
+	var is_resumed := progress.checkpoint_level > 0
+	var number := progress.checkpoint_level if is_resumed else progress.last_played_level
+	var campaign := GameSession.CAMPAIGN
+	_continue.show_level(campaign.get_level(number), campaign.chapters[maxi(campaign.get_chapter_index(number), 0)],
+			progress.best_times.size(), is_resumed)
+	%LevelsDone.show_value(str(progress.best_times.size()), str(SaveData.LEVEL_COUNT))
+	%DataCores.show_value(str(progress.count_data_cores()), str(SaveData.LEVEL_COUNT * LevelBriefing.DATA_CORES))
+	%Cores.show_value(str(progress.cores))
+	%Difficulty.show_value(["LEICHT", "NORMAL", "SCHWER"][progress.difficulty])
+
+
+func _open_page(page: Control, source: Button) -> void:
+	_source = source
+	_show_page(page)
+
+
 ## Werkstatt oder Archiv liegen über der Hauptseite.
 func _open_overlay(type: GDScript, source: Button) -> void:
+	_source = source
 	_main_page.hide()
 	_overlay = type.new()
-	%Pages.add_child(_overlay)
-	_overlay.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
-	_overlay.position.y = -40.0
-	_overlay.connect(&"closed", func() -> void:
-		_overlay.queue_free()
-		_overlay = null
-		_main_page.show()
-		source.grab_focus())
+	_pages.add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
+	_overlay.grow_horizontal = GROW_DIRECTION_END
+	_overlay.grow_vertical = GROW_DIRECTION_BOTH
+	_overlay.connect(&"closed", _close_overlay)
 	_overlay.call(&"focus_first")
+	_set_scene(false, &"workshop" if type == WorkshopMenu else &"mission")
+	_animate_page(_overlay)
+
+
+func _close_overlay() -> void:
+	_overlay.queue_free()
+	_overlay = null
+	_show_progress()
+	_show_page(_main_page)
 
 
 func _show_page(page: Control) -> void:
-	var previous := _page
 	_page = page
 	for candidate: Control in [_main_page, _difficulty_page, _chapter_page, _settings_page]:
 		candidate.visible = candidate == page
-	_show_earth(page == _chapter_page or page == _settings_page)
+	_set_scene(page == _main_page or page == _difficulty_page, &"main" if page == _main_page else &"mission")
+	_animate_page(page)
 	match page:
 		_main_page:
-			_highlight_layer(0)
-			_get_main_focus(previous).grab_focus()
+			_source.grab_focus()
 		_difficulty_page:
-			_normal.grab_focus()
+			%Normal.grab_focus()
 		_chapter_page:
-			(_chapter_list.get_child(_chapter_index) as Button).grab_focus()
-			_select_chapter(_chapter_index)
+			_chapter_page.open()
 		_settings_page:
 			_settings_page.focus_first()
 
 
-## Blendet den Erdquerschnitt über die Bühne, die solange nicht gezeichnet wird.
-func _show_earth(is_shown: bool) -> void:
-	if _fade:
-		_fade.kill()
-	_background.show()
-	%Stage.show()
-	_fade = create_tween()
-	_fade.tween_property(_background, ^"modulate:a", 1.0 if is_shown else 0.0, 0.35)
-	_fade.tween_callback(%Stage.hide if is_shown else _background.hide)
+## Schriftzug, Abdunklung und Kamera passend zur Seite.
+func _set_scene(has_logo: bool, view: StringName) -> void:
+	_stage.show_view(view)
+	%CancelHint.visible = view != &"main"
+	var tween := create_tween().set_parallel()
+	tween.tween_property(%Brand, ^"modulate:a", 1.0 if has_logo else 0.0, PAGE_TIME)
+	tween.tween_property(%Dim, ^"modulate:a", 0.0 if has_logo else DIM[view], PAGE_TIME)
+	tween.tween_property(%Status, ^"modulate:a", 1.0 if view == &"main" else 0.0, PAGE_TIME)
 
 
-## Beim Zurückgehen landet der Fokus auf dem Punkt, von dem man kam.
-func _get_main_focus(previous: Control) -> Button:
-	match previous:
-		_difficulty_page:
-			return _new_campaign
-		_chapter_page:
-			return _chapters_button
-		_settings_page:
-			return %SettingsButton
-	return _continue if _continue.visible else _new_campaign
+## Die Seite gleitet herein, Listenpunkte folgen kurz nacheinander. Bedienbar ist sofort.
+func _animate_page(page: Control) -> void:
+	if _motion:
+		_motion.custom_step(10.0)
+		_motion.kill()
+	_motion = create_tween().set_parallel()
+	if page is VBoxContainer:
+		var order := 0
+		for child: Control in page.get_children():
+			if child.visible:
+				_motion.tween_property(child, ^"modulate:a", 1.0, PAGE_TIME).from(0.0).set_delay(order * ENTRY_DELAY)
+				order += 1
+	else:
+		_motion.tween_property(page, ^"modulate:a", 1.0, PAGE_TIME).from(0.0)
 
 
-func _build_chapter_list() -> void:
-	var chapters := GameSession.CAMPAIGN.chapters
-	_chapter_index = GameSession.CAMPAIGN.get_chapter_index(
-			GameSession.progress.last_played_level)
-	for index in chapters.size():
-		var button := Button.new()
-		button.text = "%s  –  %s" % [chapters[index].numeral, chapters[index].title]
-		button.focus_entered.connect(_select_chapter.bind(index))
-		button.pressed.connect(_focus_first_level)
-		_chapter_list.add_child(button)
-
-
-func _select_chapter(index: int) -> void:
-	_chapter_index = index
-	var chapter := GameSession.CAMPAIGN.chapters[index]
-	_region.text = chapter.region
-	_highlight_layer(index + 1)
-	for child in _level_list.get_children():
-		_level_list.remove_child(child)
-		child.queue_free()
-	for level in chapter.levels:
-		_level_list.add_child(_create_level_button(level))
-
-
-func _create_level_button(level: LevelData) -> Button:
-	var button := Button.new()
-	var suffix := ""
-	if not GameSession.is_level_unlocked(level.number):
-		button.disabled = true
-		button.focus_mode = Control.FOCUS_NONE
-	elif not level.is_built():
-		button.disabled = true
-		button.focus_mode = Control.FOCUS_NONE
-		suffix = "   folgt"
-	elif GameSession.progress.is_level_completed(level.number):
-		var seconds := int(GameSession.progress.best_times[level.number])
-		suffix = "   %d:%02d   %d/3" % [seconds / 60, seconds % 60, GameSession.progress.count_data_cores(level.number)]
-	button.text = level.get_display_name() + suffix
-	# Zehn Level untereinander, ohne dass man scrollen muss.
-	button.custom_minimum_size = Vector2(600.0, 46.0)
-	button.add_theme_font_size_override(&"font_size", 25)
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
-		button.add_theme_stylebox_override(state, _get_slim_style(state))
-	button.clip_text = true
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.pressed.connect(GameSession.play_level.bind(level.number))
-	return button
-
-
-## Knopfstil des Themas mit weniger Rand oben und unten.
-func _get_slim_style(state: StringName) -> StyleBox:
-	if not _slim_styles.has(state):
-		var style: StyleBox = _continue.get_theme_stylebox(state).duplicate()
-		style.content_margin_top = 4.0
-		style.content_margin_bottom = 4.0
-		_slim_styles[state] = style
-	return _slim_styles[state]
-
-
-func _focus_first_level() -> void:
-	for button: Button in _level_list.get_children():
-		if not button.disabled:
-			button.grab_focus()
-			return
-
-
-func _highlight_layer(layer: int) -> void:
-	(_background.material as ShaderMaterial).set_shader_parameter(&"highlight", float(layer))
-
-
-func _update_background_size() -> void:
-	(_background.material as ShaderMaterial).set_shader_parameter(&"rect_size", size)
+func _play_intro() -> void:
+	var logo := %Logo.material as ShaderMaterial
+	var tween := create_tween().set_parallel()
+	tween.tween_method(func(value: float) -> void: logo.set_shader_parameter(&"reveal", value), 0.0, 1.0, LOGO_TIME)
+	tween.tween_property(%Subtitle, ^"modulate:a", 1.0, 0.6).from(0.0).set_delay(0.6)

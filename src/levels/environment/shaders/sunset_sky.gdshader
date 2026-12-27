@@ -16,6 +16,7 @@ uniform float sun_size = 1.0;
 // Wie viel vom Himmel die Wolken bedecken.
 uniform float cloudiness : hint_range(0.0, 1.0) = 0.55;
 uniform float city_height = 1.0; // 0 = keine Stadt
+uniform float aurora : hint_range(0.0, 1.0) = 0.0;
 
 const float LAYERS = 3.0;
 
@@ -28,6 +29,21 @@ float clouds(vec2 p, float drift) {
 	float middle = texture(noise_map, p * 0.15 + vec2(drift * 1.7, 0.37)).a;
 	float small = texture(noise_map, p * 0.47 + vec2(drift * 2.6, 0.71)).a;
 	return large * 0.52 + middle * 0.31 + small * 0.17;
+}
+
+// Wehende Vorhänge aus Polarlicht: unten eine scharfe grüne Kante, nach oben violett.
+vec3 northern_lights(vec3 way) {
+	vec2 p = way.xz / (way.y + 0.22);
+	vec3 sum = vec3(0.0);
+	for (float k = 0.0; k < 3.0; k += 1.0) {
+		float fold = texture(noise_map, vec2(p.x * 0.05 + k * 0.31, TIME * 0.003 + k * 0.17)).r - 0.5;
+		float ripple = texture(noise_map, vec2(p.x * 0.21 + k * 0.53, TIME * 0.007)).r - 0.5;
+		float lift = p.y + 1.25 + k * 0.62 + fold * 2.2 + ripple * 0.35;
+		float curtain = smoothstep(-0.05, 0.03, lift) * exp(-max(lift, 0.0) * (3.4 - k * 0.5));
+		float rays = 0.25 + 1.5 * pow(texture(noise_map, vec2(p.x * 0.9 + ripple * 0.4 + k * 0.7, TIME * 0.005)).a, 1.6);
+		sum += mix(vec3(0.08, 1.0, 0.50), vec3(0.50, 0.28, 1.0), clamp(lift * 1.7, 0.0, 1.0)) * curtain * rays * (1.0 - k * 0.22);
+	}
+	return sum * smoothstep(0.02, 0.16, way.y);
 }
 
 // Reihe von Hochhäusern. x: 1 = im Gebäude, y: Höhe im Gebäude von 0 bis 1.
@@ -59,6 +75,9 @@ void sky() {
 	vec3 glow = sun_color * (pow(toward, 5.0) * 0.20 + pow(toward, 40.0) * 0.45 + pow(toward, 260.0) * 0.9);
 	color += glow;
 
+	if (aurora > 0.0 && up > 0.03) {
+		color += northern_lights(EYEDIR) * aurora;
+	}
 	float cover = 0.0;
 	if (up > 0.005) {
 		vec2 p = EYEDIR.xz / (up + 0.13);

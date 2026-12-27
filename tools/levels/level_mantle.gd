@@ -129,12 +129,18 @@ func enclose(route: LevelRoute, margin: float, height: float, surface := Surface
 	if with_arena:
 		var reach := Vector3(1, 0, 1) * route.path.arena_radius
 		box = box.expand(route.path.arena - reach).expand(route.path.arena + reach)
+	# Die Maschine GEOKERN braucht Platz für ihre Ringe.
+	var machine := route.path.machine
+	if machine.w > 0.0:
+		var spread := Vector3(1, 0, 1) * 46.0 * machine.w
+		var spot := Vector3(machine.x, box.position.y, machine.z)
+		box = box.expand(spot - spread).expand(spot + spread)
 	var center := box.get_center()
 	center.y = route.base - 3.0
 	var arena := route.path.arena
 	var limit := route.path.arena_radius + 3.0
 	var skip := func(p: Vector3) -> bool:
-		return route.is_tunnel(p) or not with_arena and Vector2(p.x - arena.x, p.z - arena.z).length() < limit
+		return route.is_tunnel(p) or not with_arena and p.y > arena.y - 3.0 and Vector2(p.x - arena.x, p.z - arena.z).length() < limit
 	works.cavern(center, Vector2(box.size.x, box.size.z) * 0.5 + Vector2.ONE * margin, height, skylight, roughness, skip, color, route.path.points.size(), 4.2, 0.62, surface)
 	return box
 

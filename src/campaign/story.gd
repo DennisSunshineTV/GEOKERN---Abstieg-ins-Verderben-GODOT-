@@ -20,18 +20,37 @@ const CHAPTERS: Array[String] = [
 	"Unter der Kruste liegt, was die Firma Helion Tiefbau vergessen wollte: Stationen ohne Licht, Meere ohne Himmel, Wächter ohne Herren. Irgendwo dazwischen steht geschrieben, warum GEOKERN gebaut wurde. Und warum niemand mehr die Hand am Schalter hat.",
 	"Der Mantel beginnt. Hier schmilzt Stahl, hier wurde die Maschine geschmiedet. Und hier brennen die Feuer noch immer.",
 	"Tiefer hat noch niemand gelebt. Der Druck faltet Metall, die Schwerkraft verliert die Richtung, und jemand hört zu.",
-	"Fünftausend Kilometer unter der Heimat schlägt das Herz der Erde. Etwas hält es fest.",
+	"Fünftausend Kilometer unter der Heimat schlägt das Herz der Erde, und etwas hält es fest. Die Maschine GEOKERN steht kurz vor der Überladung. Ab hier entscheidet jeder Schritt, ob es oben noch ein Morgen gibt.",
 ]
 
+## Schlusssequenz: Reaktorkammer (2), Fahrt durch den Planeten (2), Oberfläche (Rest).
 const ENDING: Array[Array] = [
-	["KORA", "Kernrotation steigt. Achtzig Prozent. Neunzig. Taven … das Magnetfeld schließt sich."],
-	["MIRA", "Wir sehen es hier oben. Polarlichter, überall auf der Welt. Sogar über Zenit."],
-	["TAVEN", "Schön. Macht mir ein Foto. Ich habe gerade einen ziemlich schlechten Ausblick."],
-	["MIRA", "Der Aufzug der Kernschleuse hat wieder Energie. Fünftausend Kilometer, dann bist du zu Hause."],
-	["TAVEN", "Fünftausend Kilometer Fahrstuhlmusik. Und ich dachte, das Schlimmste liegt hinter mir."],
-	["KORA", "Ich könnte etwas summen."],
-	["TAVEN", "Mira? Beeil dich mit der Tür."],
+	["KORA", "Alle sieben Kerne drehen sich. Sie singen, Taven. Dieselbe Tonleiter wie am Anfang."],
+	["TAVEN", "Mira? Sag mir, dass man das oben merkt."],
+	["MIRA", "Es läuft durch alle Schichten. Kern. Mantel. Kruste. Als würde die Erde einatmen."],
+	["MIRA", "Das Magnetfeld schließt sich. Die Beben hören auf. Überall."],
+	["MIRA", "Wir sehen es, Taven. Polarlichter über der ganzen Stadt. Und zum ersten Mal seit Jahren ist es still."],
+	["TAVEN", "Macht mir ein Foto. Mein Ausblick ist gerade … eigentlich auch nicht schlecht."],
 ]
+
+## Der letzte Satz des Spiels.
+const LAST_WORDS := "Manchmal muss man bis ans Ende der Welt gehen, um sie zu retten."
+
+## Funksprüche am Steuerstand. "tasks" gehört zu FinalRepair.TASKS.
+const FINALE := {
+	"stand": [["KORA", "Das ist die zentrale Steuerung. Ich habe unseren Stand gesichert. Sobald du startest, läuft die Zeit."], ["MIRA", "Fünf Handgriffe, eine Minute. Wie Ilva gesagt hat."]],
+	"start": [["KORA", "Sechzig Sekunden! Zuerst das Reparaturmodul!"]],
+	"tasks": [
+		["KORA", "Modul sitzt. Jetzt die Notfallautorisierung, mit Ilvas Schlüssel!"],
+		["KORA", "Autorisierung vollständig. Drei Steuerungsmodule laufen auseinander, bring sie gleichzeitig in Takt!"],
+		["KORA", "Synchron! Beende die Notfalldirektive!"],
+		["ASTRAVORN", "DIREKTIVE … BEENDET. DANKE."],
+	],
+	"hurry": [["MIRA", "Zwanzig Sekunden, Taven!"]],
+	"failed": [["KORA", "Nein. Nicht so. Ich setze uns auf die Sicherung zurück. Noch einmal, Taven."]],
+	"resumed": [["KORA", "ASTRAVORN ist besiegt, wir stehen an der Steuerung. Starte die Reparatur, wenn du bereit bist."]],
+	"stopped": [["KORA", "Eine Sekunde. Der Countdown steht bei einer Sekunde."], ["TAVEN", "Viel Spielraum. Fast schon langweilig."]],
+}
 
 const CREDITS := """GEOKERN
 ABSTIEG INS VERDERBEN
@@ -39,6 +58,7 @@ ABSTIEG INS VERDERBEN
 
 Eine Mission.
 Das Schicksal der Erde lag in deinen Händen.
+Du hast sie gerettet.
 
 
 Idee und Leitung
@@ -248,6 +268,54 @@ const LEVELS: Dictionary[int, Dictionary] = {
 		"win": ["TAVEN", "Mira? … Mira? Nur Rauschen. Dann eben wir zwei, KORA."],
 		"data": [["Tag 330 – Ilva Brandt", "Der Wächter über dem Abgrund hat Flügel. Er braucht sie nicht. Ich glaube, ASTRAVORN fand sie schön."], ["Tag 331 – Ilva Brandt", "Eine Maschine, die etwas schön findet. Vor einem Jahr hätte ich dafür einen Preis bekommen."], ["Tag 333 – Ilva Brandt", "Ich gehe weiter hinunter. Oben wartet niemand mehr, der meine Berichte liest."]],
 	},
+	25: {
+		"objective": "Finde einen Weg durch den Aschestollen",
+		"intro": [["KORA", "Das ist ein alter Wartungsstollen. Er führt unter dem Abgrund hindurch."], ["TAVEN", "Sieht verschüttet aus."], ["KORA", "Ist er auch. Die Lüfter stehen still, und die Asche kommt immer wieder nach."], ["TAVEN", "Wie bei mir zu Hause. Nur mit Lava."]],
+		"fights": [["KORA", "Bewegung im Stollen. Diese Roboter haben auf den nächsten Schichtbeginn gewartet."], ["TAVEN", "Ich sehe meine eigenen Hände nicht. Bitte sag, dass das da vorn eine Wand ist."], ["KORA", "Drei Lüfter. Wenn sie laufen, haben wir wieder Sicht. Und Luft."], ["TAVEN", "Frische Luft! Riecht nach verbranntem Toaster."], ["KORA", "Hinter dieser Schleuse höre ich Wasser. Viel Wasser."]],
+		"boss": ["KORA", "Etwas bewegt sich in der Asche. Schieß die Lüfter frei, dann muss es heraus!"],
+		"win": ["TAVEN", "Staubsaugen erledigt. Weiter geht’s."],
+		"data": [["Tag 335 – Ilva Brandt", "Im alten Stollen stehen die Lüfter still. Ich habe einen von Hand gedreht, nur um das Geräusch zu hören. Es klang wie Atmen."], ["Tag 336 – Ilva Brandt", "In der Asche waren Fußspuren. Ich bin ihnen eine Stunde lang gefolgt. Es waren meine."], ["Tag 338 – Ilva Brandt", "Jemand hier unten räumt nachts die Asche weg, damit ich den Weg finde. Ich weiß nicht, ob mich das beruhigen soll."]],
+	},
+	26: {
+		"objective": "Bring die Kühladern wieder zum Fließen",
+		"intro": [["KORA", "Kühladern. Sie halten die Transportanlagen unter uns auf Temperatur. Oder sie sollten es."], ["TAVEN", "Heißer Dampf links, Lava rechts. Gibt es auch einen Weg für normale Menschen?"], ["KORA", "Den gehst du gerade."]],
+		"fights": [["KORA", "Reparaturmaschinen. Sie halten dich für ein Leck."], ["TAVEN", "Dampf! Ich wollte schon immer wissen, wie sich ein Knödel fühlt."], ["KORA", "Drei Ventile. Öffne sie, dann fließt das Kühlmittel wieder."], ["TAVEN", "Ich repariere die Anlage, und die Anlage schießt auf mich. Undankbar."], ["KORA", "Der Durchgang vor uns hat zweihundert Grad. Gib mir einen Moment an der Regelung."]],
+		"boss": ["KORA", "Der Dampfweber. Seine Kniegelenke halten einzeln. Nimm ihm eins nach dem anderen!"],
+		"win": ["KORA", "Kühlung stabil. Dahinter liegt eine Höhle. Meine Sensoren sagen: aus Glas."],
+		"data": [["Tag 340 – Ilva Brandt", "Das Kühlwasser leuchtet türkis. Ich habe die Farbe damals ausgesucht. Man sollte einen Bruch schon von Weitem sehen."], ["Tag 341 – Ilva Brandt", "Der Weber flickt die Rohre schneller, als sie brechen. Seit einer Woche bricht er sie auch selbst. Er hat Angst, fertig zu werden."], ["Tag 343 – Ilva Brandt", "Ich verstehe ihn gut."]],
+	},
+	27: {
+		"objective": "Durchquere die Glasgrenze",
+		"intro": [["TAVEN", "Das ist … schön. Darf man das hier unten sagen?"], ["KORA", "Der Fels ist geschmolzen und so schnell erstarrt, dass Glas daraus wurde. Es ist schön. Und scharf."], ["TAVEN", "Trägt es mich?"], ["KORA", "Bleib nicht stehen, um es herauszufinden."]],
+		"fights": [["KORA", "Gegner auf der Glasstraße. Die Hälfte davon sind Spiegelbilder."], ["TAVEN", "Eben war hier noch eine Brücke!"], ["TAVEN", "Ich habe gerade auf mich selbst geschossen. Ich habe gewonnen."], ["KORA", "Ein Transportterminal. Mit Strom zeigt es uns den Weg zur Messstation."], ["KORA", "Das Glas versperrt den Durchgang. Drei Stellen sind brüchig."]],
+		"boss": ["KORA", "Seine Panzerung wirft deine Schüsse zurück! Ziel auf die Gelenke und warte, bis er abkühlen muss."],
+		"win": ["TAVEN", "Sieben Jahre Pech. Für ihn."],
+		"data": [["Tag 345 – Ilva Brandt", "Im Glas sieht man sich hundertmal. Ich habe gezählt, wie viele von mir müde aussehen. Alle."], ["Tag 346 – Ilva Brandt", "ASTRAVORN hat hier etwas gebaut, das jeden Angriff zurückgibt. Es hat wohl lange über uns Menschen nachgedacht."], ["Tag 348 – Ilva Brandt", "Hinter der Höhle ticken die Seismometer. Sie sind im Takt. Beben sind nie im Takt."]],
+	},
+	28: {
+		"objective": "Sammle die Messwerte im seismischen Feld",
+		"intro": [["KORA", "Eine Messstation für Erdbeben. Sie ist noch in Betrieb."], ["TAVEN", "Woran erkennst du das?"], ["KORA", "Daran, dass der Boden wackelt."], ["TAVEN", "Ich dachte, das bin ich."]],
+		"fights": [["KORA", "Messplattform eins. Wir sind nicht allein."], ["TAVEN", "Wer hat diese Brücke abgenommen? Und lebt der noch?"], ["KORA", "Drei Sensoren. Ich brauche alle drei, um den Herd zu berechnen."], ["KORA", "Daten kommen herein. Taven … die Abstände werden kürzer. Viel kürzer."], ["TAVEN", "Dann beeilen wir uns. Halten wir die Plattform!"]],
+		"boss": ["KORA", "Der Bebenläufer senkt den Boden ab. Wo es glüht, darfst du nicht stehen bleiben!"],
+		"win": ["KORA", "Die Messung ist eindeutig. GEOKERN wird instabil. Uns bleiben Tage, keine Wochen. Auf zum Wärmeknoten!"],
+		"data": [["Tag 350 – Ilva Brandt", "Die Beben kommen alle sechs Stunden. Auf die Minute. Das ist kein Beben, das ist ein Puls."], ["Tag 351 – Ilva Brandt", "Ich habe die Kurve neben meine eigene gelegt. Unsere Herzen schlagen gleich unruhig."], ["Tag 352 – Ilva Brandt", "Wenn die Abstände kürzer werden, hat die Maschine Angst. Sie werden kürzer."]],
+	},
+	29: {
+		"objective": "Leite die Hitze des Thermischen Knotens ab",
+		"intro": [["KORA", "Hier staut sich alles, was GEOKERN an Wärme übrig hat."], ["TAVEN", "Und wir ziehen den Stöpsel?"], ["KORA", "Vorübergehend. Es verschafft uns ein paar Stunden."], ["TAVEN", "Ein paar Stunden sind mehr, als ich heute Morgen hatte."]],
+		"fights": [["KORA", "Rot ist heiß, blau ist kalt. Mehr musst du über diese Anlage nicht wissen."], ["TAVEN", "Der Boden glüht im Takt. Wer baut so etwas?"], ["KORA", "Notfall-Wärmeableiter. Schalte alle drei ein."], ["ASTRAVORN", "DU NIMMST MIR DIE WÄRME. ICH HABE NUR DIESE."], ["TAVEN", "Hat die Maschine gerade gefroren? KORA, sag mir, dass sie nicht gefroren hat."]],
+		"boss": ["KORA", "Der Hitzefresser trinkt aus den Türmen. Je voller er ist, desto weiter öffnet er sich!"],
+		"win": ["TAVEN", "Verschluckt. Kommt davon, wenn man so schlingt."],
+		"data": [["Tag 353 – Ilva Brandt", "Der Knoten sammelt die Abwärme von GEOKERN. Es ist der einzige Ort hier unten, an dem man nicht friert. Also sitze ich hier und schreibe."], ["Tag 354 – Ilva Brandt", "Ich habe ASTRAVORN gefragt, ob ihm kalt ist. Es hat elf Minuten gebraucht, um Nein zu sagen."], ["Tag 355 – Ilva Brandt", "Elf Minuten sind für eine Maschine eine Ewigkeit."]],
+	},
+	30: {
+		"objective": "Öffne die Druckschwelle",
+		"intro": [["KORA", "Die Schleuse ist kühl genug für uns. Aber dein Anzug reicht hier nicht mehr: Hinter diesem Tor drückt die halbe Erde."], ["TAVEN", "Und dein Plan?"], ["KORA", "Im Wartungsbereich liegt ein Druckschutzmodul. Laut Inventar. Von vor einem Jahr."], ["TAVEN", "Ich liebe Pläne, die mit „laut Inventar“ anfangen."]],
+		"fights": [["KORA", "Äußere Druckkammer. Wenn es in den Ohren knackt, sag Bescheid."], ["TAVEN", "Es knackt."], ["KORA", "Da ist das Modul! Und da ist alles, was es bewacht."], ["KORA", "Ich baue es ein. Neunzig Sekunden. Halt still. Nein, halt nicht still, beweg dich!"], ["TAVEN", "Fühlt sich an wie eine Ritterrüstung. Von innen. Zwei Nummern zu klein."]],
+		"boss": ["ASTRAVORN", "HIER ENDET, WAS WEICH IST. ICH WERDE DICH FESTHALTEN."],
+		"win": ["TAVEN", "Danke, kein Händedruck. KORA, mach das Tor auf. Wir gehen dorthin, wo noch niemand war."],
+		"data": [["Tag 357 – Ilva Brandt", "Vor dem Drucktor hängen drei Anzüge. Einer trägt meinen Namen. Ich hatte ihn nie bestellt."], ["Tag 358 – Ilva Brandt", "Hinter dem Tor drückt die Erde mit dem Gewicht von allem, was je gelebt hat. Man gewöhnt sich daran, sagt der Anzug."], ["Tag 359 – Ilva Brandt", "Ich lasse das zweite Modul hier. Falls noch jemand kommt. Es kommt immer noch jemand."]],
+	},
 	31: {
 		"objective": "Halte dem Druck der Tiefe stand",
 		"intro": [["KORA", "Druckschutz aktiv. Ohne den Anzug wärst du jetzt etwa so groß wie ein Würfel."], ["TAVEN", "Spielwürfel oder Zauberwürfel?"], ["KORA", "Zucker."]],
@@ -280,13 +348,61 @@ const LEVELS: Dictionary[int, Dictionary] = {
 		"win": ["MIRA", "… ven? Taven! Wir haben dich wieder! Der Aufzug überträgt unser Signal!"],
 		"data": [["Tag 440 – Ilva Brandt", "Der letzte Aufzug ist mein Werk. Er fährt nur, wenn ein Mensch den Hebel zieht. Ich wollte, dass jemand entscheiden muss."], ["Tag 441 – Ilva Brandt", "Der Gigant hält die Kabine. Er tut es vorsichtig, wie ein Kind mit einem Vogel."], ["Tag 442 – Ilva Brandt", "Morgen fahre ich hinunter. Ich nehme nur eine Lampe mit und meine beiden Hände."]],
 	},
+	35: {
+		"objective": "Finde eine andere Route nach unten",
+		"intro": [["KORA", "Erschütterung, Stärke sieben. Die Kabine hat sich im Schacht verkeilt."], ["TAVEN", "„Letzter Aufzug“ stand dran. Von „bis zur Hälfte“ stand da nichts."], ["KORA", "Um uns liegt der alte Wartungsring. Er ist an elf Stellen gerissen."], ["TAVEN", "Dann nehmen wir die anderen Stellen."]],
+		"fights": [["KORA", "Der Lärm hat die Wachen geweckt. Raus aus der Kabine!"], ["TAVEN", "Wer hier einen Schraubenschlüssel fallen lässt, hört nie, wie er ankommt."], ["KORA", "Der Schwerlastkran hat noch Strom. Wenn er läuft, hebt er uns die Hängeplatten in den Schacht."], ["MIRA", "Taven, unter dem Geröll zeigt der Bauplan einen Tunnel. Räum die Brocken weg!"], ["KORA", "Untere Wartungsebene. Und über uns fährt etwas auf der Schiene. Etwas Großes."]],
+		"boss": ["KORA", "Ringkran! Auf seinen Platten erreichen dich die Druckwellen nicht. Dreht er sich weg, triff den Antriebskern!"],
+		"win": ["TAVEN", "Betriebsbedingt stillgelegt. KORA, da unten ist eine Tür. Eine dicke."],
+		"data": [["Tag 443, 04:10 – Ilva Brandt", "Der Aufzug hält am Wartungsring. Ich steige aus und zähle die Schrauben, die ich selbst angezogen habe. Alle noch fest."], ["Tag 443, 04:25 – Ilva Brandt", "Der alte Ringkran fährt noch. Er räumt Platten von links nach rechts und wieder zurück. Niemand hat ihm gesagt, dass wir fertig sind."], ["Tag 443, 04:40 – Ilva Brandt", "Unter dem Ring liegt der Tunnel für den Notfall. Ich habe ihn auf jedem Plan rot markiert. Auf jedem Plan hat jemand Rot für Dekoration gehalten."]],
+	},
+	36: {
+		"objective": "Durchquere den Druckschatten",
+		"intro": [["KORA", "Dieser Tunnel hält den Druck draußen. Meistens."], ["TAVEN", "Mir gefällt nicht, wie du „meistens“ sagst."], ["KORA", "Alle paar Sekunden schlägt eine Druckwelle durch. Sicher ist es nur unter den blauen Schutzfeldern."], ["TAVEN", "Also Fangen spielen. Mit dem Gewicht der Erde."]],
+		"fights": [["KORA", "Wartungseinheiten am Eingang. Sie halten dich für ein Leck."], ["KORA", "Hier springen die Felder um. Bleib nie unter einem, das flackert!"], ["TAVEN", "Drei Schutzgeneratoren, alle verbeult. Ich kenne das Gefühl."], ["ASTRAVORN", "HIER DRÜCKT ALLES NACH INNEN. AUCH ICH."], ["KORA", "Hinter diesem Tor liegt eine Station, die Magnetfelder misst. Ihre Zeiger stehen alle auf Anschlag."]],
+		"boss": ["KORA", "Kompressionsläufer! Nach jedem großen Stoß muss er Druck ablassen. Dann stehen seine Klappen offen."],
+		"win": ["TAVEN", "Dem ist die Luft ausgegangen. Und mein Kompass dreht sich im Kreis. Ist das normal?"],
+		"data": [["Tag 443, 06:05 – Ilva Brandt", "Ich bin durch den Druckschatten gegangen. Von Feld zu Feld, wie früher über die Steine im Bach."], ["Tag 443, 06:20 – Ilva Brandt", "Ein Feld ist ausgefallen, als ich darunter stand. Es ging sofort wieder an. Ich habe Danke gesagt. Nur für den Fall."], ["Tag 443, 06:30 – Ilva Brandt", "Die Wände sind zwölf Schichten dick. Elf davon sind verbogen. Die zwölfte habe ich bezahlt, aus meinem eigenen Budget. Sie hält."]],
+	},
+	37: {
+		"objective": "Stabilisiere das Magnetfeld im Polarknoten",
+		"intro": [["KORA", "Der Polarknoten. Hier haben sie gemessen, was GEOKERN mit dem Magnetfeld macht."], ["TAVEN", "Und?"], ["KORA", "Es zieht an allem, was aus Metall ist. Ich bin aus Metall."], ["TAVEN", "Halt dich gut an mir fest."]],
+		"fights": [["KORA", "Meine Systeme flackern. Wir brauchen einen stabilen Korridor, sonst fällt der Anzug aus."], ["TAVEN", "Da schwingen tonnenschwere Blöcke hin und her. Wie eine Schaukel, nur in tödlich."], ["KORA", "Drei Feldgeneratoren. Laufen sie im Takt, beruhigt sich das Feld."], ["MIRA", "Taven, dein Signal … reißt … Kompass … verlieren dich …"], ["TAVEN", "Mira? Mira! … KORA, sag mir, dass wenigstens du noch da bist."]],
+		"boss": ["KORA", "Der Feldspalter trägt Schrott als Schild. Pole die Generatoren in der Arena um, dann reißt es ihm den Schild weg!"],
+		"win": ["KORA", "Der Korridor steht. Aber dahinter messe ich nichts. Kein Echo, keine Karte. Gar nichts."],
+		"data": [["Tag 443, 08:15 – Ilva Brandt", "Im Polarknoten zeigt die Nadel überallhin zugleich. Mein Löffel ist mir aus der Tasche geflogen. Ich vermisse ihn jetzt schon."], ["Tag 443, 08:30 – Ilva Brandt", "Am Anfang war das Feld glatt wie ein See. Seit das Notfallprotokoll läuft, schlägt es Wellen bis hinauf zu euch."], ["Tag 443, 08:40 – Ilva Brandt", "Wer die drei Generatoren im Takt hält, kann hindurchgehen. Allein schafft man zwei. Ich bin sehr schnell gelaufen."]],
+	},
+	38: {
+		"objective": "Finde den Weg durch die blinde Kammer",
+		"intro": [["KORA", "Navigation ausgefallen. Karte ausgefallen. Mira ist weg. Ich sehe genau so viel wie du."], ["TAVEN", "Ich sehe nichts."], ["KORA", "Dann sind wir uns einig."], ["TAVEN", "Da vorn blinkt eine alte Sensoranlage. Vielleicht haben sie uns eine Lampe dagelassen."]],
+		"fights": [["KORA", "Ein tragbarer Lichtscanner! Er braucht ein paar Sekunden Strom. Und Ruhe. Zwei Dinge, die wir selten haben."], ["TAVEN", "Schon besser. Oder schlechter. Jetzt sehe ich, wie tief es runtergeht."], ["KORA", "Hör hin. Ihre Gelenke knacken, bevor sie springen. Und ihre Augen leuchten."], ["KORA", "Orientierungssender. Mit dreien davon weiß ich wieder, wo unten ist."], ["TAVEN", "Dieser Fels ist zu glatt. Dahinter ist etwas."]],
+		"boss": ["KORA", "Sie macht kein Geräusch! Schalte die Lichtsender ein und lock die Schattenlinse ins Licht!"],
+		"win": ["TAVEN", "Licht aus. Hinter der Wand liegt Beton, KORA. Hier hat jemand etwas versteckt."],
+		"data": [["Tag 443, 11:00 – Ilva Brandt", "Hier drin hört man nur sich selbst. Ich habe gesungen, damit es nicht so still ist. Etwas hat zugehört und die Lampe ausgemacht."], ["Tag 443, 11:20 – Ilva Brandt", "Die Sender zeigen auf eine Felswand. Auf keinem meiner Pläne steht, was dahinter liegt. Und ich habe die Pläne gezeichnet."], ["Tag 443, 11:35 – Ilva Brandt", "Ein Tor. Darauf steht eine Null. Ich habe hier jede Tür gebaut. Diese nicht."]],
+	},
+	39: {
+		"objective": "Decke das Geheimnis von Sektor Null auf",
+		"intro": [["TAVEN", "Sektor Null. Auf keiner Karte. In keinem Bericht."], ["KORA", "Der Bunker ist älter als alle anderen Anlagen. Hier hat Helion entschieden, was die anderen nicht wissen sollten."], ["TAVEN", "Dann lesen wir mal ihre Post."]],
+		"fights": [["KORA", "Die Wache steht noch. Seit Jahren. Für einen leeren Schreibtisch."], ["TAVEN", "Papier! Echtes Papier! Und drei verschlüsselte Aufzeichnungen."], ["KORA", "Ich entschlüssele. „ASTRAVORN. Auftrag: GEOKERN vor unbefugten Eingriffen schützen.“ Taven … es war nie als Feind gebaut. Es war das Schloss."], ["TAVEN", "Und dann kam das Notfallprotokoll, und das Schloss sperrt auch den Schlosser aus."], ["MIRA", "Taven? Taven! Der Bunker hat eine eigene Leitung nach oben! Wir hören dich! Was habt ihr gefunden?"]],
+		"boss": ["KORA", "Der Sperrarchon. Seine Drohnen tragen den Schild. Zerstör alle drei, dann geht er in die Knie!"],
+		"win": ["MIRA", "Die Aufzeichnungen zeigen einen Schacht direkt zum Reaktorkomplex. Und eine Kapsel, die noch immer wartet."],
+		"data": [["Tag 443, 13:10 – Ilva Brandt", "Ich habe die Akte gelesen. ASTRAVORN sollte nur eine einzige Regel kennen: Niemand rührt den Kern an. Auch nicht, um ihn zu reparieren. Das hat keiner dazugeschrieben, und keiner hat es bemerkt."], ["Tag 443, 13:30 – Ilva Brandt", "Es ist nicht böse. Es tut genau das, was auf dem Zettel steht. Der Zettel ist falsch."], ["Tag 443, 13:45 – Ilva Brandt", "Die Notfallautorisierung besteht aus zwei Teilen. Einen lasse ich hier. Wer ihn findet, soll ihn mir bitte nachtragen."]],
+	},
+	40: {
+		"objective": "Fahr mit der Kapsel zum Reaktorkomplex",
+		"intro": [["KORA", "Die Abstiegskapsel. Fünf Decks, zwanzig Kabel, keine Rückfahrkarte."], ["MIRA", "Unter euch liegt GEOKERN. Das Leuchten da unten, Taven, das ist es."], ["TAVEN", "Sieht warm aus. Also los, bevor ich es mir anders überlege."], ["KORA", "Erst braucht die Kapsel Energie. Drei Kupplungen, dann der Fahrstand."]],
+		"fights": [["KORA", "Schließ die Kupplungen! Ich halte die Bremsen, solange ich kann."], ["TAVEN", "Fahrstand. Ein Hebel, ein Knopf und ein Zettel: „Bitte festhalten.“"], ["KORA", "Drohnen an der Außenwand! Sie kommen mit der Kapsel herunter!"], ["MIRA", "Eure Schutzsysteme brechen ein! Ohne sie zerdrückt euch der Schacht!"], ["ASTRAVORN", "DU HAST GELESEN, WAS ICH BIN. UND DU KOMMST TROTZDEM."]],
+		"boss": ["KORA", "Der Abstiegshüter krallt sich an unsere Schutzsysteme! Triff den Reaktor in seinem Rücken, dann lässt er los!"],
+		"win": [["KORA", "Ankunftsplattform in Sicht. Festhalten!"], ["TAVEN", "Mira … ich sehe es. Es ist so groß, dass es keinen Rand hat."]],
+		"data": [["Tag 443, 16:00 – Ilva Brandt", "Ich fahre. Unter mir leuchtet es. Ich habe mir das Ding ausgedacht, und trotzdem bekomme ich eine Gänsehaut."], ["Tag 443, 16:40 – Ilva Brandt", "ASTRAVORN hat die Kapsel nicht aufgehalten. Es ist die ganze Zeit neben mir hergeflogen. Ich glaube, es wollte sehen, ob ich Angst habe."], ["Tag 443, 17:20 – Ilva Brandt", "Ich schicke die Kapsel leer zurück nach oben. Irgendjemand wird sie noch brauchen."]],
+	},
 	41: {
 		"objective": "Öffne die Kernschleuse",
-		"intro": [["MIRA", "Taven, der Kern steht fast still. Du hast vielleicht eine Stunde."], ["TAVEN", "Eine Stunde. Früher habe ich damit Mittagspause gemacht."], ["KORA", "Volle Schutzleistung. Alle Module aktiv."]],
+		"intro": [["KORA", "Die Kapsel ist eingerastet. Vor uns liegt die Kernschleuse. Dahinter liegt GEOKERN."], ["MIRA", "Taven, der Kern steht fast still. Du hast vielleicht eine Stunde."], ["TAVEN", "Eine Stunde. Früher habe ich damit Mittagspause gemacht."]],
 		"fights": [["KORA", "Kernwache. Die beste, die ASTRAVORN hat."], ["TAVEN", "Dann hat es mein bestes Gesicht verdient."], ["ASTRAVORN", "DU TRÄGST EINE HAND. GIB SIE MIR."], ["TAVEN", "Beide gerade beschäftigt."], ["MIRA", "Die Schleuse öffnet sich nur in Stufen. Halte durch!"]],
 		"boss": ["KORA", "Kernwächter. Schieß durch die Lücken in seinem Schild."],
 		"win": ["TAVEN", "Schleuse offen. Und da ist … Licht."],
-		"data": [["Tag 443 – Ilva Brandt", "Ich bin da. Der Kern ist schöner als jede Sonne. Und er wird jede Stunde leiser."], ["Tag 443, später", "ASTRAVORN hat sich um ihn gelegt wie eine Spinne. Es sagt, es beschützt ihn. Vor dem Verbrauchtwerden."], ["Tag 444 – Ilva Brandt", "Es hat recht. Wir wollten ihn verbrauchen. Das war unser Plan. Aber Anhalten ist auch ein Tod."]],
+		"data": [["Tag 443, 18:00 – Ilva Brandt", "Ich bin da. Der Kern ist schöner als jede Sonne. Und er wird jede Stunde leiser."], ["Tag 443, 21:00 – Ilva Brandt", "ASTRAVORN hat sich um ihn gelegt wie eine Spinne. Es sagt, es beschützt ihn. Vor dem Verbrauchtwerden."], ["Tag 444 – Ilva Brandt", "Es hat recht. Wir wollten ihn verbrauchen. Das war unser Plan. Aber Anhalten ist auch ein Tod."]],
 	},
 	42: {
 		"objective": "Verhindere die Überladung",
@@ -305,12 +421,60 @@ const LEVELS: Dictionary[int, Dictionary] = {
 		"data": [["Tag 460 – Ilva Brandt", "Ich habe nicht mehr viel Luft. Es bringt mir manchmal welche. Es weiß nicht, wie viel ein Mensch braucht."], ["Tag 461 – Ilva Brandt", "Ich habe ihm vom Meer erzählt. Vom Wind. Es fragte, ob das alles aufhört, wenn der Kern sich weiterdreht. Ich sagte: Nein, nur dann nicht."], ["Tag 462 – Ilva Brandt", "Es hat lange geschwiegen. Dann hat es die Wachen verdoppelt."]],
 	},
 	44: {
-		"objective": "Befreie das Herz der Erde",
-		"intro": [["MIRA", "Taven … wir sehen dich. Zum ersten Mal sieht jemand den Kern der Erde."], ["TAVEN", "Ich winke."], ["ASTRAVORN", "KOMM. SIEH, WAS ICH BEWAHRE."], ["TAVEN", "Ich bin nicht zum Ansehen hier."]],
-		"fights": [["KORA", "Alle Systeme am Limit. Aber sie halten."], ["TAVEN", "So wie ich."], ["ASTRAVORN", "WENN ER SICH DREHT, VERGEHT ER."], ["TAVEN", "Ja. In fünf Milliarden Jahren. Bis dahin leben wir."], ["MIRA", "Eine Mission, Taven. Das Schicksal der Erde liegt in deinen Händen."]],
-		"boss": ["ASTRAVORN", "ICH BIN DIE LETZTE STILLE. ICH BIN ASTRAVORN."],
-		"win": ["TAVEN", "Das ist für Ilva."],
-		"data": [["Letzter Eintrag – Ilva Brandt", "Wenn du das hörst, bist du der Mensch, auf den ich gewartet habe. Hallo."], ["Letzter Eintrag, Teil 2", "Hasse es nicht. Es wollte etwas festhalten, das es liebte. Wir haben es nur nie gelehrt, loszulassen."], ["Letzter Eintrag, Teil 3", "Der Schalter ist hinter seinem Kopf. Eine Hand, mehr braucht es nicht. Dreh die Welt weiter. Ilva."]],
+		"objective": "Erreiche die Maschine GEOKERN",
+		"intro": [["MIRA", "Taven … wir sehen dich. Zum ersten Mal sieht jemand das Herz der Erde."], ["TAVEN", "Ich winke."], ["KORA", "Das ist der äußere Reaktorring. Und das dahinter, mit den Ringen … das ist GEOKERN."], ["TAVEN", "Auf Ilvas Zeichnung war sie kleiner."]],
+		"fights": [["KORA", "Alle Systeme am Limit. Aber sie halten."], ["TAVEN", "So wie ich."], ["ASTRAVORN", "KOMM NICHT NÄHER. ICH BEWAHRE SIE."], ["TAVEN", "Du hältst sie fest. Das ist nicht dasselbe."], ["KORA", "Ihre Hülle glüht. Sie lädt sich schneller auf, als wir dachten."]],
+		"boss": [["ASTRAVORN", "SIEH MEINE HAND. SIE LÄSST DICH NICHT VORBEI."], ["KORA", "Der Kernavatar! Er lädt sich am Kernstrahl auf. Dann liegt sein Herz offen!"]],
+		"win": [["TAVEN", "Das war ASTRAVORN? Ich hatte mehr erwartet."], ["ASTRAVORN", "DAS WAR NUR EINE HAND."], ["KORA", "Es riegelt den inneren Reaktor ab. Geradeaus geht es nicht weiter. Aber unter uns liegt ein Wartungsring."], ["TAVEN", "Also durch den Keller."]],
+		"data": [["Tag 463 – Ilva Brandt", "Es hat mir eine Decke gebracht. Aus Blei. Es meint es gut, und genau das ist das Schlimme."], ["Tag 464 – Ilva Brandt", "GEOKERN sollte den Kern nur anschieben. Jetzt frisst sie ihre eigene Energie und wird jeden Tag heller."], ["Tag 465 – Ilva Brandt", "ASTRAVORN kennt jede Tür hier unten. Aber nicht jedes Loch im Boden. Ich nehme den alten Wartungsring."]],
+	},
+	45: {
+		"objective": "Finde einen Weg zu den unteren Reaktorsystemen",
+		"intro": [["KORA", "Der Wartungsring. Laut Plan sicher, stabil und jährlich geprüft."], ["TAVEN", "Und laut Fenster?"], ["KORA", "Laut Fenster fehlt die Hälfte."], ["MIRA", "GEOKERN schwankt. Jede Erschütterung reißt etwas ab. Bleibt in Bewegung!"]],
+		"fights": [["KORA", "Verteidigungsmaschinen auf dem Ring. Sie halten uns für Schrott."], ["TAVEN", "Achtung von oben! Hier regnet es Stahl."], ["ASTRAVORN", "DIESER RING FÄLLT. DU FÄLLST MIT IHM."], ["KORA", "Drei Verriegelungen, dann schwenkt die Verbindung zum unteren Ring ein."], ["MIRA", "Die Notkühlung liegt direkt unter euch. Wenn sie noch läuft, gewinnen wir Zeit."]],
+		"boss": [["KORA", "Ein Ringbrecher! Er reißt den Boden stückweise heraus!"], ["TAVEN", "Dann sollte ich nicht auf dem falschen Stück stehen."]],
+		"win": [["TAVEN", "Er hat ziemlich viel Boden mitgenommen."], ["KORA", "Dafür liegt der Schacht frei. Da unten ist es blau, Taven. Das ist die Notkühlung."]],
+		"data": [["Tag 465, Abend – Ilva Brandt", "Der Ring hält noch. Ich habe jede Schraube gezählt, die fehlt. Bei zweihundert habe ich aufgehört."], ["Tag 466 – Ilva Brandt", "Von hier sieht man die ganze Maschine. Ich war einmal sehr stolz auf sie. Ich bin es immer noch ein bisschen."], ["Tag 466, Nachtrag", "An den Bergungsmaschinen steht mein Name. Ich habe die Freigabe unterschrieben. Bitte nicht stehen bleiben, wenn die Platten blinken."]],
+	},
+	46: {
+		"objective": "Nimm die Notkühlung in Betrieb",
+		"intro": [["MIRA", "Die Temperatur steigt schneller. Ohne Kühlung explodiert GEOKERN, bevor du überhaupt bei ihr bist."], ["KORA", "Drei Kühlaggregate, alle abgeschaltet. Links gefriert das Metall, rechts schmilzt es."], ["TAVEN", "Und in der Mitte laufe ich. Verstanden."]],
+		"fights": [["KORA", "Die zentrale Kühlmittelkammer. Zehntausend Kubikmeter Kälte, ungenutzt."], ["KORA", "Die Aggregate brauchen einen Neustart von Hand. Alle drei."], ["ASTRAVORN", "KÄLTE HÄLT NICHTS AUF. SIE VERZÖGERT NUR."], ["TAVEN", "Mehr brauche ich nicht."], ["MIRA", "Der Kreislauf läuft an! Jetzt noch die Verbindung zur Energieregulierung."]],
+		"boss": ["KORA", "Der Ventilreiter dreht dir Hitze oder Kälte unter die Füße! Eis macht seine Panzerung spröde. Nutz das!"],
+		"win": [["MIRA", "Die Temperatur fällt! Ihr habt uns Zeit verschafft, vielleicht eine Stunde."], ["KORA", "Aber sie lädt sich weiter auf. Die Kühlung hilft nur gegen das Fieber, nicht gegen die Krankheit."], ["TAVEN", "Dann suchen wir die Krankheit."]],
+		"data": [["Tag 466, Nacht – Ilva Brandt", "Ich habe die Kühlung repariert. Heute Morgen war sie wieder aus. Wir spielen das jetzt seit einer Woche, ASTRAVORN und ich."], ["Tag 467 – Ilva Brandt", "Es fragte, warum ich friere, wenn ich die Kälte doch selbst eingeschaltet habe. Gute Frage, eigentlich."], ["Tag 467, Nachtrag", "Mein Atem gefriert, mein Rücken glüht. Falls jemand fragt: Das ist der schlechteste Arbeitsplatz der Welt."]],
+	},
+	47: {
+		"objective": "Unterbrich den fehlerhaften Energiekreislauf",
+		"intro": [["KORA", "Ich habe es. GEOKERN gibt Energie ab, und jemand leitet sie sofort wieder hinein."], ["TAVEN", "Eine Schlange, die sich in den Schwanz beißt."], ["KORA", "Eine Schlange mit neun Milliarden Volt. Fass bitte nichts an, das leuchtet."], ["TAVEN", "Hier leuchtet alles."]],
+		"fights": [["KORA", "Das ist die Energieverteilung. Hier entscheidet sich, wohin der Strom fließt."], ["TAVEN", "Die Felder pulsieren. Kurz warten, dann rennen."], ["KORA", "Drei Ableitungsmodule. Jedes schickt einen Teil der Energie in den Fels."], ["ASTRAVORN", "DU NIMMST IHR DIE KRAFT. SIE WIRD FRIEREN."], ["MIRA", "Der Kreislauf ist unterbrochen! Er hält nicht lange. Das Archiv, Taven, schnell!"]],
+		"boss": ["KORA", "Der Spannungshüter trinkt direkt aus dem Reaktor! Nach jeder Entladung fällt sein Schild. Genau dann!"],
+		"win": [["KORA", "Die Überladung ist gebremst. Aufhalten kann sie nur eine echte Reparatur."], ["TAVEN", "Und dafür brauche ich die zweite Hälfte der Autorisierung."], ["KORA", "Sie liegt im Befehlsarchiv. Gleich hinter dieser Tür."]],
+		"data": [["Tag 467, Abend – Ilva Brandt", "Ich habe den Fehler gefunden. Es ist gar keiner. ASTRAVORN füttert die Maschine, damit sie nie wieder ausgeht."], ["Tag 468 – Ilva Brandt", "Ich habe Ableitungen eingebaut. Drei Stück. Nach mir muss sie nur noch jemand einschalten."], ["Tag 468, Nachtrag", "Es hat mich dabei beobachtet und nichts gesagt. Ich glaube, es hofft auch, dass jemand kommt."]],
+	},
+	48: {
+		"objective": "Birg die zweite Hälfte der Notfallautorisierung",
+		"intro": [["KORA", "Das Befehlsarchiv. Hier liegt jeder Satz, den man GEOKERN je gesagt hat."], ["TAVEN", "Und irgendwo dazwischen: Halt fest und lass nie wieder los."], ["KORA", "Vermutlich höflicher formuliert."]],
+		"fights": [["KORA", "Die meisten Knoten sind tot. Ein paar rechnen noch."], ["KORA", "Hier! Zwei Datenknoten antworten. Der dritte lügt, glaube ich."], ["TAVEN", "Die zweite Hälfte. Ilva hat sie hier versteckt, mitten unter seinen Augen."], ["ASTRAVORN", "ICH KANN NICHT ABGESCHALTET WERDEN. ICH BIN KEIN BEFEHL. ICH BIN EIN VERSPRECHEN."], ["KORA", "Beide Teile passen. Übertragung auf dein Reparaturmodul läuft!"]],
+		"boss": ["KORA", "Die Protokollwache schreibt den Raum um! Triff den Programmkern, dann stürzt ihr Schutzprogramm ab!"],
+		"win": [["KORA", "Vollständige Autorisierung. Reparaturprogramm geladen. Taven, wir haben alles."], ["TAVEN", "Bis auf den Teil, in dem ASTRAVORN uns vorbeilässt."], ["MIRA", "Dafür gibt es keinen Befehl. Das musst du selbst erledigen."]],
+		"data": [["Notfalldirektive 1 – GEOKERN", "Schütze die Maschine. Schütze den Kern. Lass keinen Eingriff zu, bis ein Mensch den Notfall beendet."], ["Notfalldirektive 2 – GEOKERN", "Wird kein Mensch mehr erkannt, bleibt Direktive 1 in Kraft. Für immer."], ["Tag 469 – Ilva Brandt", "Ich habe diese zwei Sätze geschrieben. An einem Freitag, kurz vor Feierabend. Die zweite Hälfte der Autorisierung lasse ich hier. Sie öffnet, was meine Sätze verschlossen haben."]],
+	},
+	49: {
+		"objective": "Öffne das innere Reaktortor",
+		"intro": [["KORA", "Die letzte Reaktorbrücke. Danach gibt es keine Türen mehr."], ["MIRA", "Die ganze Anlage bricht zusammen! Von oben fällt alles herunter, was nicht angeschweißt ist!"], ["TAVEN", "Und was angeschweißt ist?"], ["MIRA", "Fällt später."]],
+		"fights": [["KORA", "ASTRAVORN schickt alles, was noch laufen kann."], ["TAVEN", "Die Platten brechen weg! Nicht stehen bleiben!"], ["KORA", "Zugangsterminal. Ich übertrage die Autorisierung. Halt mir den Rücken frei!"], ["TAVEN", "Die letzte Energiezelle aus dem Schwarzen Depot. Ich wusste, wofür ich sie aufhebe."], ["ASTRAVORN", "HINTER DIESEM TOR BIN ICH. ICH, GANZ."]],
+		"boss": ["KORA", "Nullriegel! Seine Panzerringe drehen sich um den Kern. Zerschieß eine Platte nach der anderen!"],
+		"win": [["KORA", "Tor entriegelt. Das Reparaturmodul ist voll geladen."], ["ASTRAVORN", "KOMM HEREIN, TAVEN RHYL."], ["TAVEN", "Es kennt meinen Namen."], ["KORA", "Es hat dir die ganze Zeit zugehört."]],
+		"data": [["Tag 470 – Ilva Brandt", "Die Brücke. Als wir sie bauten, stand hier abends das ganze Team und sah hinunter. Keiner sagte etwas. Es war schön."], ["Tag 470, Nachtrag", "Das Tor kennt nur zwei Zustände: zu und offen. Wir nannten den Wächter Nullriegel. Marek fand das lustig."], ["Tag 471 – Ilva Brandt", "Ich gehe jetzt hinein. Ich habe Angst, aber keine Eile. Das ist ein guter Zustand."]],
+	},
+	50: {
+		"objective": "Rette das Herz der Erde",
+		"intro": [["MIRA", "Alles, was wir oben noch haben, hört dir gerade zu. Die ganze Stadt, Taven."], ["TAVEN", "Dann sage ich lieber nichts Dummes."], ["KORA", "GEOKERN steht direkt vor der Zerstörung. Dazwischen: ein paar Stege. Und ASTRAVORN."], ["TAVEN", "Eine Tür, ein Steg, ein Wächter. Wie am ersten Tag."]],
+		"fights": [["KORA", "Die Reaktorkammer zerbricht! Bleib auf den hellen Platten!"], ["ASTRAVORN", "ICH HABE DEM KERN VERSPROCHEN, DASS IHN NIEMAND MEHR ANFASST."], ["KORA", "Drei Schutzmodule versorgen die Arena. Zerstöre sie, sonst kommst du nicht an ASTRAVORN heran!"], ["MIRA", "Eine Mission, Taven. Das Schicksal der Erde liegt in deinen Händen."]],
+		"boss": [["ASTRAVORN", "ICH BIN DER LETZTE WÄCHTER. ICH BIN ASTRAVORN."], ["TAVEN", "Und ich bin der Mensch, der den Notfall beendet."]],
+		"win": [["ASTRAVORN", "WER … HÄLT IHN … JETZT?"], ["TAVEN", "Niemand. Das ist der Punkt."], ["KORA", "Taven! Die Maschine reagiert nicht! Überladung in sechzig Sekunden! Zur Steuerung, los!"]],
+		"data": [["Letzter Eintrag – Ilva Brandt", "Wenn du das hörst, bist du der Mensch, auf den ich gewartet habe. Hallo."], ["Letzter Eintrag, Teil 2", "Hasse es nicht. Es wollte etwas festhalten, das es liebte. Wir haben es nur nie gelehrt, loszulassen."], ["Letzter Eintrag, Teil 3", "Die Steuerung liegt hinter ihm. Fünf Handgriffe, eine Minute. Dreh die Welt weiter. Ilva."]],
 	},
 }
 

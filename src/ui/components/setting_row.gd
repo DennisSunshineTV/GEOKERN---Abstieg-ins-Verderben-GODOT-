@@ -75,7 +75,7 @@ func _ready() -> void:
 			_refresh())
 	focus_entered.connect(_on_focus_changed)
 	focus_exited.connect(_on_focus_changed)
-	mouse_entered.connect(grab_focus)
+	MenuEntry.follow_mouse(self)
 	_on_focus_changed()
 	_refresh()
 

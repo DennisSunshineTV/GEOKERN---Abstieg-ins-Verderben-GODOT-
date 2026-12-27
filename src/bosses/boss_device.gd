@@ -71,6 +71,12 @@ func restore() -> void:
 	Sound.play(&"hack_start", global_position, 2.0)
 
 
+## Versetzt ein schwebendes Gerät. [param lift] hebt das Modell über den Fußpunkt.
+func place(at: Vector3, lift := 0.0) -> void:
+	global_position = at
+	_model.global_transform = Transform3D(global_basis, at + Vector3.UP * lift)
+
+
 ## Schaltet ab, ohne dass es als zerstört gilt.
 func shut_down() -> void:
 	is_active = false

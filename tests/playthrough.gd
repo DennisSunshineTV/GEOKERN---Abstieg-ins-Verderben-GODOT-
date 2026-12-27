@@ -151,7 +151,9 @@ func _think() -> void:
 	var target := _find_target()
 	if target:
 		_aim(target)
-	if director.active or director.stage == LevelDirector.Stage.BOSS:
+	if director.stage == LevelDirector.Stage.FINALE:
+		_repair(director.finale)
+	elif director.active or director.stage == LevelDirector.Stage.BOSS:
 		_fight(director, target)
 	else:
 		Input.action_release(InputActions.INTERACT)
@@ -206,6 +208,12 @@ func _fight(director: LevelDirector, target: Node3D) -> void:
 				Input.action_release(InputActions.INTERACT)
 				_walk_towards(_avoid(task.global_position - _player.global_position), 0.9)
 			return
+	elif is_instance_valid(director.boss):
+		var device := _find_switch(director.boss)
+		if device:
+			# Das Gerät selbst steht im Weg, seine Reichweite endet weiter außen.
+			_use_terminal(device, device.reach - 0.2)
+			return
 	Input.action_release(InputActions.INTERACT)
 	# Kreist um die Mitte und rollt ab und zu.
 	var angle := _time * 0.5
@@ -215,8 +223,34 @@ func _fight(director: LevelDirector, target: Node3D) -> void:
 		_tap(InputActions.DODGE)
 
 
-func _use_terminal(terminal: Terminal) -> void:
-	if _player.global_position.distance_to(terminal.global_position) > 1.7:
+## Nächstes bereites Gerät, das im Bosskampf hilft.
+func _find_switch(boss: Boss) -> BossSwitch:
+	var best: BossSwitch = null
+	for device in boss.switches:
+		if is_instance_valid(device) and device.is_enabled and (best == null
+				or device.global_position.distance_squared_to(_player.global_position) < best.global_position.distance_squared_to(_player.global_position)):
+			best = device
+	return best
+
+
+## Letzter Countdown: über den Steg zum Steuerstand, dann ein Pult nach dem anderen.
+func _repair(finale: FinalRepair) -> void:
+	Input.action_release(InputActions.FIRE)
+	var port := finale.find_port()
+	if port:
+		_use_terminal(port, port.reach - 0.3)
+		return
+	Input.action_release(InputActions.INTERACT)
+	if finale.state != FinalRepair.State.OPEN:
+		_stop()
+		return
+	var here := finale.to_local(_player.global_position)
+	var goal := Vector3(0, 0, -SegmentFloor.OUTER) if here.z > -SegmentFloor.OUTER + 1.0 else Vector3(0, 0, -FinalRepair.DISTANCE)
+	_walk_towards(finale.to_global(goal), 1.0)
+
+
+func _use_terminal(terminal: Interactable, reach := 1.7) -> void:
+	if _player.global_position.distance_to(terminal.global_position) > reach:
 		Input.action_release(InputActions.INTERACT)
 		_walk_towards(_avoid(terminal.global_position - _player.global_position), 0.8)
 	else:

@@ -4,6 +4,8 @@ extends RefCounted
 ## Schatten, sichtbaren Himmel und Nässe. Das Format steht in baked_light.gdshaderinc.
 
 const SKY_RAYS := 14
+## Kleinteile kommen mit halb so vielen Strahlen aus.
+const DETAIL_RAYS := 7
 const SKY_DISTANCE := 45.0
 const LAMP_CELL := 10.0
 const WORLD_LAYER := 1
@@ -15,12 +17,15 @@ var wet := 1.0
 ## Rest an Umgebungslicht, damit kein Winkel ganz schwarz wird.
 var min_sky := 0.13
 var lamp_scale := 1.0
+## Farbanteil des Lampenlichts, 1 = unverändert.
+var lamp_purity := 1.0
 ## Weiche Obergrenze für das Lampenlicht, 0 = keine.
 var lamp_limit := 0.0
 
 var _space: PhysicsDirectSpaceState3D
 var _lamps: Dictionary[Vector3i, Array] = {}
-var _directions := PackedVector3Array()
+var _directions := _spread(SKY_RAYS)
+var _detail_directions := _spread(DETAIL_RAYS)
 
 
 func _init(space: PhysicsDirectSpaceState3D, lamps: Array[LevelGeometry.Lamp]) -> void:
@@ -32,12 +37,16 @@ func _init(space: PhysicsDirectSpaceState3D, lamps: Array[LevelGeometry.Lamp]) -
 			for y in range(low.y, high.y + 1):
 				for z in range(low.z, high.z + 1):
 					_lamps.get_or_add(Vector3i(x, y, z), []).append(lamp)
-	# Gleichmäßig verteilte Richtungen über einer Fläche, nach Lambert gewichtet
-	for k in SKY_RAYS:
-		var radius := sqrt((k + 0.5) / SKY_RAYS)
+
+
+## Gleichmäßig verteilte Richtungen über einer Fläche, nach Lambert gewichtet.
+static func _spread(count: int) -> PackedVector3Array:
+	var directions := PackedVector3Array()
+	for k in count:
+		var radius := sqrt((k + 0.5) / count)
 		var angle := k * 2.399963
-		_directions.append(Vector3(cos(angle) * radius, sin(angle) * radius,
-				sqrt(1.0 - radius * radius)))
+		directions.append(Vector3(cos(angle) * radius, sin(angle) * radius, sqrt(1.0 - radius * radius)))
+	return directions
 
 
 ## Berechnet alle Teilstücke auf mehreren Kernen. Zwei bleiben frei, damit der Rechner
@@ -86,6 +95,8 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 			if lamp.direction:
 				strength *= 0.2 + 0.8 * maxf(-ray.dot(lamp.direction), 0.0)
 			var color := Vector3(lamp.color.r, lamp.color.g, lamp.color.b)
+			if lamp_purity < 1.0:
+				color = Vector3.ONE * lamp.color.get_luminance() * (1.0 - lamp_purity) + color * lamp_purity
 			# Ein kleiner Anteil streut im Raum und erreicht auch abgewandte Flächen.
 			var received := strength * 0.10
 			var facing := normal.dot(ray)
@@ -100,7 +111,7 @@ func bake(chunk: LevelGeometry.Chunk) -> Array[PackedByteArray]:
 		var peak := maxf(light.x, maxf(light.y, light.z))
 		if lamp_limit > 0.0 and peak > lamp_limit:
 			light *= lamp_limit * (2.0 - exp(1.0 - peak / lamp_limit)) / peak
-		var values: Array[float] = [light.x, light.y, light.z, _get_sky(query, origin, normal),
+		var values: Array[float] = [light.x, light.y, light.z, _get_sky(query, origin, normal, _detail_directions if chunk.is_detail else _directions),
 				toward.x, toward.y, toward.z, _get_wetness(query, origin, normal)]
 		for v in 4:
 			light_data.encode_half(k * 8 + v * 2, values[v])
@@ -137,12 +148,12 @@ func _is_blocked(query: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3)
 	return not _space.intersect_ray(query).is_empty()
 
 
-func _get_sky(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vector3) -> float:
+func _get_sky(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vector3, directions: PackedVector3Array) -> float:
 	var side := normal.cross(Vector3.UP if absf(normal.y) < 0.95 else Vector3.RIGHT).normalized()
 	var up := side.cross(normal)
 	var sum := 0.0
 	query.from = origin
-	for d in _directions:
+	for d in directions:
 		var direction := side * d.x + up * d.y + normal * d.z
 		query.to = origin + direction * SKY_DISTANCE
 		var hit := _space.intersect_ray(query)
@@ -151,7 +162,7 @@ func _get_sky(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vecto
 		else:
 			# Getroffene Flächen werfen etwas Licht zurück, nahe weniger als ferne.
 			sum += 0.34 * minf(origin.distance_to(hit.position) / 7.0, 1.0)
-	return lerpf(min_sky, 1.0, sum / SKY_RAYS)
+	return lerpf(min_sky, 1.0, sum / directions.size())
 
 
 func _get_wetness(query: PhysicsRayQueryParameters3D, origin: Vector3, normal: Vector3) -> float:

@@ -1,6 +1,7 @@
 extends LevelPlan
-## Level 44 „Herz der Erde“: die Zentralmaschine im Erdkern. Felstunnel, Ringstege um den
-## goldenen Kernstrahl, zerstörte Brücken, Thronsaal von ASTRAVORN.
+## Level 44 „Herz der Erde“: der äußere Reaktorring. Felstunnel, Ringstege um den goldenen
+## Kernstrahl, zerstörte Brücken, Saal des Kernavatars. Daneben steht zum ersten Mal die
+## Maschine GEOKERN.
 
 const HEART := Color(1.0, 0.72, 0.30)
 const INNER := 9.0
@@ -9,6 +10,7 @@ const OUTER := 15.0
 
 func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	_setup(geometry, 20, Vector3(0, 0, 18), -56.0)
+	g.chunk_size = 48.0
 	route.support = LevelRoute.Support.PIER
 	route.stone = Color(0.82, 0.80, 0.80)
 	route.stone_surface = Surface.MAGMA
@@ -16,6 +18,8 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.72
 	baker.min_sky = 0.42
 	baker.damp = 0.6
+	baker.dress = LevelDresser.ash()
+	baker.ground_cover = Color(0.14, 0.12, 0.10, 0.40)
 
 	_mouth()
 	route.checkpoint()
@@ -55,6 +59,7 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	route.tunnel(26, LevelIndustry.chamfer(9, 8.2, 2.4), 4.0, HEART)
 	route.checkpoint(-2.0)
 	_arena()
+	_place_machine(core + Vector3(112.0, 14.0, -70.0))
 	_heart(core)
 	_finish(baker)
 

@@ -5,7 +5,7 @@ extends Node3D
 
 signal level_finished
 
-enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY }
+enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY, FINALE }
 
 const FALL_DAMAGE := 20.0
 const GATE_WIDTH := 26.0
@@ -23,6 +23,8 @@ const VENT_COLORS: Array[Color] = [
 ## Abweichende Düsen und Bodenfelder einzelner Level.
 const TRAP_COLORS: Dictionary[int, Color] = {
 	17: Color(1.0, 0.72, 0.2), 19: Color(0.6, 0.88, 1.0), 20: Color(1.0, 0.42, 0.08),
+	26: Color(0.92, 0.88, 0.82), 27: Color(0.76, 0.60, 1.0), 30: Color(1.0, 0.62, 0.24),
+	46: Color(0.62, 0.84, 1.0), 47: Color(0.60, 0.42, 1.0), 48: Color(1.0, 0.30, 0.20),
 }
 ## Level, deren Laserschranken hin und her fahren.
 const MOVING_LASERS: Array[int] = [8]
@@ -46,6 +48,8 @@ var chapter := 0
 var encounters: Array[Encounter] = []
 var active: Encounter
 var boss: Boss
+## Der Steuerstand mit dem letzten Countdown. Nur im letzten Level.
+var finale: FinalRepair
 ## In diesem Durchgang gefundene Energiekerne.
 var cores_found := 0
 
@@ -92,6 +96,8 @@ func _ready() -> void:
 	level.player.health.died.connect(_on_player_died)
 	hud = Hud.new(self)
 	add_child(hud)
+	if number == SaveData.LEVEL_COUNT:
+		_place_finale()
 	_skip_to_start()
 
 
@@ -101,6 +107,11 @@ func _ready() -> void:
 func begin() -> void:
 	if level.start_index < 0 and DisplayServer.get_name() != "headless":
 		await _play_intro()
+	if stage == Stage.FINALE:
+		Sound.play_music(&"boss", chapter)
+		Sound.play_ambience(chapter)
+		hud.radio(Story.FINALE.resumed)
+		return
 	stage = Stage.EXPLORE
 	Sound.play_music(&"explore", chapter)
 	Sound.play_ambience(chapter)
@@ -111,6 +122,8 @@ func get_objective() -> String:
 	match stage:
 		Stage.BOSS, Stage.BOSS_INTRO:
 			return "Besiege %s" % (boss.display_name if boss else "")
+		Stage.FINALE:
+			return finale.get_objective()
 		Stage.VICTORY:
 			return ""
 	if active:
@@ -129,6 +142,8 @@ func get_progress() -> float:
 
 ## Ort der Zielmarke. Vector3.INF = keine.
 func get_marker() -> Vector3:
+	if stage == Stage.FINALE:
+		return finale.get_marker()
 	if stage != Stage.EXPLORE:
 		return Vector3.INF
 	if active:
@@ -238,7 +253,10 @@ func _on_boss_phase_changed(phase: int) -> void:
 
 func _on_boss_defeated(_enemy: Enemy) -> void:
 	hud.hide_boss()
-	_win(boss.get_aim_position(), 2.8)
+	if finale:
+		_open_finale(boss.get_aim_position())
+	else:
+		_win(boss.get_aim_position(), 2.8)
 
 
 ## Belohnung, Jubel und Auswertung. [param pause] lässt die letzte Explosion ausklingen.
@@ -247,19 +265,99 @@ func _win(at: Vector3, pause: float) -> void:
 	Sound.play_music(&"", chapter)
 	level.player.health.heal(1000.0)
 	await get_tree().create_timer(pause, false).timeout
-	var cores := MAIN_BOSS_CORES if CampaignData.is_main_boss(number) else MINI_BOSS_CORES
-	pickups.scatter(Pickups.Kind.CORE, at, cores / 2)
-	_add_cores(cores - cores / 2)
+	_pay_boss(at)
 	Sound.play_music(&"victory", chapter)
 	hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
 	await get_tree().create_timer(4.2, false).timeout
 	await _play_victory()
 	GameSession.complete_level()
 	level_finished.emit()
-	if number == SaveData.LEVEL_COUNT:
-		await _play_ending()
-	else:
-		hud.show_results(self)
+	hud.show_results(self)
+
+
+func _pay_boss(at: Vector3) -> void:
+	var cores := MAIN_BOSS_CORES if CampaignData.is_main_boss(number) else MINI_BOSS_CORES
+	pickups.scatter(Pickups.Kind.CORE, at, cores / 2)
+	_add_cores(cores - cores / 2)
+
+
+# --- Finale -------------------------------------------------------------------
+
+func _place_finale() -> void:
+	finale = FinalRepair.new()
+	finale.position = level.path.arena
+	finale.rotation.y = level.path.arena_yaw
+	finale.machine = level.machine
+	finale.stand_reached.connect(_on_stand_reached)
+	finale.countdown_started.connect(_on_countdown_started)
+	finale.task_done.connect(func(index: int) -> void:
+		if index < Story.FINALE.tasks.size():
+			hud.radio([Story.FINALE.tasks[index]], true))
+	finale.failed.connect(_on_finale_failed)
+	finale.finished.connect(_on_finale_finished)
+	add_child(finale)
+	hud.show_countdown(finale)
+
+
+## Nach dem Sieg über ASTRAVORN: Belohnung, dann ist der Weg zur Steuerung frei.
+func _open_finale(at: Vector3) -> void:
+	stage = Stage.FINALE
+	Sound.play_music(&"", chapter)
+	level.player.health.heal(1000.0)
+	await get_tree().create_timer(2.8, false).timeout
+	_pay_boss(at)
+	hud.radio(_story.win, true)
+	await get_tree().create_timer(1.6, false).timeout
+	Sound.play_music(&"boss", chapter)
+	finale.open()
+
+
+## Eigener Speicherpunkt, damit ein Fehlschlag nicht den Bosskampf wiederholt.
+func _on_stand_reached() -> void:
+	level.player.health.heal(1000.0)
+	if GameSession.progress and GameSession.current_level > 0:
+		GameSession.progress.set_checkpoint(number, FinalRepair.SAVE_INDEX)
+		GameSession.save()
+	hud.toast("Steuerstand erreicht", "Fortschritt gespeichert")
+	hud.radio(Story.FINALE.stand, true)
+
+
+func _on_countdown_started() -> void:
+	hud.radio(Story.FINALE.start, true)
+	var left := get_tree().create_timer(FinalRepair.SECONDS - 20.0, false)
+	await left.timeout
+	if finale.state == FinalRepair.State.RUNNING and finale.time_left < 21.0:
+		hud.radio(Story.FINALE.hurry, true)
+
+
+## Die Zeit ist um: Lichtblitz, dann beginnt nur der Countdown von vorn.
+func _on_finale_failed() -> void:
+	if _is_resetting:
+		return
+	_is_resetting = true
+	level.player.is_controllable = false
+	Sound.play_ui(&"boss_down", 2.0)
+	level.camera.add_shake(1.6)
+	hud.show_meltdown()
+	await get_tree().create_timer(3.0, false).timeout
+	_reset()
+	level.player.health.heal(1000.0)
+	level.player.is_controllable = true
+	hud.fade(Color.TRANSPARENT, 0.6)
+	hud.radio(Story.FINALE.failed, true)
+	_is_resetting = false
+
+
+func _on_finale_finished() -> void:
+	stage = Stage.VICTORY
+	Sound.play_music(&"", chapter)
+	level.player.health.heal(1000.0)
+	GameSession.complete_level()
+	level_finished.emit()
+	var ending := Ending.new(self)
+	add_child(ending)
+	await ending.play()
+	GameSession.return_to_menu()
 
 
 # --- Zwischensequenzen --------------------------------------------------------
@@ -335,21 +433,6 @@ func _play_victory() -> void:
 	await cinematic.fly(points, func(_t: float) -> Vector3: return center + Vector3.UP * 1.25, 4.5)
 
 
-## Nach dem letzten Level: Funkspruch, Abspann, Hauptmenü.
-func _play_ending() -> void:
-	var player := level.player
-	hud.radio(Story.ENDING)
-	var center := level.path.arena
-	var points := PackedVector3Array()
-	for k in 7:
-		var angle := player.facing + k * 0.55
-		points.append(center + Vector3(-sin(angle), 0, -cos(angle)) * (10.0 + k * 2.0) + Vector3.UP * (3.0 + k * 1.5))
-	cinematic.begin()
-	await cinematic.fly(points, func(t: float) -> Vector3: return player.global_position.lerp(center + Vector3.UP * 7.0, t) + Vector3.UP, 34.0)
-	await hud.play_credits()
-	GameSession.return_to_menu()
-
-
 func _end_cinematic() -> void:
 	cinematic.end()
 	hud.hide_card()
@@ -398,6 +481,11 @@ func _reset() -> void:
 		boss.dismiss()
 		boss = null
 		hud.hide_boss()
+	if stage == Stage.FINALE:
+		if finale.state != FinalRepair.State.OPEN:
+			finale.make_ready()
+		level.respawn_player()
+		return
 	stage = Stage.EXPLORE
 	Sound.play_music(&"explore", chapter)
 	level.respawn_player()
@@ -424,7 +512,9 @@ func get_respawn() -> Variant:
 		for option in active.spot.spawns:
 			if option.distance_to(active.global_position) < at.distance_to(active.global_position):
 				at = option
-	elif stage == Stage.BOSS:
+	elif stage == Stage.FINALE and finale.state != FinalRepair.State.LOCKED:
+		return finale.get_entry()
+	elif stage in [Stage.BOSS, Stage.FINALE]:
 		var inward := level.path.arena - Vector3(layout.gate.x, level.path.arena.y, layout.gate.z)
 		at = level.path.arena - inward.normalized() * level.path.arena_radius * 0.6
 	if at.is_equal_approx(Vector3.INF):
@@ -483,6 +573,8 @@ func _place_props() -> void:
 	for k in path.holograms.size():
 		var look := path.hologram_kinds[k]
 		add_child(Hologram.create(int(look.x) as Hologram.Kind, _to_point(path.holograms[k]), path.holograms[k].w, look.y))
+	for zone in path.debris:
+		add_child(DebrisFall.create(_to_point(zone), zone.w))
 	for spot in layout.patrols:
 		_place_patrol(spot)
 	_gate = Barrier.wall(GATE_WIDTH, CHAPTER_COLORS[chapter])
@@ -591,6 +683,10 @@ func _skip_to_start() -> void:
 	for k in level.start_index + 1:
 		_beacons[k].activate(true)
 	_progress = from
+	if level.starts_finale:
+		stage = Stage.FINALE
+		finale.make_ready()
+		level.respawn_player()
 
 
 # --- Ereignisse ---------------------------------------------------------------

@@ -5,8 +5,8 @@ extends CanvasLayer
 var _director: LevelDirector
 var _menu := PanelContainer.new()
 var _workshop: WorkshopMenu
-var _next := Button.new()
-var _shop := Button.new()
+var _next := MenuEntry.new()
+var _shop := MenuEntry.new()
 
 
 func _init(director: LevelDirector) -> void:
@@ -26,7 +26,7 @@ func _ready() -> void:
 	box.add_theme_constant_override(&"separation", 14)
 	_menu.add_child(box)
 	_add(box, "LEVEL GESCHAFFT", &"SectionLabel")
-	_add(box, GameSession.CAMPAIGN.get_level(_director.number).get_display_name(), &"HeadingLabel")
+	_add(box, GameSession.CAMPAIGN.get_level(_director.number).get_display_name().to_upper(), &"HeadingLabel")
 	var progress := GameSession.progress
 	var seconds := int(GameSession.level_time)
 	_add_row(box, "Zeit", "%d:%02d" % [seconds / 60, seconds % 60])
@@ -40,16 +40,16 @@ func _ready() -> void:
 		if weapon.unlock_level > _director.number and weapon.unlock_level <= next:
 			_add(box, "Neue Waffe freigeschaltet: %s" % weapon.display_name, &"WarningLabel")
 	_next.name = "Next"
-	_next.text = "Nächstes Level"
+	_next.text = "NÄCHSTES LEVEL"
 	_next.visible = next > 0
 	_next.pressed.connect(GameSession.play_level.bind(next))
 	box.add_child(_next)
 	_shop.name = "Workshop"
-	_shop.text = "Werkstatt"
+	_shop.text = "WERKSTATT"
 	_shop.pressed.connect(_open_workshop)
 	box.add_child(_shop)
-	var quit := Button.new()
-	quit.text = "Hauptmenü"
+	var quit := MenuEntry.new()
+	quit.text = "HAUPTMENÜ"
 	quit.pressed.connect(GameSession.return_to_menu)
 	box.add_child(quit)
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

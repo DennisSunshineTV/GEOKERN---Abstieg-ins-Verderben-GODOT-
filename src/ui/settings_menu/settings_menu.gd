@@ -46,6 +46,8 @@ func focus_first() -> void:
 
 func _add_heading(text: String) -> void:
 	var label := Label.new()
-	label.text = text
+	label.text = text.to_upper()
 	label.theme_type_variation = &"SectionLabel"
+	label.custom_minimum_size.y = 50.0
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_rows.add_child(label)

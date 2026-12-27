@@ -4,6 +4,7 @@ extends SceneTree
 ##
 ## godot --headless --path . --script res://tools/bake_level.gd -- 1
 ## Die Kulisse des Hauptmenüs: -- menu
+## Die Maschine GEOKERN und die Erdschichten der Schlusssequenz: -- geokern [Stück]
 
 func _initialize() -> void:
 	_bake.call_deferred(OS.get_cmdline_user_args())
@@ -14,7 +15,7 @@ func _bake(arguments: PackedStringArray) -> void:
 		printerr("Levelnummer fehlt, zum Beispiel: -- 1")
 		quit(1)
 		return
-	var id := "level_%s" % (arguments[0] if arguments[0] == "menu" else arguments[0].lpad(2, "0"))
+	var id := "level_%s" % (arguments[0].lpad(2, "0") if arguments[0].is_valid_int() else arguments[0])
 	var started := Time.get_ticks_msec()
 	var host := Node3D.new()
 	root.add_child(host)
@@ -22,11 +23,22 @@ func _bake(arguments: PackedStringArray) -> void:
 	var baker := LevelBaker.new()
 	var script: GDScript = load("res://tools/levels/%s.gd" % id)
 	var plan: Object = script.new()
+	if not plan.has_method(&"build"):
+		# Nur bewegliche Stücke mit eigenem Ordner.
+		host.free()
+		DirAccess.make_dir_recursive_absolute(plan.FOLDER)
+		for part: String in plan.get_parts():
+			if arguments.size() == 1 or part in arguments:
+				await _bake_part(script.new(), part, "%s/%s.scn" % [plan.FOLDER, part])
+		quit()
+		return
 	plan.build(geometry, baker)
 	var built := Time.get_ticks_msec()
-	var environment := await baker.bake(geometry, host)
-
 	var folder := "res://src/levels/%s" % id
+	var has_own_path := baker.path != null
+	if not has_own_path and ResourceLoader.exists("%s/%s_path.tres" % [folder, id]):
+		baker.path = load("%s/%s_path.tres" % [folder, id])
+	var environment := await baker.bake(geometry, host)
 	var path := "%s/%s_environment.scn" % [folder, id]
 	if &"TARGET" in script.get_script_constant_map():
 		# Reine Kulisse ohne Spieler braucht keine Kollision.
@@ -37,7 +49,7 @@ func _bake(arguments: PackedStringArray) -> void:
 	scene.pack(environment)
 	var error := ResourceSaver.save(scene, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s: %s" % [path, error_string(error)])
-	if baker.path:
+	if has_own_path:
 		ResourceSaver.save(baker.path, "%s/%s_path.tres" % [folder, id])
 	print("%d Vertices, %d Teilstücke, %d Kollisionskörper, %d Lampen" % [
 			geometry.get_vertex_count(), geometry.chunks.size(), geometry.solids.size(),

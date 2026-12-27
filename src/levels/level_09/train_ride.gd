@@ -1,5 +1,5 @@
 class_name TrainRide
-extends Node3D
+extends LevelRide
 ## Fahrt des Tiefenexpress: Der Zug steht, der Tunnel zieht vorbei. Stücke, die hinten
 ## aus dem Bild sind, kommen vorn wieder an.
 ##
@@ -7,9 +7,6 @@ extends Node3D
 ## aus. Dazu gehören Funken, vorbeihuschende Lampen, Steinschlag und Fahrgeräusch.
 
 const LENGTH := 60.0
-const TOP_SPEED := 27.0
-const ACCELERATION := 3.4
-const BRAKING := 5.0
 ## Abstand der Lampen im Tunnel.
 const LAMP_STEP := 12.0
 const ROCKS := 7
@@ -25,27 +22,18 @@ const SPARK := preload("res://src/levels/level_09/spark.gdshader")
 ## Quellen der Funken an den Rädern.
 @export var spark_spots: PackedVector3Array = []
 @export var rock_material: Material
-@export var rumble: AudioStream
 
-var speed := 0.0
-
-var _level: Level
 var _segments: Array[Node3D] = []
 var _travel := 0.0
-var _is_running := false
-var _is_bound := false
 var _sparks := ShaderMaterial.new()
 var _lamp := OmniLight3D.new()
-var _voice := AudioStreamPlayer.new()
 var _rocks: Array[MeshInstance3D] = []
 var _falls: Array[Vector3] = []
 var _next_rock := 6.0
 
 
 func _ready() -> void:
-	# Bewegt sich in _process, zwischen Physikschritten gibt es nichts zu glätten.
-	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
-	_level = get_parent() as Level
+	super()
 	for k in count:
 		var piece := pieces[k % pieces.size()].instantiate() as Node3D
 		add_child(piece)
@@ -56,51 +44,13 @@ func _ready() -> void:
 	_lamp.omni_range = 17.0
 	_lamp.light_cull_mask = 2
 	add_child(_lamp)
-	if rumble is AudioStreamWAV:
-		var loop: AudioStreamWAV = rumble.duplicate()
-		loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		loop.loop_end = int(loop.get_length() * loop.mix_rate)
-		_voice.stream = loop
-		_voice.bus = &"SFX"
-		_voice.volume_db = -60.0
-		add_child(_voice)
 	_place(0.0)
 
 
-## Lässt den Zug anfahren. [param at_once] beim Fortsetzen mitten im Level.
-func depart(at_once := false) -> void:
-	_is_running = true
-	if at_once:
-		speed = TOP_SPEED
-	if _voice.stream and not _voice.playing:
-		_voice.play()
-
-
-func _process(delta: float) -> void:
-	if not _is_bound:
-		_bind()
-	var is_over := _level.director != null and _level.director.stage == LevelDirector.Stage.VICTORY
-	var goal := TOP_SPEED if _is_running and not is_over else 0.0
-	speed = move_toward(speed, goal, (ACCELERATION if goal > speed else BRAKING) * delta)
-	var share := speed / TOP_SPEED
-	_sparks.set_shader_parameter(&"strength", share)
-	if _voice.playing:
-		_voice.volume_db = lerpf(-34.0, -13.0, sqrt(share))
-		_voice.pitch_scale = lerpf(0.55, 1.0, share)
-	_place(speed * delta)
+func _advance(step: float, delta: float) -> void:
+	_sparks.set_shader_parameter(&"strength", speed / top_speed)
+	_place(step)
 	_move_rocks(delta)
-
-
-func _bind() -> void:
-	var director := _level.director
-	if director == null or director.encounters.is_empty():
-		return
-	_is_bound = true
-	var first := director.encounters[0]
-	if first.state == Encounter.State.DONE:
-		depart(true)
-	else:
-		first.finished.connect(func(_encounter: Encounter) -> void: depart())
 
 
 func _place(step: float) -> void:
@@ -174,7 +124,7 @@ func _create_rock() -> ArrayMesh:
 ## Brocken lösen sich vor dem Zug aus der Decke und schlagen neben ihm ein. Sie treffen
 ## niemanden, das Deck bleibt immer frei.
 func _move_rocks(delta: float) -> void:
-	if speed > TOP_SPEED * 0.8 and _level.player:
+	if speed > top_speed * 0.8 and _level.player:
 		_next_rock -= delta
 		if _next_rock <= 0.0:
 			_next_rock = randf_range(ROCK_PAUSE.x, ROCK_PAUSE.y)

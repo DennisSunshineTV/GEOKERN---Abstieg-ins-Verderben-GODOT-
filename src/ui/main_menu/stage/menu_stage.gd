@@ -19,11 +19,12 @@ const SUN_COLOR := Color(1.0, 0.76, 0.52)
 const DERRICK := Vector3(8.0, 0.0, -176.0)
 const DERRICK_HEIGHT := 61.0
 
-## Standort, Blickziel, Öffnungswinkel, Unschärfe.
+## Standort, Blickziel, Öffnungswinkel, Unschärfe. „mission“ steht vor der Figur, dort
+## braucht die Seite die ganze Breite.
 const VIEWS: Dictionary[StringName, Array] = {
-	&"main": [Vector3(0.0, 1.22, 0.0), Vector3(0.0, 1.42, -3.0), 34.0, 4.5],
-	&"mission": [Vector3(-0.5, 1.7, -0.6), Vector3(-0.75, 1.98, -3.6), 40.0, 9.0],
-	&"workshop": [Vector3(0.25, 1.38, -1.5), Vector3(0.02, 1.33, -3.05), 34.0, 9.0],
+	&"main": [Vector3(0.08, 1.46, -0.98), Vector3(0.03, 1.535, -3.0), 31.5, 4.5],
+	&"mission": [Vector3(-0.45, 1.8, -3.5), Vector3(-0.8, 2.25, -6.5), 42.0, 5.0],
+	&"workshop": [Vector3(0.0, 1.32, -0.7), Vector3(-0.40, 1.30, -3.05), 34.0, 5.0],
 }
 const VIEW_SPEED := 3.6
 
@@ -132,6 +133,7 @@ func _add_figure() -> void:
 		stage = GameSession.CAMPAIGN.get_chapter_index(GameSession.progress.last_played_level)
 	_model.set_modules(maxi(stage, 0))
 	_model.set_visibility(1.0)
+	_model.set_head_detail(6.0)
 	_weapon = WEAPON.instantiate()
 	_model.add_child(_weapon)
 
@@ -178,6 +180,8 @@ func _add_sun() -> void:
 	_sun.light_energy = 2.5
 	_sun.shadow_enabled = true
 	_sun.shadow_opacity = 0.95
+	# Sonst liegt die Grenze der ersten Schattenstufe als gerade Kante quer über der Straße.
+	_sun.directional_shadow_blend_splits = true
 	# Bei so tiefer Sonne entsteht sonst an der Schattengrenze eine helle Naht.
 	_sun.directional_shadow_pancake_size = 150.0
 	add_child(_sun)
@@ -200,11 +204,11 @@ func _add_environment() -> void:
 	authored.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	authored.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	authored.ambient_light_color = Color(0.56, 0.62, 0.70)
-	authored.ambient_light_energy = 1.35
+	authored.ambient_light_energy = 0.95
 	authored.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	authored.tonemap_mode = Environment.TONE_MAPPER_ACES
 	authored.tonemap_white = 6.0
-	authored.ssao_enabled = true
+	# Ohne SSAO: Es würde erst nach der Unschärfe gerechnet und zeichnete dort Sprenkel.
 	authored.glow_enabled = true
 	authored.glow_intensity = 0.45
 	authored.glow_bloom = 0.02
@@ -227,11 +231,13 @@ func _add_environment() -> void:
 	tree_exiting.connect(func() -> void: Graphics.preset_changed.disconnect(refresh))
 
 
-## Nur für die Figur: Lichtsaum von der Sonnenseite, schwaches kühles Licht auf dem Gesicht.
+## Nur für die Figur, wie im Vorbild docs/referenz/taven_rhyl.png: kühler Himmel von links,
+## warmer Feuerschein von rechts, dazu ein Licht von schräg oben, das das Gesicht formt.
 func _add_lights() -> void:
-	_add_spot(Vector3(-1.9, 1.7, -1.7), SUN_COLOR, 9.0, 1.25)
-	_add_spot(Vector3(1.7, 1.4, -1.5), Color(1.0, 0.62, 0.36), 4.0, 1.2)
-	_add_spot(Vector3(-1.9, 0.9, 2.6), Color(0.66, 0.80, 1.0), 2.1, 1.35)
+	_add_spot(Vector3(-1.9, 1.9, -1.0), Color(0.58, 0.86, 1.0), 4.6, 1.45)
+	_add_spot(Vector3(2.0, 1.9, -1.0), Color(1.0, 0.70, 0.46), 4.6, 1.40)
+	_add_spot(Vector3(1.8, 2.7, 1.5), Color(1.0, 0.86, 0.72), 2.4, 1.45)
+	_share_shadow_map()
 	_flash.light_color = Color(1.0, 0.55, 0.22)
 	_flash.omni_range = 7.0
 	_flash.light_cull_mask = FIGURE_LAYER
@@ -239,13 +245,32 @@ func _add_lights() -> void:
 	add_child(_flash)
 
 
+## Gibt jeder der drei Lampen ein ganzes Viertel der Schattenkarte statt nur eines Sechzehntels.
+## Sonst sind die Schatten im Gesicht klobig. Die Level erhalten ihre Aufteilung zurück.
+func _share_shadow_map() -> void:
+	var view := get_viewport()
+	var before: Array[Viewport.PositionalShadowAtlasQuadrantSubdiv] = []
+	for quadrant in 3:
+		before.append(view.get_positional_shadow_atlas_quadrant_subdiv(quadrant))
+		view.set_positional_shadow_atlas_quadrant_subdiv(quadrant, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1)
+	tree_exiting.connect(func() -> void:
+		for quadrant in 3:
+			view.set_positional_shadow_atlas_quadrant_subdiv(quadrant, before[quadrant]))
+
+
 func _add_spot(offset: Vector3, color: Color, energy: float, aim: float) -> void:
 	var light := SpotLight3D.new()
 	light.light_color = color
 	light.light_energy = energy
 	light.spot_range = 7.0
-	light.spot_angle = 36.0
+	# Eng auf den Oberkörper gerichtet, damit die Schatten im Gesicht fein bleiben
+	light.spot_angle = 23.0
+	light.shadow_blur = 1.6
 	light.light_cull_mask = FIGURE_LAYER
+	# Ohne Schatten schiene das Gegenlicht durch den Kopf bis auf die Nase.
+	light.shadow_enabled = true
+	light.shadow_bias = 0.02
+	light.shadow_normal_bias = 0.6
 	add_child(light)
 	light.look_at_from_position(FIGURE + offset, FIGURE + Vector3.UP * aim)
 

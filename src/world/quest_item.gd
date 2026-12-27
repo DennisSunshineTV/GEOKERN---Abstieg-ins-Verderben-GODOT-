@@ -10,6 +10,9 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"signal_fragment": preload("res://src/world/models/signal_fragment.scn"),
 	&"blueprint": preload("res://src/world/models/blueprint.scn"),
 	&"heat_module": preload("res://src/world/models/heat_module.scn"),
+	&"pressure_module": preload("res://src/world/models/pressure_module.scn"),
+	&"record": preload("res://src/world/models/record.scn"),
+	&"authority_key": preload("res://src/world/models/authority_key.scn"),
 }
 const REACH := 1.5
 const COLOR := Color(1.0, 0.62, 0.15)

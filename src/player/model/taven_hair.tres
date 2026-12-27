@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/player/model/taven_hair.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://src/player/model/hair_strands.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/hair_strands = ExtResource("2")

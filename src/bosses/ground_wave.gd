@@ -1,6 +1,7 @@
 class_name GroundWave
 extends Node3D
-## Druckwelle, die als Ring über den Boden läuft. Man überspringt sie.
+## Druckwelle, die als Ring über den Boden läuft, nach außen oder auf die Mitte zu. Man
+## überspringt sie.
 
 const HEIGHT := 0.75
 
@@ -9,6 +10,7 @@ var _reach := 30.0
 var _damage := 15.0
 var _radius := 0.5
 var _has_hit := false
+var _is_inward := false
 var _ring := MeshInstance3D.new()
 
 
@@ -20,6 +22,14 @@ static func spawn(at: Vector3, speed: float, reach: float, damage: float, color:
 	wave.position = at
 	Battle.current.add_child(wave)
 	wave._ring.set_instance_shader_parameter(&"shield_color", color)
+	return wave
+
+
+## Welle, die bei [param reach] beginnt und sich auf [param at] zusammenzieht.
+static func spawn_inward(at: Vector3, speed: float, reach: float, damage: float, color: Color) -> GroundWave:
+	var wave := spawn(at, speed, reach, damage, color)
+	wave._is_inward = true
+	wave._radius = reach
 	return wave
 
 
@@ -44,10 +54,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_radius += _speed * delta
+	_radius += _speed * delta * (-1.0 if _is_inward else 1.0)
 	_ring.scale = Vector3(_radius, HEIGHT * minf(1.0, (_reach - _radius) * 0.4 + 0.05), _radius)
 	_ring.position.y = _ring.scale.y * 0.5
-	if _radius > _reach:
+	if _radius > _reach or _radius < 0.6:
 		queue_free()
 		return
 	if _has_hit:
@@ -57,4 +67,4 @@ func _process(delta: float) -> void:
 	var gap := absf(Vector2(offset.x, offset.z).length() - _radius)
 	if gap < 0.3 + _speed * delta and offset.y < HEIGHT * 0.8 and offset.y > -1.0:
 		_has_hit = player.take_hit(Hit.create(Hit.Team.ENEMY, _damage, player.global_position + Vector3.UP,
-				Vector3(offset.x, 0, offset.z).normalized(), 7.0))
+				Vector3(offset.x, 0, offset.z).normalized() * (-1.0 if _is_inward else 1.0), 7.0))

@@ -34,8 +34,12 @@ var battle: Battle
 var camera: PlayerCamera
 ## Null auf dem Testgelände und in Laufweg-Tests.
 var director: LevelDirector
+## Die Maschine GEOKERN, falls sie in diesem Level zu sehen ist.
+var machine: GeokernMachine
 ## Rücksetzpunkt, an dem ein angefangenes Level fortgesetzt wird. -1 = von vorn.
 var start_index := -1
+## Fortsetzung am Steuerstand von Level 50, siehe [FinalRepair].
+var starts_finale := false
 
 var _authored_environment: Environment
 var _checkpoints: Array[Transform3D] = []
@@ -53,13 +57,23 @@ func _ready() -> void:
 		add_child(FilmLook.create(film_look, sun))
 	for environment: LevelEnvironment in find_children("*", "LevelEnvironment", false):
 		_checkpoints = environment.checkpoints
-	start_index = mini(GameSession.take_start_index(), _checkpoints.size() - 1)
+	var wanted := GameSession.take_start_index()
+	starts_finale = wanted >= FinalRepair.SAVE_INDEX and GameSession.current_level == SaveData.LEVEL_COUNT
+	start_index = mini(wanted, _checkpoints.size() - 1)
 	_reached = start_index
 	battle = Battle.new()
 	add_child(battle)
 	if path:
 		for k in path.belt_motion.size():
 			add_child(ConveyorBelt.create(path.belts[k * 2], path.belts[k * 2 + 1], path.belt_motion[k]))
+		for k in path.crumbles.size():
+			var spot := path.crumbles[k]
+			add_child(CrumblingPlate.create(Vector3(spot.x, spot.y, spot.z), spot.w, path.crumble_kinds[k] as CrumblingPlate.Kind))
+		for k in path.magnets.size():
+			var spot := path.magnets[k]
+			add_child(MagnetBlock.create(Vector3(spot.x, spot.y, spot.z), spot.w, path.magnet_motion[k].x, path.magnet_motion[k].y))
+	if path and path.machine.w > 0.0:
+		_add_machine()
 	_spawn_player()
 	if with_gameplay and path and GameSession.current_level > 0:
 		_create_director()
@@ -128,6 +142,14 @@ func _spawn_player() -> void:
 	Upgrades.apply(player, GameSession.progress)
 	player.model.set_modules(GameSession.CAMPAIGN.get_chapter_index(GameSession.current_level))
 	respawn_player()
+
+
+func _add_machine() -> void:
+	machine = GeokernMachine.new()
+	machine.position = Vector3(path.machine.x, path.machine.y, path.machine.z)
+	machine.scale = Vector3.ONE * path.machine.w
+	machine.has_lightning = with_gameplay
+	add_child(machine)
 
 
 func _create_director() -> void:

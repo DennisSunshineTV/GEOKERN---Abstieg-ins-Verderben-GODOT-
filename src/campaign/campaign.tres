@@ -166,31 +166,37 @@ scene_path = "res://src/levels/level_24/level_24.tscn"
 script = ExtResource("2")
 number = 25
 title = "Aschestollen"
+scene_path = "res://src/levels/level_25/level_25.tscn"
 
 [sub_resource type="Resource" id="level_26"]
 script = ExtResource("2")
 number = 26
 title = "Kühladern"
+scene_path = "res://src/levels/level_26/level_26.tscn"
 
 [sub_resource type="Resource" id="level_27"]
 script = ExtResource("2")
 number = 27
 title = "Glasgrenze"
+scene_path = "res://src/levels/level_27/level_27.tscn"
 
 [sub_resource type="Resource" id="level_28"]
 script = ExtResource("2")
 number = 28
 title = "Seismisches Feld"
+scene_path = "res://src/levels/level_28/level_28.tscn"
 
 [sub_resource type="Resource" id="level_29"]
 script = ExtResource("2")
 number = 29
 title = "Thermischer Knoten"
+scene_path = "res://src/levels/level_29/level_29.tscn"
 
 [sub_resource type="Resource" id="level_30"]
 script = ExtResource("2")
 number = 30
 title = "Druckschwelle"
+scene_path = "res://src/levels/level_30/level_30.tscn"
 
 [sub_resource type="Resource" id="chapter_3"]
 script = ExtResource("1")
@@ -227,31 +233,37 @@ scene_path = "res://src/levels/level_34/level_34.tscn"
 script = ExtResource("2")
 number = 35
 title = "Zerscherter Ring"
+scene_path = "res://src/levels/level_35/level_35.tscn"
 
 [sub_resource type="Resource" id="level_36"]
 script = ExtResource("2")
 number = 36
 title = "Druckschatten"
+scene_path = "res://src/levels/level_36/level_36.tscn"
 
 [sub_resource type="Resource" id="level_37"]
 script = ExtResource("2")
 number = 37
 title = "Polarknoten"
+scene_path = "res://src/levels/level_37/level_37.tscn"
 
 [sub_resource type="Resource" id="level_38"]
 script = ExtResource("2")
 number = 38
 title = "Die blinde Kammer"
+scene_path = "res://src/levels/level_38/level_38.tscn"
 
 [sub_resource type="Resource" id="level_39"]
 script = ExtResource("2")
 number = 39
 title = "Sektor Null"
+scene_path = "res://src/levels/level_39/level_39.tscn"
 
 [sub_resource type="Resource" id="level_40"]
 script = ExtResource("2")
 number = 40
 title = "Kernabstieg"
+scene_path = "res://src/levels/level_40/level_40.tscn"
 
 [sub_resource type="Resource" id="chapter_4"]
 script = ExtResource("1")
@@ -288,31 +300,37 @@ scene_path = "res://src/levels/level_44/level_44.tscn"
 script = ExtResource("2")
 number = 45
 title = "Zerfallener Reaktorring"
+scene_path = "res://src/levels/level_45/level_45.tscn"
 
 [sub_resource type="Resource" id="level_46"]
 script = ExtResource("2")
 number = 46
 title = "Notkühlung"
+scene_path = "res://src/levels/level_46/level_46.tscn"
 
 [sub_resource type="Resource" id="level_47"]
 script = ExtResource("2")
 number = 47
 title = "Energiefalle"
+scene_path = "res://src/levels/level_47/level_47.tscn"
 
 [sub_resource type="Resource" id="level_48"]
 script = ExtResource("2")
 number = 48
 title = "Befehlsarchiv"
+scene_path = "res://src/levels/level_48/level_48.tscn"
 
 [sub_resource type="Resource" id="level_49"]
 script = ExtResource("2")
 number = 49
 title = "Letzter Zugang"
+scene_path = "res://src/levels/level_49/level_49.tscn"
 
 [sub_resource type="Resource" id="level_50"]
 script = ExtResource("2")
 number = 50
 title = "Die letzte Sekunde"
+scene_path = "res://src/levels/level_50/level_50.tscn"
 
 [sub_resource type="Resource" id="chapter_5"]
 script = ExtResource("1")

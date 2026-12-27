@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_child(_model)
 	_model.global_transform = global_transform
 	_model.set_shadows(false)
+	_model.set_reach(70.0)
 	_model.set_tint(Color(color, 1.0))
 
 

@@ -13,11 +13,12 @@ var rate: Array[float] = [5.0, 5.0]
 var pole := Vector3(0.9, 0.5, 0.6)
 
 
-func _init(model: MachineModel, upper: float, lower: float, p_shoulder: Vector3, p_rest: Vector3) -> void:
+## [param first] ist die Nummer des linken Arms, für Bosse mit mehreren Armpaaren.
+func _init(model: MachineModel, upper: float, lower: float, p_shoulder: Vector3, p_rest: Vector3, first := 0) -> void:
 	shoulder = p_shoulder
 	rest = p_rest
 	for side in 2:
-		limbs.append(Limb.new(model, "Arm%d" % side, upper, lower))
+		limbs.append(Limb.new(model, "Arm%d" % (first + side), upper, lower))
 		now[side] = mirror(rest, side)
 	relax()
 

@@ -326,6 +326,47 @@ func arc(radius: float, turn: float, width := 6.0) -> Vector3:
 	return center
 
 
+## Zone mit dichtem Dunst um den Punkt [param ahead] Meter vor dem Anschluss.
+func haze(ahead: float, radius: float) -> void:
+	var spot := at(0, ahead)
+	path.haze.append(Vector4(spot.x, spot.y, spot.z, radius))
+
+
+## Zone, in der Druckwellen auftreten, um den Punkt [param ahead] Meter vor dem Anschluss.
+func pressure(ahead: float, radius: float) -> void:
+	var spot := at(0, ahead)
+	path.pressure.append(Vector4(spot.x, spot.y, spot.z, radius))
+
+
+## Zone mit herabstürzenden Trümmern um den Punkt [param ahead] Meter vor dem Anschluss.
+func debris(ahead: float, radius: float) -> void:
+	var spot := at(0, ahead)
+	path.debris.append(Vector4(spot.x, spot.y, spot.z, radius))
+
+
+## Schutzfeld gegen Druckwellen. Mit [param shifts] wechselt es sich mit anderen ab.
+func shelter(center: Vector3, radius := 3.4, shifts := false) -> void:
+	path.shelters.append(Vector4(center.x, center.y, center.z, radius))
+	path.shelter_shifts.append(1 if shifts else 0)
+
+
+## Metallblock, der quer zum Weg pendelt. Neben ihm müssen auf einer Seite 1,3 m frei bleiben.
+func magnet(ahead: float, swing: float, phase := 0.0) -> void:
+	var spot := at(0, ahead)
+	path.magnets.append(Vector4(spot.x, spot.y, spot.z, yaw))
+	path.magnet_motion.append(Vector2(swing, phase))
+
+
+## Platte, die kurz nach dem Betreten wegbricht. [param rise] hebt sie an.
+func crumble(kind := CrumblingPlate.Kind.GLASS, rise := 0.0) -> void:
+	position += Vector3.UP * rise
+	var center := at(0, CrumblingPlate.SIZE * 0.5)
+	path.crumbles.append(Vector4(center.x, center.y, center.z, yaw))
+	path.crumble_kinds.append(kind)
+	_mark(center)
+	position = at(0, CrumblingPlate.SIZE)
+
+
 ## Dach eines Zugwagens. Davor bleibt die Kupplung als Lücke.
 func car(length := 18.0, gear := 0, engine := false) -> void:
 	var center := at(0, length * 0.5)

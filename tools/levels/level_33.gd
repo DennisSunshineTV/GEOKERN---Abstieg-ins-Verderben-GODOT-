@@ -14,6 +14,8 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.65
 	baker.min_sky = 0.30
 	baker.damp = 0.5
+	baker.dress = LevelDresser.outpost()
+	baker.ground_cover = Color(0.20, 0.19, 0.165, 0.44)
 	baker.wet = 0.8
 
 	_approach()

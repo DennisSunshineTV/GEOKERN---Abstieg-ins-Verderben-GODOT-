@@ -7,7 +7,7 @@ extends RefCounted
 ## (siehe [method push]), Texturen liegen ebenfalls in Metern an.
 
 enum Surface { CONCRETE, STEEL, PLATES, GRATE, ROCK, ASPHALT, PAINT, FOLIAGE, GLOW, GLASS,
-		BEAM, ENERGY, CRYSTAL, WATER, PANE, FALL, ARMOR, MAGMA, LEAVES, RUST, SOIL, SIGN }
+		BEAM, ENERGY, CRYSTAL, WATER, PANE, FALL, ARMOR, MAGMA, LEAVES, RUST, SOIL, SIGN, SHAFT }
 
 ## Kantenlänge der Teilstücke. Was außerhalb des Bildes liegt, wird nicht gezeichnet.
 const CHUNK := 28.0
@@ -59,6 +59,9 @@ class Solid:
 	var shape: Shape3D
 
 
+## Kantenlänge der Teilstücke. Wo man weit sieht, sparen größere Stücke mehr Draw Calls,
+## als sie Dreiecke kosten. Kleinteile und Kollision bleiben beim Raster [constant CHUNK].
+var chunk_size := CHUNK
 var chunks: Dictionary[Vector3i, Chunk] = {}
 var faces: Array[Face] = []
 var lamps: Array[Lamp] = []
@@ -432,6 +435,25 @@ func sheet(surface: Surface, p: Array[Vector3], c: Array[Color], nu := 2, nv := 
 			chunk.indices.append_array([k, k + nu + 1, k + nu + 2, k, k + nu + 2, k + 1])
 
 
+## Lichtkegel zwischen zwei Punkten. Die Fläche dreht sich im Shader zur Kamera (siehe
+## shaft.gdshader), deshalb liegen alle Punkte zunächst auf der Achse.
+func shaft(foot: Vector3, top: Vector3, foot_radius: float, top_radius: float, color: Color) -> void:
+	var chunk := _get_chunk(Surface.SHAFT, (foot + top) * 0.5)
+	var axis := (_transform.basis * (top - foot)).normalized()
+	var seed_value := fposmod(foot.x * 0.37 + foot.z * 0.73, 1.0)
+	var steps := 10
+	for k in steps + 1:
+		var t := float(k) / steps
+		for side: float in [-1.0, 1.0]:
+			chunk.positions.append(_transform * foot.lerp(top, t))
+			chunk.normals.append(axis)
+			chunk.colors.append(Color(color, seed_value))
+			chunk.uvs.append(Vector2(side * lerpf(foot_radius, top_radius, t), t))
+		if k < steps:
+			var start := chunk.positions.size() - 2
+			chunk.indices.append_array([start, start + 1, start + 3, start, start + 3, start + 2])
+
+
 ## Felsfläche aus einem Gitter. [param at] liefert zu (i, j) den Punkt. Sichtbar ist die
 ## Seite, von der aus i nach rechts und j nach oben zählt. Felder, für die [param skip]
 ## zur Mitte true liefert, bleiben offen. Die Kollision folgt dem groben Gitter, sichtbar
@@ -510,6 +532,8 @@ func _add_rock_relief(grid: Array[PackedVector3Array], open: Dictionary[Vector2i
 			var near := Vector2i(roundi(float(i) / fine), roundi(float(j) / fine))
 			var k := j * width + i
 			var amount := 0.15 if calm.has(near) else clampf(cell / 2.6, 0.7, 1.6)
+			# Begehbare Kuppen bleiben auf Höhe der Kollision, sonst sinken Füße ein.
+			amount *= lerpf(1.0, 0.04, smoothstep(0.35, 0.80, smooth[k].y))
 			var source := j * width if is_closed and i == width - 1 else k
 			shifted[k] = shifted[source] if source != k else points[k] + smooth[k] * get_rock_relief(points[k]) * amount
 	var normals := _get_grid_normals(shifted, width, rows, is_closed)
@@ -740,7 +764,8 @@ func _add_solid(transform: Transform3D, shape: Shape3D) -> void:
 func _get_chunk(surface: Surface, center: Vector3) -> Chunk:
 	var world := _transform * center
 	var layer := surface + (Surface.size() if is_detail else 0)
-	var key := Vector3i(floori(world.x / CHUNK), floori(world.z / CHUNK), layer)
+	var size := CHUNK if is_detail else chunk_size
+	var key := Vector3i(floori(world.x / size), floori(world.z / size), layer)
 	if not chunks.has(key):
 		chunks[key] = Chunk.new()
 		chunks[key].surface = surface

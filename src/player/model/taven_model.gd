@@ -4,6 +4,7 @@ extends Skeleton3D
 
 const MESH := preload("res://src/player/model/taven_mesh.res")
 const MATERIAL := preload("res://src/player/model/taven_material.tres")
+const HEAD := preload("res://src/player/model/taven_head.res")
 const Bone := TavenRig.Bone
 
 ## Höhe des Punkts, um den sich die Figur beim Rollen überschlägt.
@@ -23,11 +24,14 @@ const CONTACT_POINTS: Array[Array] = [
 
 
 var _modules: MeshInstance3D
+var _head: MeshInstance3D
 
 
 func _init() -> void:
 	TavenRig.build(self)
-	_add_body(MESH)
+	_add_body(MESH).material_override = MATERIAL
+	# Kopf und Haar bringen eigene Materialien mit.
+	_head = _add_body(HEAD)
 
 
 ## Zeigt die Schutzmodule des Anzugs. [param stage] 0 = keine, 1 bis 4 = Kapitel II bis V.
@@ -37,6 +41,12 @@ func set_modules(stage: int) -> void:
 		_modules = null
 	if stage > 0:
 		_modules = _add_body(load("res://src/player/model/taven_modules_%d.res" % mini(stage, 4)))
+		_modules.material_override = MATERIAL
+
+
+## Wie lange der Kopf beim Entfernen fein bleibt. 1 = üblich, mehr für Nahaufnahmen.
+func set_head_detail(amount: float) -> void:
+	_head.lod_bias = amount
 
 
 func _add_body(mesh: Mesh) -> MeshInstance3D:
@@ -44,7 +54,6 @@ func _add_body(mesh: Mesh) -> MeshInstance3D:
 	# Ebene für alles Bewegliche: Nur hier wirken die Lampen der Level (siehe LevelBaker).
 	body.layers = 2
 	body.mesh = mesh
-	body.material_override = MATERIAL
 	body.skin = create_skin_from_rest_transforms()
 	add_child(body)
 	body.skeleton = ^".."
@@ -54,6 +63,8 @@ func _add_body(mesh: Mesh) -> MeshInstance3D:
 ## 1 = ganz sichtbar, 0 = ausgeblendet. Der Schatten bleibt immer erhalten.
 func set_visibility(amount: float) -> void:
 	MATERIAL.set_shader_parameter(&"visibility", amount)
+	for index in HEAD.get_surface_count():
+		(HEAD.surface_get_material(index) as ShaderMaterial).set_shader_parameter(&"visibility", amount)
 
 
 ## Platziert die ganze Figur. [param tumble] ist der Überschlagwinkel,

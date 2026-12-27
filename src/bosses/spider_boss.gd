@@ -50,6 +50,30 @@ func stomp(waves := 1, damage := 18.0) -> void:
 	await wait(0.3)
 
 
+## Ein Vorderbein stößt auf die Stelle herab, an der die Figur steht.
+func leg_strike(reach := 11.0, radius := 2.3, damage := 22.0, windup := 0.38) -> void:
+	lean = 0.14
+	await charge_up(windup)
+	var offset := (get_player_position() - global_position) * Vector3(1, 0, 1)
+	var at := _on_ground(global_position + offset.limit_length(reach))
+	Battle.current.effects.mark(at, radius, 0.4, glow)
+	lean = -0.2
+	Sound.play(&"swing", global_position)
+	# Das nächste Vorderbein macht einen Schritt genau dorthin.
+	var leg := walker.legs[0] if get_forward().cross(offset).y > 0.0 else walker.legs[1]
+	leg.from = leg.foot
+	leg.to = at
+	leg.progress = 0.0
+	await wait(0.38)
+	leg.foot = at
+	Battle.current.hurt_sphere(Hit.Team.ENEMY, at + Vector3.UP * 0.5, radius, damage, 11.0)
+	Battle.current.effects.debris(at, Color(0.3, 0.29, 0.28), 1.3)
+	Battle.current.shake_at(at, 0.35)
+	Sound.play(&"slam", at, -4.0)
+	lean = 0.0
+	await wait(0.18)
+
+
 func _calm() -> void:
 	super()
 	crouch = 0.0

@@ -1,0 +1,45 @@
+KAPITEL IV – Jenseits der Finsternis (Text von Dennis, 2026-12-26)
+Taven erreicht die tiefsten künstlich erschlossenen Bereiche des Planeten. Gewaltiger Druck, zunehmende magnetische Störungen und zerfallende Infrastrukturen machen den weiteren Abstieg immer gefährlicher.
+Nummerierung: 31 Druckzone, 32 Schwerkraftbruch, 33 Tiefenfestung, 34 Letzter Aufzug. Neu 35–40.
+
+LEVEL 35 – Zerscherter Ring
+Umgebung: Ein eingestürzter kreisförmiger Wartungskomplex innerhalb eines gewaltigen Aufzugsschachts. Zerbrochene Plattformen, herunterhängende Kräne und kilometerlange Abgründe bestimmen die Landschaft.
+Geschichte: Der Aufzug aus Level 34 wird durch eine schwere Erschütterung beschädigt und bleibt in einem Zwischenbereich stecken. Taven muss einen alternativen Weg nach unten finden.
+Missionsablauf: 1. Den beschädigten Aufzug verlassen. 2. Über zerstörte Wartungsplattformen navigieren. 3. Einen alten Schwerlastkran reaktivieren. 4. Eine alternative Abstiegsroute freilegen. 5. Die untere Wartungsebene erreichen.
+Endboss – Ringkran: Eine gigantische Kranmaschine, die sich entlang des beschädigten Anlagenrings bewegt und Plattformen mit ihren Greifarmen verschiebt.
+Übergang: Über den unteren Wartungsring gelangt Taven in eine geschützte Druckpassage.
+
+LEVEL 36 – Druckschatten
+Umgebung: Ein tief unter der Erde verlaufendes Tunnelsystem mit mehrschichtigen Panzerwänden, blauen Schutzfeldern, beschädigten Druckkammern und deformierten Metallstrukturen.
+Geschichte: Der herrschende Druck droht Teile der Anlage zu zerstören. Taven kann sich nur innerhalb der noch funktionsfähigen Schutzbereiche sicher bewegen.
+Missionsablauf: 1. Den Druckschutztunnel betreten. 2. Zwischen aktiven Schutzfeldern wechseln. 3. Beschädigte Schutzgeneratoren stabilisieren. 4. Die feindlichen Wartungseinheiten bekämpfen. 5. Den Zugang zur magnetischen Kontrollstation öffnen.
+Endboss – Kompressionsläufer: Eine kompakte Kampfmaschine, die Druckwellen innerhalb der Arena erzeugt. Nach jedem großen Angriff muss sie ihren inneren Druck abbauen, wodurch sich ihre Panzerung öffnet.
+Übergang: Taven erreicht eine Anlage, die ungewöhnliche magnetische Störungen des Erdinneren untersucht.
+
+LEVEL 37 – Polarknoten
+Umgebung: Eine futuristische Magnetfeldanlage mit riesigen elektromagnetischen Spulen, violetten Energieentladungen, schwebenden Metallfragmenten und kreisförmigen Plattformen.
+Geschichte: GEOKERN beeinflusst inzwischen die magnetischen Systeme seiner Umgebung. Taven benötigt einen stabilen Schutzkorridor, damit sein Anzug nicht ausfällt.
+Missionsablauf: 1. Die magnetische Kontrollstation betreten. 2. Bewegliche Metallhindernisse überwinden. 3. Drei Feldgeneratoren synchronisieren. 4. Die magnetischen Störungen im Hauptkorridor reduzieren. 5. Den Ausgang zur nächsten Tiefenkammer erreichen.
+Endboss – Feldspalter: Ein magnetisch betriebener Wächter, der Metalltrümmer anzieht und als rotierende Schutzschicht verwendet. Durch das Umschalten der lokalen Feldgeneratoren kann Taven diesen Schutz unterbrechen.
+Übergang: Der stabilisierte Korridor führt in einen Bereich, in dem sämtliche herkömmlichen Sensoren versagen.
+
+LEVEL 38 – Die blinde Kammer
+Umgebung: Eine nahezu vollständig dunkle unterirdische Höhle mit vereinzelten Leuchtmarkierungen, schwarzen Felswänden, zerstörten Sensoranlagen und engen Wartungsbrücken.
+Geschichte: Tavens Navigationssystem fällt durch die zunehmenden Störungen aus. Er muss sich mit einem tragbaren Lichtscanner durch die Dunkelheit bewegen.
+Missionsablauf: 1. Den Lichtscanner aktivieren. 2. Den Verlauf der unterirdischen Wartungsgänge erkunden. 3. Gegner anhand von Geräuschen und Lichtsignalen erkennen. 4. Drei Orientierungssender wiederherstellen. 5. Einen versteckten Kontrollbunker lokalisieren.
+Endboss – Schattenlinse: Ein lautloser, mehrbeiniger Aufklärungsroboter mit einem großen optischen Sensor. Er greift aus unbeleuchteten Bereichen an und wird durch die aktivierten Lichtsender verwundbar.
+Übergang: Hinter den schwarzen Felswänden entdeckt Taven einen geheimen Kommandobunker.
+
+LEVEL 39 – Sektor Null
+Umgebung: Ein verlassener Hochsicherheitsbunker mit alten Kontrollkonsolen, roten Warnleuchten, holografischen Erdmodellen und schwer gepanzerten Kommandozentralen.
+Geschichte: Taven entdeckt die Wahrheit über ASTRAVORN. Der mächtigste Wächter der Anlage wurde ursprünglich geschaffen, um GEOKERN vor unbefugten Eingriffen zu schützen. Durch das fehlerhafte Notfallprotokoll blockiert er nun auch dringend notwendige Reparaturen.
+Missionsablauf: 1. Den geheimen Kommandobunker betreten. 2. Verschlüsselte Forschungsaufzeichnungen finden. 3. Die ursprüngliche Aufgabe von ASTRAVORN entschlüsseln. 4. Einen Teil der Notfallautorisierung für GEOKERN sichern. 5. Den letzten Abstieg vorbereiten.
+Endboss – Sperrarchon: Ein schwer bewaffneter Kommandowächter, der bewegliche Schutzschilde und kleinere Verteidigungsdrohnen nutzt.
+Übergang: Die geborgenen Aufzeichnungen offenbaren den Zugang zum inneren Reaktorkomplex.
+
+LEVEL 40 – Kernabstieg (Hauptboss)
+Umgebung: Eine gepanzerte Abstiegskapsel innerhalb eines gewaltigen vertikalen Schachts. In der Ferne sind die glühenden Strukturen des GEOKERN-Komplexes sichtbar.
+Geschichte: Taven beginnt die letzte große Etappe seiner Reise. Die Abstiegskapsel wird während der Fahrt von automatisierten Sicherheitseinheiten verfolgt.
+Missionsablauf: 1. Die Abstiegskapsel mit Energie versorgen. 2. Den letzten Tiefentransport starten. 3. Angriffsdrohnen während der Abwärtsfahrt bekämpfen. 4. Beschädigte Schutzsysteme der Kapsel stabilisieren. 5. Die Ankunftsplattform des Reaktorkomplexes erreichen.
+Endboss – Abstiegshüter: Eine fliegende mechanische Verteidigungseinheit, die während des Abstiegs um die Kapsel kreist und deren Schutzsysteme angreift.
+Übergang zu Kapitel V: Taven erreicht Level 41 – Kernschleuse. Zum ersten Mal steht er unmittelbar vor dem gewaltigen Komplex, der die Maschine GEOKERN beherbergt.

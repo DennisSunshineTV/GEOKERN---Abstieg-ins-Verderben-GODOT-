@@ -113,6 +113,11 @@ func _place(at: Vector3, look: Vector3) -> void:
 		_camera.look_at_from_position(at, look, Vector3.UP)
 
 
+## Setzt die Kamera für frei gesteuerte Fahrten ohne Rücksicht auf Wände.
+func place(at: Vector3, look: Vector3) -> void:
+	_camera.look_at_from_position(at, look, Vector3.UP)
+
+
 static func _sample(points: PackedVector3Array, t: float) -> Vector3:
 	if points.size() == 1:
 		return points[0]

@@ -1,6 +1,6 @@
 class_name BossModelsLower
 extends RefCounted
-## Endgegner der unteren Kapitel aus docs/referenz (heute Level 23, 24, 31–34, 41–44).
+## Endgegner der unteren Kapitel aus docs/referenz (heute Level 23, 24, 31–34, 41–43).
 
 const DARK := Color(0.14, 0.145, 0.16)
 const STEEL := Color(0.4, 0.4, 0.42)
@@ -22,7 +22,6 @@ func bake(folder: String) -> void:
 	_core_guardian()
 	_plasma_titan()
 	_omega_guardian()
-	_astravorn()
 
 
 ## 11 Infernotitan: Ofen in der Brust, links Greifzange, rechts Hammerpresse.
@@ -281,35 +280,3 @@ func _omega_guardian() -> void:
 			m.box(spin * Vector3(0, 1.3, -0.1), Vector3(1.3, 0.44, 1.2), k.trim, spin.get_euler(), Vector2(0.65, 0.8), 0.1)
 			m.spike(spin * Vector3(0.5, 1.3, -0.2), spin * Vector3(1.6, 0.7, -0.6), 0.26, Vector3.BACK, k.shell)
 	m.save(_folder + "omega_guardian.scn")
-
-
-## 20 ASTRAVORN: gezackter Rumpf mit dreieckigem Auge auf acht Beinen.
-func _astravorn() -> void:
-	var m := ModelBuilder.new("Astravorn")
-	var k := MachineKit.new(m, Color(0.34, 0.33, 0.35), DARK, Color(0.56, 0.52, 0.46), Color(1.0, 0.68, 0.14))
-	m.part("Body")
-	m.ball(Vector3(0, 0, 0.6), Vector3(2.3, 1.4, 2.8), k.frame, Vector3.ZERO, -1, 1, 18, 9)
-	for j in 6:
-		var a := -2.5 + j
-		var out := Vector3(sin(a), 0, cos(a))
-		m.box(out * Vector3(2.0, 0, 2.3) + Vector3(0, 0.7, 0.6), Vector3(1.7, 1.2, 0.7), k.shell, Vector3(-0.75, a, 0), Vector2(0.7, 0.7), 0.16)
-	for j in 7:
-		var x := (j - 3) * 0.62
-		var tall := 2.9 - absf(j - 3) * 0.42
-		m.spike(Vector3(x, 1.0, 0.3 + absf(j - 3) * 0.2), Vector3(x * 1.9, 1.0 + tall, 2.0 + absf(j - 3) * 0.3), 0.4, Vector3.BACK, k.trim if j % 2 == 0 else k.shell)
-	for side: float in [-1.0, 1.0]:
-		m.box(Vector3(side * 2.1, 0.1, 0.8), Vector3(0.14, 0.2, 2.6), k.glow, Vector3.ZERO, Vector2.ONE, 0.04)
-	m.part("Head", Vector3(0, 0.1, -2.1), "Body")
-	var outer := PackedVector2Array([Vector2(-1.7, 1.1), Vector2(1.7, 1.1), Vector2(0.5, -1.4), Vector2(0, -2.0), Vector2(-0.5, -1.4)])
-	m.prism(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0, 0)), outer, 1.4, k.shell, 0.24)
-	var inner := PackedVector2Array([Vector2(-0.95, 0.65), Vector2(0.95, 0.65), Vector2(0, -0.95)])
-	m.prism(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0, -0.68)), inner, 0.3, k.frame, 0.05)
-	var eye := PackedVector2Array([Vector2(-0.75, 0.52), Vector2(0.75, 0.52), Vector2(0, -0.74)])
-	m.prism(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0, 0, -0.76)), eye, 0.3, k.glow, 0.03)
-	for side: float in [-1.0, 1.0]:
-		m.spike(Vector3(side * 1.2, 0.9, -0.2), Vector3(side * 2.4, 2.3, 0.8), 0.42, Vector3.BACK, k.trim)
-		m.spike(Vector3(side * 0.8, -0.6, -0.4), Vector3(side * 0.5, -2.2, -1.3), 0.26, Vector3.BACK, k.trim)
-	m.marker("Muzzle", Vector3(0, -0.1, -1.2))
-	for j in 8:
-		k.limb("Leg%d" % j, 3.0, 3.8, 0.66, &"point", 1.1)
-	m.save(_folder + "astravorn.scn")

@@ -12,6 +12,8 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.7
 	baker.min_sky = 0.45
 	baker.damp = 0.6
+	baker.dress = LevelDresser.station()
+	baker.ground_cover = Color(0.15, 0.15, 0.155, 0.36)
 
 	_threshold()
 	route.checkpoint()

@@ -24,6 +24,9 @@ var arena_radius := 30.0
 var is_invulnerable := false
 var glow := Color(1.0, 0.55, 0.12)
 
+## Bedienbare Geräte der Arena, die im Kampf helfen.
+var switches: Array[BossSwitch] = []
+
 var _is_fighting := false
 var _aim_part: Node3D
 var _tracking := 1.0
@@ -121,6 +124,22 @@ func set_open(zones: Array[HitZone], is_open: bool, factor: float) -> void:
 	_open_zones.clear()
 	if is_open:
 		_open_zones.assign(zones)
+
+
+## Bricht den laufenden Angriff ab, indem sein Takt ersetzt wird. Danach beginnt
+## [method _fight] von vorn.
+func interrupt() -> void:
+	_clock = Clock.new()
+	is_invulnerable = false
+	_calm()
+	_run()
+
+
+## Kurzer Hinweis in der Anzeige, zum Beispiel wenn ein Gerät bereitsteht.
+func announce(title: String, text: String) -> void:
+	var director := get_parent() as LevelDirector
+	if director:
+		director.hud.toast(title, text)
 
 
 # --- Für Unterklassen ---------------------------------------------------------
@@ -318,6 +337,27 @@ func sweep_beam(muzzle: String, arc: float, seconds: float, damage := 20.0, warn
 	model.set_charge(0.0)
 
 
+## Gebündelter Impuls: Eine dünne Linie zielt auf die Figur, hält kurz still und schlägt ein.
+func impulse(muzzle: String, aim_time := 0.62, radius := 2.6, damage := 24.0, fire := 2.4) -> void:
+	var goal := get_player_position()
+	var line := glow.lerp(Color.WHITE, 0.5)
+	var until := _time + aim_time
+	while _time < until:
+		if _time < until - 0.22:
+			goal = _on_ground(get_player_position() + get_player().velocity * Vector3(1, 0, 1) * 0.15)
+		turn_to(get_player_direction(), 8.0)
+		Battle.current.effects.beam(_at(muzzle), goal, line, 0.02, 0.03)
+		Battle.current.effects.flare(goal + Vector3.UP * 0.1, 0.5, line, 0.05)
+		await ticked
+	Sound.play(&"shockwave", _at(muzzle), 4.0)
+	Battle.current.effects.flare(_at(muzzle), 4.0, line, 0.25)
+	Battle.current.effects.beam(_at(muzzle), goal, glow, 0.42, 0.22)
+	Battle.current.explode(Hit.Team.ENEMY, goal + Vector3.UP * 0.4, radius, damage, glow)
+	if fire > 0.0:
+		GroundFire.spawn(goal, radius * 0.75, fire, 6.0, glow)
+	await wait(0.24)
+
+
 ## Sprung auf die Figur mit Druckwelle bei der Landung.
 func leap_to_player(height := 7.0, seconds := 0.95, radius := 4.0, damage := 26.0) -> void:
 	var from := global_position
@@ -512,10 +552,7 @@ func _physics_process(delta: float) -> void:
 		_dying += delta
 		return
 	if _known_phase != phase:
-		# Der laufende Angriff bricht ab: Sein Takt wird ersetzt.
-		_clock = Clock.new()
-		_calm()
-		_run()
+		interrupt()
 	super(delta)
 	if not is_flying:
 		velocity.y = 0.0

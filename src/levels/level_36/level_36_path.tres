@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LevelPath" format=4]
+
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_ssmng"]
+
+[resource]
+script = ExtResource("1_ssmng")
+points = PackedVector3Array(0, 0, 14, 0, 0, -2, 0, 0, -10.3, 0, 0, -12, 0, 0, -30, 0, 0, -48.2, 0, 0, -51.9, 0, 0, -68.3, 0, 0, -70, 0, 0, -92, 0, -2.85, -98.1, 0, -2.85, -105.3, 0, -2.85, -109, 0, -2.85, -115.4, 0, -2.85, -117.1, 0, -2.85, -138.9, 12, -2.85, -138.90001, 22.833332, -2.85, -138.90001, 26.533333, -2.85, -138.90001, 35.566666, -2.85, -138.90001, 39.266666, -2.85, -138.90001, 48.3, -2.85, -138.90001, 50, -2.85, -138.90001, 70, -2.85, -138.90001, 83.200005, -2.85, -138.90001, 86.9, -2.85, -138.90001, 98.3, -2.85, -138.90001, 100, -2.85, -138.90001, 122, -2.85, -138.90001, 124.5, -2.85, -138.90001, 141, -2.85, -138.90001, 147, -2.85, -138.90001, 155.4, -2.85, -138.90001)
+fields = PackedVector4Array(0, 0, 6, 6.5, 0, 0, -21, 8.5, 0, 0, -81, 10.5, 0, -2.85, -129.1, 11.5, 60, -2.85, -138.90001, 9, 111, -2.85, -138.90001, 10.5)
+arena = Vector3(173, -2.85, -138.90001)
+arena_radius = 32.0
+arena_yaw = -1.5707963267948966
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array()
+plate_sizes = PackedVector3Array()
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array()
+crumble_kinds = PackedInt32Array()
+haze = PackedVector4Array()
+pressure = PackedVector4Array(0, 0, -50, 18, 0, 0, -81, 14, 31, -2.85, -138.90001, 17, 85, -2.85, -138.90001, 13)
+shelters = PackedVector4Array(0, 0, -37, 3.3, 0, 0, -50, 3.3, 0, 0, -63, 3.3, 5.3740115, 0, -75.62599, 3.5, -5.3740115, 0, -75.62599, 3.5, -5.3740115, 0, -86.37401, 3.5, 5.3740115, 0, -86.37401, 3.5, 18, -2.85, -138.90001, 3.3, 31, -2.85, -138.90001, 3.3, 44, -2.85, -138.90001, 3.3, 79, -2.85, -138.90001, 3.3, 92, -2.85, -138.90001, 3.3)
+shelter_shifts = PackedInt32Array(0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0)
+magnets = PackedVector4Array()
+magnet_motion = PackedVector2Array()
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

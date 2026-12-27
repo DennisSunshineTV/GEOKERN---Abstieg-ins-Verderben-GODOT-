@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="LevelPath" format=4]
+
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_my7a2"]
+
+[resource]
+script = ExtResource("1_my7a2")
+points = PackedVector3Array(0, 0, 11, 0, 0, -5, 0, 0, -29.3, 0, 0, -31, 0, 0, -45, 0, 0, -66.700005, 0, 0, -68.4, 0, 0, -80.200005, 8, 0, -80.200005, 34.3, 0, -80.200005, 36.3, 0, -80.200005, 36.924187, 0, -83.338005, 38.701725, 0, -85.99828, 41.361996, 0, -87.77582, 44.5, 0, -88.4, 44.5, 0, -89.100006, 44.5, 0, -103.00001, 44.5, 0, -104.700005, 44.5, 0, -124.700005, 44.5, 3.8, -132.5, 44.5, 3.8, -153.2, 44.5, 3.8, -154.9, 44.5, 3.8, -168.7, 36.5, 3.8, -168.7, 8.2, 3.8, -168.7, 2.4, 0.95000005, -168.7, 1.4000001, 0.95000005, -168.7, -12.6, 0.95000005, -168.7, -15.1, 0.95000005, -168.7, -35.6, 0.95000005, -168.7, -41.6, 0.95000005, -168.7, -50.899998, 0.95000005, -168.7)
+fields = PackedVector4Array(0, 0, 3, 7.5, 0, 0, -38, 6.5, 0, 0, -75.4, 6.5, 44.5, 0, -80.200005, 0, 44.5, 0, -114.700005, 9.5, 44.5, 3.8, -162.9, 7.5, -5.6, 0.95000005, -168.7, 6.5)
+arena = Vector3(-69.6, 0.95000005, -168.7)
+arena_radius = 34.0
+arena_yaw = 1.5707963267948966
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array(0, 0, -50.3, 0, 0, 0, -56.7, 0.8, 0, 0, -63.1, 1.6, 44.5, 3.8, -136.8, 0, 44.5, 3.8, -143.2, 0.8, 44.5, 3.8, -149.6, 1.6)
+plate_sizes = PackedVector3Array(4.7, 4.2, 0, 4.7, 4.2, 0, 4.7, 4.2, 0, 4.7, 4.2, 0, 4.7, 4.2, 0, 4.7, 4.2, 0)
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array()
+crumble_kinds = PackedInt32Array()
+haze = PackedVector4Array()
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

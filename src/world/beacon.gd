@@ -19,6 +19,7 @@ func _ready() -> void:
 	add_child(_model)
 	_model.global_transform = global_transform
 	_model.set_shadows(false)
+	_model.set_reach(70.0)
 	_column = create_column(0.95, 3.2)
 	add_child(_column)
 	_apply(WAITING)

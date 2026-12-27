@@ -12,20 +12,25 @@ var _scripts: Dictionary[String, Script] = {}
 @onready var _title: Label = %Title
 @onready var _progress: ProgressBar = %Progress
 @onready var _loading: Control = %Loading
+@onready var _picture: PreviewImage = %Picture
 
 
 func _ready() -> void:
 	_curtain.hide()
+	_picture.add_shade(Vector2(0.0, 1.0), Vector2(0.0, 0.3), 1.0)
 
 
-## Wechselt zu [param path]. Ein leerer [param title] zeigt nur die Blende.
-func go_to(path: String, title := "") -> void:
+## Wechselt zu [param path]. Ein leerer [param title] zeigt nur die Blende, sonst steht er
+## über dem Ladebalken, auf Wunsch vor einem Bild.
+func go_to(path: String, title := "", picture: Texture2D = null) -> void:
 	if is_busy:
 		return
 	_set_busy(true)
 	var was_playing := GameInput.gameplay_active
 	GameInput.gameplay_active = false
-	_title.text = title
+	_title.text = title.to_upper()
+	_picture.visible = picture != null
+	_picture.show_picture(picture, false)
 	_loading.visible = not title.is_empty()
 	_progress.value = 0.0
 	await _fade(1.0)

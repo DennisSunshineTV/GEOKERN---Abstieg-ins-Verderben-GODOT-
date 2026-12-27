@@ -14,6 +14,8 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.66
 	baker.min_sky = 0.34
 	baker.damp = 0.7
+	baker.dress = LevelDresser.overgrown()
+	baker.ground_cover = Color(0.20, 0.19, 0.165, 0.50)
 	baker.wet = 1.0
 
 	_walkway()

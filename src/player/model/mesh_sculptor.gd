@@ -2,7 +2,8 @@ class_name MeshSculptor
 extends RefCounted
 ## Baut ein geskinntes Mesh aus Lofts, abgeschrägten Platten, Ellipsoiden und Schläuchen.
 ##
-## Alles landet in einer Oberfläche mit einem Material, also in einem Draw Call.
+## Alles landet in einer Oberfläche mit einem Material, also in einem Draw Call. Mehrere
+## Materialien in einem Mesh verbindet [method combine].
 ## Farbe steckt in COLOR, Metall und Rauheit in UV, Leuchtkraft in UV2.x, Gewebe in UV2.y.
 ## Geskinnte Meshes tragen in CUSTOM0 die Lage in der Ruhehaltung.
 
@@ -12,7 +13,8 @@ class Finish:
 	var metallic: float
 	var roughness: float
 	var emission: float
-	## 1 = gewebter Stoff oder Leder mit sichtbarer Struktur.
+	## Struktur der Oberfläche: 0 = glatt, 1 = gewebter Stoff oder Leder, 2 = Haut aus der
+	## Gesichtstextur, 3 = Haarsträhnen, 4 = Auge. Ab 2 trägt UV die Lage auf der Textur.
 	var fabric: float
 
 	func _init(p_color: Color, p_metallic := 0.0, p_roughness := 0.9, p_emission := 0.0,
@@ -22,6 +24,17 @@ class Finish:
 		roughness = p_roughness
 		emission = p_emission
 		fabric = p_fabric
+
+	## Haut: Die Farbe kommt aus der Textur, [param tint] dunkelt sie ab.
+	static func skin(map_uv: Vector2, tint := Color.WHITE) -> Finish:
+		return Finish.new(tint, map_uv.x, map_uv.y, 0.0, 2.0)
+
+	static func hair(map_uv: Vector2, tone: Color) -> Finish:
+		return Finish.new(tone, map_uv.x, map_uv.y, 0.0, 3.0)
+
+	## Augapfel, [param shade] ist der Schatten der Lider.
+	static func eye(map_uv: Vector2, shade: Color) -> Finish:
+		return Finish.new(shade, map_uv.x, map_uv.y, 0.0, 4.0)
 
 
 ## Querschnitt eines Lofts. [member weights] ordnet Knochen Gewichte zu.
@@ -49,6 +62,27 @@ var _lookup: Dictionary[String, int] = {}
 
 ## [param skinned] = false lässt die Knochen weg, für starre Teile.
 func build(skinned := true) -> ArrayMesh:
+	var arrays := _get_arrays(skinned)
+	var format := 0
+	if skinned:
+		arrays[Mesh.ARRAY_CUSTOM0] = _rest_positions()
+		format = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
+	return mesh
+
+
+## Geskinntes Mesh mit einer Oberfläche und einem Material je Teil, dazu vereinfachte
+## Fassungen für größere Entfernung.
+static func combine(parts: Array[MeshSculptor], materials: Array[Material]) -> ArrayMesh:
+	var mesh := ImporterMesh.new()
+	for index in parts.size():
+		mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, parts[index]._get_arrays(true), [], {}, materials[index])
+	mesh.generate_lods(60.0, 25.0, [])
+	return mesh.get_mesh()
+
+
+func _get_arrays(skinned: bool) -> Array:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _positions
@@ -56,16 +90,11 @@ func build(skinned := true) -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = _colors
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _uv2s
-	var format := 0
 	if skinned:
-		arrays[Mesh.ARRAY_CUSTOM0] = _rest_positions()
-		format = Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		arrays[Mesh.ARRAY_BONES] = _bones
 		arrays[Mesh.ARRAY_WEIGHTS] = _bone_weights
 	arrays[Mesh.ARRAY_INDEX] = _indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format)
-	return mesh
+	return arrays
 
 
 func _rest_positions() -> PackedFloat32Array:
@@ -101,8 +130,10 @@ func loft(rings: Array[Ring], finish: Finish, segments := 14, squareness := 2.0)
 
 ## Gitterfläche mit weichen Normalen. [param paint] liefert je Feld das [Finish],
 ## mit [param blend_colors] je Eckpunkt, sodass Farben weich ineinander übergehen.
+## Mit [param hub] zeigen die Normalen überwiegend von diesem Punkt weg. Viele einzelne
+## Bänder wirken dadurch wie eine weiche Frisur.
 func surface(grid: Array[PackedVector3Array], row_weights: Array, paint: Callable,
-		is_closed := false, blend_colors := false) -> void:
+		is_closed := false, blend_colors := false, hub := Vector3.INF) -> void:
 	var rows := grid.size()
 	var columns := grid[0].size()
 	var normals: Array[PackedVector3Array] = []
@@ -119,7 +150,11 @@ func surface(grid: Array[PackedVector3Array], row_weights: Array, paint: Callabl
 				right = mini(right, columns - 1)
 			var across := grid[row][right] - grid[row][left]
 			var up := grid[mini(row + 1, rows - 1)][column] - grid[maxi(row - 1, 0)][column]
-			line.append(up.cross(across).normalized())
+			var normal := up.cross(across).normalized()
+			if hub.is_finite():
+				var out := (grid[row][column] - hub).normalized()
+				normal = (normal * signf(normal.dot(out)) * 0.6 + out).normalized()
+			line.append(normal)
 		normals.append(line)
 	for row in rows - 1:
 		for column in columns - 1:
@@ -131,6 +166,27 @@ func surface(grid: Array[PackedVector3Array], row_weights: Array, paint: Callabl
 						paint.call(corner[0], corner[1]) if blend_colors else finish,
 						row_weights[corner[0]]))
 			_indices.append_array([ids[0], ids[2], ids[1], ids[0], ids[3], ids[2]])
+
+
+## Gitterfläche mit vorgegebenen Normalen, für feine Formen. Farben gehen weich ineinander
+## über, die Außenseite ergibt sich aus den Normalen.
+func sheet(grid: Array[PackedVector3Array], normals: Array[PackedVector3Array], row_weights: Array, paint: Callable) -> void:
+	var first := _positions.size()
+	var columns := grid[0].size()
+	var facing := 0.0
+	for row in grid.size():
+		for column in columns:
+			_append(grid[row][column], normals[row][column], paint.call(row, column), row_weights[row])
+			if row > 0 and column > 0:
+				var up := grid[row][column] - grid[row - 1][column]
+				facing += up.cross(grid[row][column] - grid[row][column - 1]).dot(normals[row][column])
+	for row in grid.size() - 1:
+		for column in columns - 1:
+			var id := first + row * columns + column
+			if facing > 0.0:
+				_indices.append_array([id, id + columns + 1, id + columns, id, id + 1, id + columns + 1])
+			else:
+				_indices.append_array([id, id + columns, id + columns + 1, id, id + columns + 1, id + 1])
 
 
 ## Panzerplatte mit gefasten Kanten. [param taper] skaliert die Oberseite (x, z).
@@ -268,10 +324,13 @@ func _flat(points: Array[Vector3], finish: Finish, weights: Dictionary, inside: 
 func _vertex(position: Vector3, normal: Vector3, finish: Finish, weights: Dictionary) -> int:
 	var key := "%.5v|%.3v|%s|%.3f|%.3f|%.1f|%s" % [
 			position, normal, finish.color, finish.metallic, finish.emission, finish.fabric, weights]
-	if _lookup.has(key):
-		return _lookup[key]
+	if not _lookup.has(key):
+		_lookup[key] = _append(position, normal, finish, weights)
+	return _lookup[key]
+
+
+func _append(position: Vector3, normal: Vector3, finish: Finish, weights: Dictionary) -> int:
 	var id := _positions.size()
-	_lookup[key] = id
 	_positions.append(position)
 	_normals.append(normal)
 	_colors.append(finish.color)

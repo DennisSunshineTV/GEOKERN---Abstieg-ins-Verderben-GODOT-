@@ -20,6 +20,8 @@ const CAPACITY := 220
 const MAGNET := 3.4
 const REACH := 0.95
 const GRAVITY := 18.0
+## So oft wird nachgesehen, welche ruhenden Stücke in Reichweite kommen.
+const SWEEP_TIME := 0.08
 ## Tonhöhe steigt, solange Kerne schnell hintereinander eingesammelt werden.
 const COMBO_TIME := 0.9
 
@@ -35,6 +37,9 @@ class Item:
 	var floor_height := 0.0
 
 var _items: Array[Item] = []
+## Nur diese werden bewegt und eingesammelt. Die übrigen schweben weit weg.
+var _awake: Array[Item] = []
+var _next_sweep := 0.0
 var _batches: Dictionary[Kind, InstanceBatch] = {}
 var _time := 0.0
 var _combo := 0
@@ -74,10 +79,13 @@ func scatter(kind: Kind, at: Vector3, count: int) -> void:
 		item.velocity = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).limit_length(1.0) * 3.2 + Vector3.UP * randf_range(4.0, 6.5)
 		item.floor_height = ground + 0.5 if not is_nan(ground) else at.y
 		_items.append(item)
+		_awake.append(item)
 
 
 func clear_loose() -> void:
 	_items = _items.filter(func(item: Item) -> bool: return item.index >= 0 or not item.is_loose)
+	_awake.clear()
+	_next_sweep = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -86,16 +94,18 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	var player := Battle.current.player
 	var body := player.global_position + Vector3.UP * 0.95
-	var kept := 0
-	for index in _items.size():
-		var item := _items[index]
+	if _time >= _next_sweep:
+		_next_sweep = _time + SWEEP_TIME
+		_wake_items(body, MAGNET + player.pickup_range + 2.0)
+	var taken: Array[Item] = []
+	for item in _awake:
 		item.age += delta
 		var offset := body - item.position
 		if absf(offset.x) < 12.0 and absf(offset.z) < 12.0 and not player.is_down:
 			var distance := offset.length()
 			if distance < REACH:
 				if item.kind != Kind.HEALTH or player.health.get_ratio() < 1.0:
-					_collect(item)
+					taken.append(item)
 					continue
 			elif distance < MAGNET + player.pickup_range and item.age > 0.45 and item.kind != Kind.HEALTH:
 				item.is_drawn = true
@@ -112,9 +122,17 @@ func _physics_process(delta: float) -> void:
 				if item.velocity.length() < 0.8:
 					item.velocity = Vector3.ZERO
 					item.is_loose = false
-		_items[kept] = item
-		kept += 1
-	_items.resize(kept)
+	for item in taken:
+		_awake.erase(item)
+		_items.erase(item)
+		_collect(item)
+
+
+func _wake_items(body: Vector3, reach: float) -> void:
+	_awake.clear()
+	for item in _items:
+		if item.is_loose or item.is_drawn or absf(item.position.x - body.x) < reach and absf(item.position.z - body.z) < reach:
+			_awake.append(item)
 
 
 func _process(_delta: float) -> void:

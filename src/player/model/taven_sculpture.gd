@@ -1,6 +1,7 @@
 class_name TavenSculpture
 extends RefCounted
-## Formt Taven Rhyl nach docs/referenz/taven_rhyl.png.
+## Formt Taven Rhyl nach docs/referenz/taven_rhyl.png, vom Rollkragen abwärts. Der Kopf
+## entsteht in [TavenFace] und [TavenHair].
 ##
 ## Läuft nicht im Spiel, sondern einmalig über tools/bake_taven.gd. Maße in Metern,
 ## Blick nach -Z. Tavens linke Seite liegt auf -X.
@@ -9,13 +10,15 @@ const Finish := MeshSculptor.Finish
 const Ring := MeshSculptor.Ring
 const Bone := TavenRig.Bone
 
-var suit := Finish.new(Color(0.17, 0.172, 0.185), 0.0, 0.9, 0.0, 1.0)
-var suit_light := Finish.new(Color(0.23, 0.23, 0.24), 0.05, 0.85, 0.0, 1.0)
-var armor := Finish.new(Color(0.47, 0.475, 0.49), 0.42, 0.4)
-var armor_dark := Finish.new(Color(0.31, 0.315, 0.33), 0.4, 0.48)
+var suit := Finish.new(Color(0.168, 0.160, 0.157), 0.0, 0.9, 0.0, 1.0)
+## Kragen: fast schwarz
+var suit_dark := Finish.new(Color(0.135, 0.125, 0.120), 0.05, 0.7, 0.0, 1.0)
+var suit_light := Finish.new(Color(0.232, 0.223, 0.216), 0.05, 0.85, 0.0, 1.0)
+var armor := Finish.new(Color(0.455, 0.437, 0.415), 0.42, 0.4)
+var armor_dark := Finish.new(Color(0.300, 0.288, 0.275), 0.4, 0.48)
 var bronze := Finish.new(Color(0.72, 0.5, 0.28), 0.5, 0.4)
 var leather := Finish.new(Color(0.25, 0.215, 0.19), 0.05, 0.75, 0.0, 1.0)
-var coat := Finish.new(Color(0.2, 0.2, 0.212), 0.0, 0.95, 0.0, 1.0)
+var coat := Finish.new(Color(0.198, 0.189, 0.184), 0.0, 0.95, 0.0, 1.0)
 var teal := Finish.new(Color(0.1, 0.88, 0.84), 0.0, 0.3, 1.0)
 var amber := Finish.new(Color(1.0, 0.46, 0.06), 0.0, 0.3, 1.0)
 
@@ -24,12 +27,11 @@ var _sculptor := MeshSculptor.new()
 
 func sculpt() -> MeshSculptor:
 	_torso()
+	_collar()
 	_chest_armor()
 	_backpack()
 	_belt()
 	_coat()
-	_neck()
-	TavenFace.new().sculpt(_sculptor)
 	for side: float in [-1.0, 1.0]:
 		_arm(side)
 		_leg(side)
@@ -142,19 +144,59 @@ func _torso() -> void:
 				_torso_weights(row[0])))
 	_sculptor.loft(rings, suit, 20, 2.3)
 
-	# Rollkragen und offener Schutzkragen
-	var neck := {Bone.CHEST: 0.5, Bone.NECK: 0.5}
-	_sculptor.loft([
-		Ring.new(Vector3(0, 1.5, 0.01), Vector2(0.088, 0.085), {Bone.CHEST: 1.0}),
-		Ring.new(Vector3(0, 1.55, 0.008), Vector2(0.074, 0.076), neck),
-		Ring.new(Vector3(0, 1.575, 0.006), Vector2(0.077, 0.079), neck),
-		Ring.new(Vector3(0, 1.605, 0.004), Vector2(0.068, 0.071), {Bone.NECK: 1.0}),
-	], suit_light, 16)
-	for index in 7:
-		var angle := lerpf(0.62, TAU - 0.62, index / 6.0)
-		var direction := Vector3(sin(angle), 0, -cos(angle))
-		_sculptor.plate(Vector3(0, 1.548, 0.012) + direction * 0.104, Vector3(0.094, 0.086, 0.014),
-				armor_dark, {Bone.CHEST: 1.0}, Vector3(0.12, PI - angle, 0), Vector2(1.06, 1.0), 0.005)
+	# Rollkragen in Falten
+	var folds: Array[Ring] = []
+	for row: Array in [[1.500, 0.088], [1.532, 0.083], [1.548, 0.078], [1.562, 0.081], [1.575, 0.074], [1.589, 0.077], [1.602, 0.071], [1.611, 0.064]]:
+		folds.append(Ring.new(Vector3(0, row[0], 0.008), Vector2(row[1], row[1] + 0.002),
+				{Bone.CHEST: 1.0} if row[0] < 1.54 else {Bone.CHEST: 0.5, Bone.NECK: 0.5}))
+	_sculptor.loft(folds, suit_dark, 20)
+
+
+## Hoher Mantelkragen, vorn als V geöffnet, mit Metallkante und Schnalle.
+func _collar() -> void:
+	var chest := {Bone.CHEST: 1.0}
+	const COLUMNS := 22
+	const ROWS := 5
+	var layers: Array[Array] = []
+	for thickness: float in [0.0, 0.010]:
+		var grid: Array[PackedVector3Array] = []
+		for row in ROWS + 1:
+			var line := PackedVector3Array()
+			for column in COLUMNS + 1:
+				line.append(_get_collar_point(float(row) / ROWS, float(column) / COLUMNS, thickness))
+			grid.append(line)
+		layers.append(grid)
+	var weights := []
+	weights.resize(ROWS + 1)
+	weights.fill(chest)
+	_sculptor.surface(layers[0], weights, func(_row: int, _column: int) -> Finish: return suit)
+	_sculptor.surface(layers[1], weights, func(_row: int, _column: int) -> Finish: return suit_dark)
+	# Die Kante läuft vorn hoch, um den Nacken und wieder hinab.
+	var edge := PackedVector3Array()
+	for row in ROWS:
+		edge.append(_get_collar_point(float(row) / ROWS, 0.0, 0.005))
+	for column in range(0, COLUMNS + 1, 2):
+		edge.append(_get_collar_point(1.0, float(column) / COLUMNS, 0.005))
+	for row in range(ROWS - 1, -1, -1):
+		edge.append(_get_collar_point(float(row) / ROWS, 1.0, 0.005))
+	_sculptor.hose(edge, 0.0065, func(_point: Vector3) -> Dictionary: return chest,
+			func(_row: int) -> Finish: return armor_dark, 64, 6)
+	for side: float in [-1.0, 1.0]:
+		var spot := _get_collar_point(0.62, 0.075 if side > 0.0 else 0.925, 0.015)
+		var turn := atan2(spot.x, -spot.z)
+		_sculptor.plate(spot, Vector3(0.018, 0.040, 0.010), armor, chest, Vector3(0.1, PI - turn, side * 0.35),
+				Vector2(0.9, 0.9), 0.003)
+
+
+## [param up] von 0 (Brust) bis 1 (Oberkante), [param around] von 0 bis 1 einmal um den Hals.
+func _get_collar_point(up: float, around: float, thickness: float) -> Vector3:
+	var gap := lerpf(0.16, 0.80, pow(up, 0.8))
+	var angle := lerpf(gap, TAU - gap, around)
+	var back := 0.5 - 0.5 * cos(angle)
+	var top := lerpf(1.560, 1.638, smoothstep(0.08, 0.60, back))
+	var wide := lerpf(0.100, 0.126, smoothstep(0.0, 1.0, up)) + thickness
+	var deep := lerpf(0.098, 0.116, smoothstep(0.0, 1.0, up)) + thickness
+	return Vector3(sin(angle) * wide, lerpf(1.492, top, up), 0.012 - cos(angle) * deep)
 
 
 func _chest_armor() -> void:
@@ -474,12 +516,3 @@ func _helmet() -> void:
 	_sculptor.plate(center + Vector3(-0.028, -0.068, -0.048), Vector3(0.062, 0.032, 0.036), armor,
 			helmet, turn)
 
-
-## Hals im Rollkragen. Den Kopf darüber formt [TavenFace].
-func _neck() -> void:
-	var head := {Bone.HEAD: 1.0}
-	_sculptor.loft([
-		Ring.new(Vector3(0, 1.57, 0.012), Vector2(0.058, 0.06), {Bone.NECK: 1.0}),
-		Ring.new(Vector3(0, 1.62, 0.014), Vector2(0.055, 0.058), {Bone.NECK: 0.5, Bone.HEAD: 0.5}),
-		Ring.new(Vector3(0, 1.68, 0.02), Vector2(0.054, 0.058), head),
-	], Finish.new(TavenFace.SKIN.lerp(TavenFace.SKIN_DARK, 0.5), 0.0, 0.65), 20)

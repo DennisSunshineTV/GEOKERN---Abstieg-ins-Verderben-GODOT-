@@ -26,6 +26,7 @@ var depths: LevelDepths
 var mantle: LevelMantle
 var crust: LevelCrust
 var labs: LevelLabs
+var reactor: LevelReactor
 var route: LevelRoute
 
 
@@ -39,6 +40,7 @@ func _setup(geometry: LevelGeometry, number: int, start: Vector3, base: float) -
 	mantle = LevelMantle.new(g, kit, works)
 	crust = LevelCrust.new(g, kit, works)
 	labs = LevelLabs.new(g, kit, works, mantle)
+	reactor = LevelReactor.new(g, kit, works, mantle)
 	route = LevelRoute.new(g, kit, works, start)
 	route.crust = crust
 	route.base = base
@@ -51,8 +53,15 @@ func _hologram(kind: Hologram.Kind, position: Vector3, yaw := 0.0, size := 1.0) 
 	route.path.hologram_kinds.append(Vector2(kind, size))
 
 
+## Stellt die Maschine GEOKERN in den Hintergrund (siehe [GeokernMachine]).
+func _place_machine(center: Vector3, size := 1.0) -> void:
+	route.path.machine = Vector4(center.x, center.y, center.z, size)
+
+
 func _finish(baker: LevelBaker) -> void:
 	baker.path = route.path
+	if baker.lamp_purity >= 1.0:
+		baker.lamp_purity = 0.75
 	baker.checkpoints = route.checkpoints
 	baker.cover_area = Rect2i(0, 0, 1, 1)
 	var length := route.path.get_length()

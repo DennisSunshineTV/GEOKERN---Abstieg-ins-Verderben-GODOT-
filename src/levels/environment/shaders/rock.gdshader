@@ -10,7 +10,12 @@ uniform sampler2D noise_map : hint_default_white, filter_linear_mipmap, repeat_e
 // Kantenlänge einer Texturkachel in Metern.
 uniform float tile_size = 6.0;
 uniform float normal_strength = 1.3;
-uniform float brightness : hint_range(0.5, 4.0) = 1.5;
+uniform float brightness : hint_range(0.5, 4.0) = 1.9;
+// Ab hier wechselt der Fels auf eine größere Kachel. So bleiben ferne Wände strukturiert,
+// ohne dass sich das Muster sichtbar wiederholt.
+uniform float far_start = 13.0;
+uniform float far_end = 30.0;
+uniform float far_scale = 0.217;
 // Glut in den tiefen Rissen, für Fels im Erdmantel. 0 = kalter Stein.
 uniform float ember : hint_range(0.0, 4.0) = 0.0;
 uniform vec3 ember_color : source_color = vec3(1.0, 0.33, 0.05);
@@ -29,9 +34,20 @@ void vertex() {
 	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
 }
 
-void add_side(vec2 uv, vec2 dx, vec2 dy, float weight, inout vec4 surface, out vec2 bump) {
-	surface += textureGrad(albedo_map, uv, dx, dy) * weight;
-	bump = (textureGrad(normal_map, uv, dx, dy).xy * 2.0 - 1.0) * weight;
+void add_side(vec2 uv, vec2 dx, vec2 dy, float weight, float distant, inout vec4 surface, out vec2 bump) {
+	vec4 color = vec4(0.0);
+	bump = vec2(0.0);
+	if (distant < 1.0) {
+		color = textureGrad(albedo_map, uv, dx, dy) * (1.0 - distant);
+		bump = (textureGrad(normal_map, uv, dx, dy).xy * 2.0 - 1.0) * (1.0 - distant);
+	}
+	if (distant > 0.0) {
+		vec2 wide = uv * far_scale + 0.43;
+		color += textureGrad(albedo_map, wide, dx * far_scale, dy * far_scale) * distant;
+		bump += (textureGrad(normal_map, wide, dx * far_scale, dy * far_scale).xy * 2.0 - 1.0) * distant * 0.75;
+	}
+	surface += color * weight;
+	bump *= weight;
 }
 
 void fragment() {
@@ -42,25 +58,26 @@ void fragment() {
 	vec3 p = world_position / tile_size;
 	vec3 dx = dFdx(p);
 	vec3 dy = dFdy(p);
+	// Gesteinsschichten und große Flecken, damit sich die Kachel nicht wiederholt
+	vec4 broad = texture(noise_map, vec2(world_position.x + world_position.z, world_position.y * 1.7) * 0.017);
+	float distant = smoothstep(far_start, far_end, length(VERTEX) + (broad.a - 0.5) * 14.0);
 	vec4 surface = vec4(0.0);
 	vec3 offset = vec3(0.0);
 	vec2 bump;
 	if (weight.x > 0.0) {
-		add_side(vec2(p.z, -p.y), vec2(dx.z, -dx.y), vec2(dy.z, -dy.y), weight.x, surface, bump);
+		add_side(vec2(p.z, -p.y), vec2(dx.z, -dx.y), vec2(dy.z, -dy.y), weight.x, distant, surface, bump);
 		offset += vec3(0.0, bump.y, bump.x);
 	}
 	if (weight.y > 0.0) {
-		add_side(p.xz, dx.xz, dy.xz, weight.y, surface, bump);
+		add_side(p.xz, dx.xz, dy.xz, weight.y, distant, surface, bump);
 		offset += vec3(bump.x, 0.0, -bump.y);
 	}
 	if (weight.z > 0.0) {
-		add_side(vec2(p.x, -p.y) + 0.37, vec2(dx.x, -dx.y), vec2(dy.x, -dy.y), weight.z, surface, bump);
+		add_side(vec2(p.x, -p.y) + 0.37, vec2(dx.x, -dx.y), vec2(dy.x, -dy.y), weight.z, distant, surface, bump);
 		offset += vec3(bump.x, bump.y, 0.0);
 	}
 	float height = surface.a;
 
-	// Gesteinsschichten und große Flecken, damit sich die Kachel nicht wiederholt
-	vec4 broad = texture(noise_map, vec2(world_position.x + world_position.z, world_position.y * 1.7) * 0.017);
 	float layer = texture(noise_map, vec2(0.37, world_position.y * 0.047 + broad.g * 0.16)).r;
 	vec3 albedo = surface.rgb * COLOR.rgb * brightness;
 	albedo *= 0.50 + layer * 0.62 + broad.r * 0.36;
@@ -76,18 +93,25 @@ void fragment() {
 
 	float cover = ground_cover.a * smoothstep(0.42, 0.72, n.y + (broad.a - 0.5) * 0.5 + (0.5 - height) * 0.35)
 			* smoothstep(0.18, 0.5, baked.a);
-	albedo = mix(albedo, ground_cover.rgb * (0.65 + height * 0.8), cover);
+	if (cover > 0.01) {
+		// Kies und Staub statt glatter Farbe
+		float grit = texture(noise_map, world_position.xz * 0.71).a * 0.6 + texture(noise_map, world_position.zx * 2.3).a * 0.4;
+		albedo = mix(albedo, ground_cover.rgb * (0.30 + grit * 0.95 + height * 0.35), cover * smoothstep(0.15, 0.45, grit + cover * 0.3));
+	}
 	roughness = mix(roughness, 0.95, cover);
 
 	vec3 normal = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	vec3 detailed = normalize((VIEW_MATRIX * vec4(n + offset * normal_strength * (1.0 - cover * 0.5), 0.0)).xyz);
-	float cavity = mix(0.55, 1.0, smoothstep(0.12, 0.52, height));
+	vec3 rough = normalize(n + offset * normal_strength * (1.0 - cover * 0.5));
+	vec3 detailed = normalize((VIEW_MATRIX * vec4(rough, 0.0)).xyz);
+	float cavity = mix(0.60, 1.0, smoothstep(0.18, 0.48, height));
+	// Von oben kommt mehr Umgebungslicht als von unten, sonst wirken Höhlen flach
+	float dome = mix(0.42, 1.15, smoothstep(-0.9, 0.9, rough.y + n.y * 0.4));
 	NORMAL = detailed;
 	ALBEDO = albedo;
 	METALLIC = 0.0;
 	ROUGHNESS = roughness;
 	SPECULAR = 0.35;
-	AO = cavity * mix(0.10, 1.0, baked.a);
+	AO = cavity * dome * mix(0.10, 1.0, baked.a);
 	AO_LIGHT_AFFECT = 0.25;
 	EMISSION = shade_baked(baked, baked_direction.xyz, normal, detailed, VIEW, albedo, roughness, 0.0, 0.7) * cavity;
 	if (ember > 0.0) {

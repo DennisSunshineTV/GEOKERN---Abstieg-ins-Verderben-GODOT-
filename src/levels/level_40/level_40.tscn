@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/levels/level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_environment.scn" id="2"]
+[ext_resource type="Script" path="res://src/levels/environment/motes.gd" id="3"]
+[ext_resource type="Resource" path="res://src/levels/level_40/level_40_path.tres" id="4"]
+[ext_resource type="Script" path="res://src/levels/level_40/capsule_ride.gd" id="ride"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_part_wall.scn" id="wall"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_part_gallery.scn" id="gallery"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_part_pipes.scn" id="pipes"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_part_dock.scn" id="dock"]
+[ext_resource type="PackedScene" path="res://src/levels/level_40/level_40_part_core.scn" id="core"]
+[ext_resource type="AudioStream" path="res://src/audio/sounds/train.res" id="rumble"]
+[ext_resource type="Script" path="res://src/core/graphics/film_look_settings.gd" id="film"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.06, 0.052, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.79, 0.77, 0.77, 1)
+ambient_light_energy = 2.6
+reflected_light_source = 1
+tonemap_mode = 3
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.03
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.2, 0.158, 0.13, 1)
+fog_density = 0.0046
+fog_sky_affect = 0.0
+
+[sub_resource type="Resource" id="film_look"]
+script = ExtResource("film")
+shadow_tint = Color(0.47, 0.497, 0.53, 1)
+light_tint = Color(0.53, 0.503, 0.47, 1)
+vignette = 0.4
+
+[node name="Level40" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
+script = ExtResource("1")
+world_environment = NodePath("WorldEnvironment")
+sun = NodePath("Sun")
+spawn_point = NodePath("SpawnPoint")
+fall_limit = -60.0
+path = ExtResource("4")
+film_look = SubResource("film_look")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.383, -0.321, 0, 0.643, 0.766, 0.5, -0.663, 0.557, 0, 30, 0)
+light_color = Color(1, 0.88, 0.76, 1)
+light_energy = 0.3
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 8)
+
+[node name="Environment" parent="." instance=ExtResource("2")]
+
+[node name="Motes" type="MeshInstance3D" parent="."]
+script = ExtResource("3")
+count = 1000
+color = Color(1, 0.66, 0.36, 1)
+opacity = 0.5
+size = 0.028
+drift = Vector3(0.1, 1.4, 0.1)
+
+[node name="CapsuleRide" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.201599e-05, 0, -64.66921)
+script = ExtResource("ride")
+pieces = Array[PackedScene]([ExtResource("gallery"), ExtResource("wall"), ExtResource("pipes"), ExtResource("gallery"), ExtResource("pipes"), ExtResource("wall")])
+dock_scene = ExtResource("dock")
+core_scene = ExtResource("core")
+start_after = 1
+top_speed = 20.0
+acceleration = 2.6
+braking = 2.6
+rumble = ExtResource("rumble")

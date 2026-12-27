@@ -11,6 +11,8 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.75
 	baker.min_sky = 0.42
 	baker.damp = 0.6
+	baker.dress = LevelDresser.ash()
+	baker.ground_cover = Color(0.115, 0.10, 0.095, 0.44)
 
 	_landing()
 	route.deck(54, 4.0, 5.0)

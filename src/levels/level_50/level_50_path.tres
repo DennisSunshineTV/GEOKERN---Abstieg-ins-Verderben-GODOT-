@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="LevelPath" format=4]
+
+[ext_resource type="Script" path="res://src/levels/level_path.gd" id="1_38hei"]
+
+[resource]
+script = ExtResource("1_38hei")
+points = PackedVector3Array(0, 0, 15, 0, 0, -3, 0, 0, -9.3, 0, 0, -18.199999, 0, 0, -21.9, 0, 0, -29.3, 0, 0, -31, 0, 0, -53, 0, 0.3, -56.95, 0, 0.3, -58.550003, 0, -0.049999982, -63.9, 0, -0.049999982, -65.3, 0, 0.25000003, -70.450005, 0, 0.25000003, -72.05, 0, 0.050000027, -77.40001, 0, 0.050000027, -78.90001, 0, 0.050000027, -84.100006, 0, 0.050000027, -84.3, 0, 0.050000027, -103.100006, 10.5, 0.050000027, -103.100006, 19.699999, 0.050000027, -103.100006, 23.4, 0.050000027, -103.100006, 30.8, 0.050000027, -103.100006, 33.5, 0.050000027, -103.100006, 38.2, 0.050000027, -103.100006, 38.4, 0.050000027, -103.100006, 58.199997, 0.050000027, -103.100006, 58.2, 0.050000027, -114.100006, 58.2, 0.050000027, -129.40001, 58.2, -3.75, -136.90001, 58.2, -3.75, -138.90001, 58.2, -3.75, -143.6, 58.2, -3.75, -143.8, 58.2, -3.75, -165.8, 58.2, -3.75, -176.1, 58.2, -3.75, -182.8, 58.2, -3.75, -191.2)
+fields = PackedVector4Array(0, 0, 6, 7.5, 0, 0, -42, 10.5, 0, 0.050000027, -94.8, 10, 49.4, 0.050000027, -103.100006, 10.5, 58.2, -3.75, -154.8, 10.5)
+arena = Vector3(58.2, -3.75, -208.8)
+arena_radius = 32.0
+belts = PackedVector3Array()
+belt_motion = PackedVector2Array()
+plates = PackedVector4Array(58.2, 0.050000027, -119.40001, 0, 58.2, 0.050000027, -125.8, 0.8)
+plate_sizes = PackedVector3Array(4.3, 4.2, 0, 4.3, 4.2, 0)
+holo_gates = PackedVector4Array()
+holo_sizes = PackedVector3Array()
+crumbles = PackedVector4Array(33.5, 0.050000027, -103.100006, -1.5707964, 58.2, -3.75, -138.90001, 0)
+crumble_kinds = PackedInt32Array(1, 1)
+haze = PackedVector4Array()
+pressure = PackedVector4Array()
+shelters = PackedVector4Array()
+shelter_shifts = PackedInt32Array()
+magnets = PackedVector4Array()
+magnet_motion = PackedVector2Array()
+debris = PackedVector4Array(27.5, 0.050000027, -103.100006, 16, 58.2, -3.75, -178.8, 12)
+machine = Vector4(58.2, 26.25, -362.8, 1.15)
+holograms = PackedVector4Array()
+hologram_kinds = PackedVector2Array()

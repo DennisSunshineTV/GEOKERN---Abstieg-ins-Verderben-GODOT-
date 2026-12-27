@@ -20,6 +20,7 @@ func _ready() -> void:
 	var way := target - global_position
 	_model.global_transform = Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), global_position)
 	_model.set_shadows(false)
+	_model.set_reach(70.0)
 	add_child(Beacon.create_column(0.85, 2.4))
 
 

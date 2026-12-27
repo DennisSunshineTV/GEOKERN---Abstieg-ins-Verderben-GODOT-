@@ -69,6 +69,12 @@ func set_shadows(enabled: bool) -> void:
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Kleines verschwindet ab [param distance] Metern. Dort wäre es nur noch wenige Pixel groß.
+func set_reach(distance: float) -> void:
+	for mesh in _meshes:
+		mesh.visibility_range_end = distance
+
+
 func _apply(key: StringName, value: Variant) -> void:
 	for mesh in _meshes:
 		mesh.set_instance_shader_parameter(key, value)

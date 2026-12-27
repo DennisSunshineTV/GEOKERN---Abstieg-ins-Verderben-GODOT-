@@ -186,6 +186,12 @@ func separate(center: Vector3, distance: float) -> void:
 		_push += (offset.normalized() if offset.length() > 0.01 else Vector3.BACK) * overlap
 
 
+## Zieht die Figur ein Stück mit, zum Beispiel durch Sog. Gilt für einen Physikschritt.
+func drag(shift: Vector3) -> void:
+	if state != State.DODGE:
+		_push += shift
+
+
 ## Katapultiert die Figur, zum Beispiel von einem Sprungfeld.
 func launch(new_velocity: Vector3) -> void:
 	velocity = new_velocity

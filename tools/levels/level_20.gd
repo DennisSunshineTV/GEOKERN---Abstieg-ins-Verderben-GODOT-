@@ -17,6 +17,9 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	baker.lamp_limit = 0.75
 	baker.min_sky = 0.42
 	baker.damp = 0.6
+	baker.dress = LevelDresser.ash()
+	baker.lamp_purity = 0.5
+	baker.ground_cover = Color(0.13, 0.115, 0.105, 0.42)
 	baker.wet = 1.0
 
 	_airlock()
@@ -195,7 +198,7 @@ func _outlook() -> void:
 
 ## Glühende Mantelhöhle mit Lavafeldern, Türmen und fernen Stegen.
 func _cavern() -> void:
-	var box := mantle.enclose(route, 52.0, 100.0, Surface.ROCK, 0.0, 12.0, Color(0.92, 0.50, 0.42), -1, true)
+	var box := mantle.enclose(route, 52.0, 100.0, Surface.ROCK, 0.0, 12.0, Color(0.72, 0.61, 0.57), -1, true)
 	var area := Rect2(box.position.x - 60, box.position.z - 60, box.size.x + 120, box.size.z + 120)
 	mantle.lava(area, route.base)
 	mantle.lava_land(area, route.base, 0.42, 9.0, Surface.MAGMA, 20)

@@ -10,13 +10,13 @@ var _texts := VBoxContainer.new()
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(1360, 600)
+	custom_minimum_size = Vector2(1500, 760)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 14)
 	add_child(box)
 	var progress := GameSession.progress
 	var heading := Label.new()
-	heading.text = "Archiv   –   %d von %d Datenkernen" % [progress.count_data_cores() if progress else 0, SaveData.LEVEL_COUNT * 3]
+	heading.text = "ARCHIV   %d / %d" % [progress.count_data_cores() if progress else 0, SaveData.LEVEL_COUNT * 3]
 	heading.theme_type_variation = &"HeadingLabel"
 	box.add_child(heading)
 	var columns := HBoxContainer.new()
@@ -24,13 +24,20 @@ func _ready() -> void:
 	columns.size_flags_vertical = SIZE_EXPAND_FILL
 	box.add_child(columns)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 460
+	scroll.custom_minimum_size.x = 540
 	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	columns.add_child(scroll)
 	_list.size_flags_horizontal = SIZE_EXPAND_FILL
 	_list.add_theme_constant_override(&"separation", 8)
-	scroll.add_child(_list)
+	# Platz für die schräge Auswahlplatte und ihren Schein
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = SIZE_EXPAND_FILL
+	margin.add_theme_constant_override(&"margin_left", 14)
+	margin.add_theme_constant_override(&"margin_right", 20)
+	margin.add_theme_constant_override(&"margin_top", 6)
+	margin.add_child(_list)
+	scroll.add_child(margin)
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = SIZE_EXPAND_FILL
 	details.add_theme_constant_override(&"separation", 14)
@@ -40,13 +47,13 @@ func _ready() -> void:
 	_texts.add_theme_constant_override(&"separation", 14)
 	details.add_child(_texts)
 	for number: int in Story.LEVELS:
-		var button := Button.new()
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.add_theme_font_size_override(&"font_size", 24)
+		var button := MenuEntry.new()
+		button.theme_type_variation = &"MenuEntrySlim"
+		button.add_theme_font_size_override(&"font_size", 25)
 		var found := progress.count_data_cores(number) if progress else 0
-		button.text = "%s   %d/3" % [GameSession.CAMPAIGN.get_level(number).get_display_name(), found]
+		button.text = "%02d   %s" % [number, GameSession.CAMPAIGN.get_level(number).title.to_upper()]
+		button.detail = "%d / 3" % found
 		button.focus_entered.connect(_select.bind(number))
-		button.mouse_entered.connect(button.grab_focus)
 		_list.add_child(button)
 	set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 
@@ -56,7 +63,7 @@ func focus_first() -> void:
 
 
 func _select(number: int) -> void:
-	_title.text = GameSession.CAMPAIGN.get_level(number).get_display_name()
+	_title.text = GameSession.CAMPAIGN.get_level(number).get_display_name().to_upper()
 	for child in _texts.get_children():
 		child.queue_free()
 	var entries: Array = Story.get_level(number).data

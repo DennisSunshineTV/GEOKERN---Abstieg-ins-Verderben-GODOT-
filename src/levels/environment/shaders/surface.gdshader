@@ -28,6 +28,7 @@ instance uniform vec4 ground_cover : source_color = vec4(0.0);
 
 varying vec3 world_position;
 varying float upward;
+varying float dome;
 
 void vertex() {
 	POSITION = pull_forward(MODELVIEW_MATRIX * vec4(VERTEX, 1.0), PROJECTION_MATRIX, (1.0 - COLOR.a) * 10.0);
@@ -35,7 +36,10 @@ void vertex() {
 	baked = CUSTOM0;
 	baked_direction = vec4((VIEW_MATRIX * vec4(CUSTOM1.xyz, 0.0)).xyz, CUSTOM1.w);
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	upward = smoothstep(0.85, 0.98, (MODEL_NORMAL_MATRIX * NORMAL).y);
+	float up = (MODEL_NORMAL_MATRIX * NORMAL).y;
+	upward = smoothstep(0.85, 0.98, up);
+	// Von oben kommt mehr Umgebungslicht als von unten.
+	dome = mix(0.62, 1.08, smoothstep(-1.0, 1.0, up));
 }
 
 // Ein Ring, der sich um einen zufälligen Tropfenpunkt ausbreitet.
@@ -55,6 +59,12 @@ void fragment() {
 	vec2 uv = UV / tile_size;
 	vec4 surface = texture(albedo_map, uv);
 	vec3 orm = texture(orm_map, uv).rgb;
+	// Aus der Ferne verschwimmen die Flecken einer Kachel, sonst sieht man ihre Wiederholung.
+	float distant = smoothstep(12.0, 42.0, -VERTEX.z);
+	if (distant > 0.0) {
+		surface = mix(surface, textureLod(albedo_map, uv, 10.0), distant * 0.86);
+		orm.r = mix(orm.r, 0.92, distant);
+	}
 	vec2 bump = (texture(normal_map, uv).xy * 2.0 - 1.0) * normal_strength;
 	// Großflächige Helligkeit bricht die Wiederholung der Kacheln.
 	vec4 broad = texture(noise_map, world_position.xz * 0.021 + world_position.y * 0.013);
@@ -62,10 +72,10 @@ void fragment() {
 	float roughness = orm.g;
 	// Wände: lange Wasserläufer über mehrere Tafeln hinweg. Winkel ohne Himmel sind schmutzig.
 	float across = world_position.x + world_position.z;
-	float streak = texture(noise_map, vec2(across * 0.13, world_position.y * 0.011)).g * 0.65
-			+ texture(noise_map, vec2(across * 0.47, world_position.y * 0.019 + 0.3)).a * 0.35;
-	float soot = smoothstep(0.50, 0.68, streak) * (1.0 - upward);
-	albedo *= 1.0 - soot * 0.42;
+	float streak = texture(noise_map, vec2(across * 0.039, world_position.y * 0.0090)).g * 0.50
+			+ texture(noise_map, vec2(across * 0.083, world_position.y * 0.0071 + 0.3)).a * 0.50;
+	float soot = smoothstep(0.52, 0.74, streak) * (1.0 - upward);
+	albedo *= 1.0 - soot * 0.36;
 	albedo *= mix(vec3(0.74, 0.71, 0.67), vec3(1.0), smoothstep(0.05, 0.55, baked.a));
 	// Erde und Moos wandern von den Senken her über den Boden
 	float cover = 0.0;
@@ -108,7 +118,7 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	// Ein Rest Streulicht erreicht jede Ecke, völlig schwarze Decken wirken wie Löcher.
-	AO = orm.r * mix(0.13, 1.0, baked.a);
+	AO = orm.r * dome * mix(0.13, 1.0, baked.a);
 	AO_LIGHT_AFFECT = 0.0;
 
 	EMISSION = shade_baked(baked, baked_direction.xyz, normal, detailed, VIEW, albedo,

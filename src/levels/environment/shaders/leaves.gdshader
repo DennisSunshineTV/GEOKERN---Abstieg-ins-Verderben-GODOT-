@@ -27,7 +27,8 @@ void fragment() {
 	vec3 albedo = leaf.rgb * COLOR.rgb;
 	ALBEDO = albedo;
 	ROUGHNESS = 0.72;
-	SPECULAR = 0.25;
+	// Mehr Glanz bleicht das Laub im Gegenlicht aus.
+	SPECULAR = 0.06;
 	// Tief stehende Sonne scheint durch die Blätter.
 	BACKLIGHT = albedo * vec3(1.15, 1.10, 0.45);
 	AO = mix(0.18, 1.0, baked.a);

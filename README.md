@@ -33,8 +33,9 @@ Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequen
 
 ## Inhalt
 
-- 50 Level in fünf Kapiteln sind geplant, 32 davon spielbar: 1–24, 31–34 und 41–44
+- 50 Level in fünf Kapiteln, alle spielbar, mit durchgehender Geschichte
 - Jedes Level endet mit einem eigenen Boss: ein großer in jedem fünften Level, sonst ein kleinerer
+- Finale in Level 50: 60 Sekunden, um die Maschine GEOKERN zu retten
 - Fünf Waffen, die nach und nach dazukommen, dazu Druckwelle und Energieschild
 - Acht Gegnerarten und sieben Arten von Kampfaufträgen
 - 37 Verbesserungen in fünf Reitern der Werkstatt, bezahlt mit Energiekernen
@@ -51,6 +52,6 @@ Beim Start aus dem Editor sind alle Level frei wählbar, im exportierten Spiel s
 - [x] Phase 4 – Grafik und Umgebung
 - [x] Phase 5 – Gameplay
 - [x] Phase 6 – Polish und Optimierung
-- [ ] Ausbau auf 50 Level: Kapitel 1 und 2 sind vollständig, in Kapitel 3 bis 5 fehlen jeweils die Level 5 bis 10 des Kapitels
+- [x] Ausbau auf 50 Level in fünf Kapiteln
 
 Aufbau, Renderer und Tests sind in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) beschrieben.

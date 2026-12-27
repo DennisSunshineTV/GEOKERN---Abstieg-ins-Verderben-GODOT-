@@ -3,11 +3,11 @@ extends CanvasLayer
 ## Anzeige im Level. Messwerte zeichnet [HudCanvas], hier liegen Texte und Einblendungen.
 
 const BAND := 0.11
-const MUTED := Color(0.62, 0.68, 0.73)
 
 var director: LevelDirector
 
 var _canvas := HudCanvas.new()
+var _compass := HudCompass.new()
 var _root := Control.new()
 var _bands: Array[ColorRect] = []
 var _band_goal := 0.0
@@ -34,6 +34,9 @@ var _card: Control
 var _data_box: Control
 var _data_time := 0.0
 var _skip_hint := ButtonHint.new()
+var _countdown: HudCountdown
+## Tiefenanzeige der Schlusssequenz.
+var _depth := Label.new()
 
 
 func _init(p_director: LevelDirector) -> void:
@@ -47,6 +50,8 @@ func _ready() -> void:
 	add_child(_root)
 	_canvas.director = director
 	_root.add_child(_canvas)
+	_compass.director = director
+	_root.add_child(_compass)
 	_veil.color = Color(0, 0, 0, 0)
 	for k in 2:
 		var band := ColorRect.new()
@@ -67,6 +72,7 @@ func _ready() -> void:
 	_skip_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 40)
 	_skip_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_skip_hint.visible = false
+	_build_depth()
 	if director.number == 1 and director.level.start_index < 0:
 		_queue_tutorial()
 
@@ -117,7 +123,7 @@ func show_title(top: String, bottom: String) -> void:
 
 
 func show_boss_card(title: String, epithet: String) -> void:
-	var banner := _create_banner(epithet, title, Vector2(0.0, 0.62), 96)
+	var banner := _create_banner(epithet.to_upper(), title.to_upper(), Vector2(0.0, 0.52), 88)
 	_play_banner(banner, 2.3)
 
 
@@ -165,9 +171,9 @@ func show_data(title: String, text: String) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 10)
 	panel.add_child(box)
-	var heading := _add_label(box, "DATENKERN  %d / 60" % (GameSession.progress.count_data_cores() if GameSession.progress else 1), &"SectionLabel")
-	heading.add_theme_color_override(&"font_color", Color(0.75, 0.55, 1.0))
-	_add_label(box, title, &"Label").add_theme_color_override(&"font_color", MUTED)
+	var heading := _add_label(box, "DATENKERN  %d / %d" % [GameSession.progress.count_data_cores() if GameSession.progress else 1, SaveData.LEVEL_COUNT * 3], &"SectionLabel")
+	heading.add_theme_color_override(&"font_color", HudCanvas.DATA)
+	_add_label(box, title, &"Label").add_theme_color_override(&"font_color", UiPalette.MUTED)
 	var body := _add_label(box, text, &"Label")
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override(&"font_size", 25)
@@ -200,6 +206,110 @@ func hide_defeat() -> void:
 func flash_fade() -> void:
 	_veil.color.a = 1.0
 	create_tween().tween_property(_veil, ^"color:a", 0.0, 0.45)
+
+
+## Blendet das ganze Bild in [param color]. Alpha 0 gibt es wieder frei.
+func fade(color: Color, seconds: float) -> void:
+	if color.a <= 0.0:
+		color = Color(_veil.color, 0.0)
+	elif _veil.color.a <= 0.0:
+		_veil.color = Color(color, 0.0)
+	if seconds <= 0.0:
+		_veil.color = color
+		return
+	var tween := create_tween()
+	tween.tween_property(_veil, ^"color", color, seconds)
+	await tween.finished
+
+
+func show_countdown(finale: FinalRepair) -> void:
+	_countdown = HudCountdown.new()
+	_countdown.finale = finale
+	_root.add_child(_countdown)
+	_root.move_child(_countdown, _compass.get_index() + 1)
+
+
+## In der Schlusssequenz zählt nur noch die Uhr.
+func hide_tasks() -> void:
+	_countdown.shows_tasks = false
+
+
+## Lässt die stehen gebliebene Uhr verschwinden.
+func hide_countdown() -> void:
+	_countdown.queue_free()
+
+
+## Der Countdown ist abgelaufen: weißer Blitz.
+func show_meltdown() -> void:
+	_queue.clear()
+	_line_time = 0.0
+	fade(Color.WHITE, 0.35)
+	var banner := _create_banner("Der Countdown ist abgelaufen", "KERNSCHMELZE", Vector2(0.0, 0.42), 96)
+	for label: Label in banner.get_children():
+		label.add_theme_color_override(&"font_color", Color(0.12, 0.08, 0.06))
+		label.add_theme_color_override(&"font_outline_color", Color(1, 1, 1, 0.5))
+	_play_banner(banner, 1.8)
+
+
+## Name der Erdschicht, durch die die Kamera gerade fährt.
+func show_layer(title: String) -> void:
+	_play_banner(_create_banner("", title.to_upper(), Vector2(0.0, 0.60), 64), 2.6)
+
+
+## Tiefe in Kilometern unter der Oberfläche. Negativ = ausblenden.
+func show_depth(kilometers: float) -> void:
+	_depth.visible = kilometers >= 0.0
+	_depth.text = "TIEFE  %s km" % _group_digits(roundi(kilometers))
+
+
+static func _group_digits(value: int) -> String:
+	return "%d.%03d" % [value / 1000, value % 1000] if value >= 1000 else str(value)
+
+
+## Schriftzug am Ende der Geschichte.
+func show_final_title() -> void:
+	_queue.clear()
+	_line_time = 0.0
+	_skip_hint.visible = false
+	var box := Control.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(box)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.add_child(shade)
+	var logo := ColorRect.new()
+	var material := ShaderMaterial.new()
+	material.shader = load("res://src/ui/main_menu/logo.gdshader")
+	material.set_shader_parameter(&"noise_map", load("res://src/levels/environment/textures/noise.png"))
+	material.set_shader_parameter(&"reveal", 0.0)
+	logo.material = material
+	logo.custom_minimum_size = Vector2(1104, 256)
+	box.add_child(logo)
+	logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	logo.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	logo.offset_top = _root.size.y * 0.24
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override(&"separation", 26)
+	box.add_child(rows)
+	rows.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	rows.offset_top = _root.size.y * 0.24 + 250.0
+	var subtitle := _add_label(rows, "ABSTIEG INS VERDERBEN", &"SubtitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	subtitle.add_theme_font_size_override(&"font_size", 44)
+	var done := _add_label(rows, "MISSION ABGESCHLOSSEN – DIE ERDE WURDE GERETTET", &"HeadingLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	done.add_theme_font_size_override(&"font_size", 46)
+	done.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(box, ^"modulate:a", 1.0, 0.8).from(0.0)
+	tween.parallel().tween_method(func(value: float) -> void: material.set_shader_parameter(&"reveal", value), 0.0, 1.0, 1.6)
+	tween.parallel().tween_property(subtitle, ^"modulate:a", 1.0, 0.8).from(0.0).set_delay(1.0)
+	tween.tween_property(done, ^"modulate:a", 1.0, 1.0)
+	tween.tween_interval(6.0)
+	tween.tween_property(box, ^"modulate:a", 0.0, 1.2)
+	tween.parallel().tween_property(_veil, ^"color", Color.BLACK, 1.2)
+	await tween.finished
+	box.queue_free()
 
 
 func show_results(p_director: LevelDirector) -> void:
@@ -237,6 +347,8 @@ func _process(delta: float) -> void:
 	_bands[0].size = Vector2(_root.size.x, height)
 	_bands[1].position = Vector2(0, _root.size.y - height)
 	_bands[1].size = Vector2(_root.size.x, height + 1.0)
+	var has_compass := _canvas.show_vitals and not _canvas.has_boss()
+	_compass.visibility = move_toward(_compass.visibility, 1.0 if has_compass else 0.0, delta * 4.0)
 	_update_radio(delta)
 	_toast_time -= delta
 	_toast.modulate.a = clampf(minf(_toast_time * 2.5, (3.0 - _toast_time) * 5.0), 0.0, 1.0)
@@ -384,11 +496,24 @@ func _build_hint() -> void:
 	_hint.modulate.a = 0.0
 
 
+func _build_depth() -> void:
+	_depth.theme_type_variation = &"SectionLabel"
+	_depth.add_theme_font_size_override(&"font_size", 38)
+	_depth.add_theme_constant_override(&"outline_size", 14)
+	_depth.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.6))
+	_depth.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_root.add_child(_depth)
+	_depth.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_depth.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_depth.offset_top = 168
+	_depth.visible = false
+
+
 ## Hinweise stehen direkt auf dem Bild und brauchen mehr Kontrast als im Menü.
 func _brighten(node: Node) -> void:
 	for child in node.get_children():
 		if child is Label and child.theme_type_variation != &"KeyBadge":
-			child.add_theme_color_override(&"font_color", Color(0.94, 0.96, 0.98))
+			child.add_theme_color_override(&"font_color", UiPalette.PAPER)
 			child.add_theme_constant_override(&"outline_size", 9)
 			child.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
 
