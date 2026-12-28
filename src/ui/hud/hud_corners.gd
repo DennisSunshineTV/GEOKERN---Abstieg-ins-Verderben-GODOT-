@@ -9,6 +9,9 @@ extends HudDrawing
 const CORNER := Vector2(-22, 32)
 ## Abstand der Kerne oder der Uhr zu dem, was darüber steht.
 const BELOW_PLACE := 40.0
+## Höhe einer Zeile oben rechts, und wenn sie ganz oben steht.
+const ROW := 32.0
+const FIRST_ROW := 46.0
 ## Aufgabe oben links. Zu lange Texte brechen um, statt in den Kompass zu laufen.
 const OBJECTIVE_SIZE := 22
 const OBJECTIVE_LINE := 28.0
@@ -74,7 +77,9 @@ func _get_state() -> Array:
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
 		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
-		Settings.get_bool(Settings.SHOW_LEVEL), Settings.get_bool(Settings.SHOW_SHARDS)]
+		Settings.get_bool(Settings.SHOW_LEVEL), Settings.get_bool(Settings.SHOW_SHARDS),
+		int(GameSession.level_time) if Settings.get_bool(Settings.SHOW_TIME) else -1,
+		_get_best_time() if Settings.get_bool(Settings.SHOW_BEST_TIME) else -2.0]
 
 
 func _draw() -> void:
@@ -190,16 +195,22 @@ func _draw_ability(base: Vector2, charge: float, action: StringName, is_shield: 
 
 
 ## Ganz oben rechts: Kapitel und Schwierigkeitsgrad in seiner Farbe, darunter kleiner das
-## Level und seine Kernsplitter. Beides lässt sich in den Einstellungen ausblenden, der Rest
-## rückt dann nach oben. Liefert die Unterkante.
+## Level, seine Kernsplitter und die Zeiten. Alles lässt sich in den Einstellungen ausblenden,
+## der Rest rückt dann nach oben. Liefert die Unterkante.
 func _draw_place() -> float:
 	var campaign := GameSession.CAMPAIGN
 	var index := campaign.get_chapter_index(director.number)
 	var has_level := index >= 0 and Settings.get_bool(Settings.SHOW_LEVEL)
 	var has_shards := index >= 0 and not director.is_boss_only and Settings.get_bool(Settings.SHOW_SHARDS)
+	# Im einzelnen Bosskampf läuft eine eigene Uhr, siehe [method _draw_fight_time].
+	var has_times := index >= 0 and not director.is_boss_only \
+			and (Settings.get_bool(Settings.SHOW_TIME) or Settings.get_bool(Settings.SHOW_BEST_TIME))
 	var bottom := 74.0 if has_level else 0.0
 	if has_shards:
-		bottom += 32.0 if has_level else 46.0
+		bottom += ROW if bottom > 0.0 else FIRST_ROW
+	var shards_bottom := bottom
+	if has_times:
+		bottom += ROW if bottom > 0.0 else FIRST_ROW
 	if bottom <= 0.0:
 		return 0.0
 	var dark := _fade(Color(UiPalette.INK, 0.66))
@@ -208,10 +219,26 @@ func _draw_place() -> float:
 	if has_level:
 		_draw_level(index)
 	if has_shards:
-		var at := Vector2(size.x + CORNER.x, bottom - 16.0)
+		var at := Vector2(size.x + CORNER.x, shards_bottom - 16.0)
 		_text_right(at, _get_shards(), 20, TEXT)
 		_shard(at + Vector2(-_font.get_string_size(_get_shards(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x - 18, -7), 12.0)
+	if has_times:
+		_draw_times(Vector2(size.x + CORNER.x, bottom - 16.0))
 	return bottom
+
+
+## Zeit in diesem Level und rechts daneben die Bestzeit auf dem laufenden Schwierigkeitsgrad.
+func _draw_times(at: Vector2) -> void:
+	if Settings.get_bool(Settings.SHOW_BEST_TIME):
+		var best := "Bestzeit " + BestTimes.format_short(_get_best_time())
+		_text_right(at, best, 20, MUTED)
+		at.x -= _font.get_string_size(best, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 18.0
+	if Settings.get_bool(Settings.SHOW_TIME):
+		var time := BestTimes.format_short(GameSession.level_time)
+		_text_right(at, time, 20, TEXT)
+		var clock := at + Vector2(-_font.get_string_size(time, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x - 18, -7)
+		draw_arc(clock, 8.0, 0.0, TAU, 24, _fade(TEXT), 2.0, true)
+		draw_polyline([clock + Vector2(0, -5), clock, clock + Vector2(4, 0)], _fade(TEXT), 2.0, true)
 
 
 func _draw_level(index: int) -> void:
@@ -231,8 +258,7 @@ func _draw_level(index: int) -> void:
 ## Im einzelnen Bosskampf läuft dort, wo sonst die Kerne stehen, die Uhr.
 func _draw_fight_time(top: float) -> void:
 	var at := Vector2(size.x + CORNER.x, top)
-	var seconds := int(director.fight_time)
-	_text_right(at, "%d:%02d" % [seconds / 60, seconds % 60], 30, TEXT, _bold)
+	_text_right(at, BestTimes.format_short(director.fight_time), 30, TEXT, _bold)
 	var best := GameSession.boss_times.get_time(GameSession.progress.difficulty, director.number)
 	_text_right(at + Vector2(0, 28), "Bestzeit " + BestTimes.format(best), 19, MUTED)
 
@@ -307,6 +333,11 @@ func _key(center: Vector2, text: String, strength: float) -> void:
 	else:
 		draw_rect(box, _fade(Color(TEXT, strength)))
 	draw_string(_bold, box.position + Vector2(0, 19), text, HORIZONTAL_ALIGNMENT_CENTER, width, 17, _fade(UiPalette.INK))
+
+
+## Sekunden oder -1, wenn dieses Level auf diesem Schwierigkeitsgrad noch nie geschafft wurde.
+func _get_best_time() -> float:
+	return GameSession.best_times.get_time(GameSession.progress.difficulty, director.number) if GameSession.progress else -1.0
 
 
 ## Eingesammelte und vorhandene Kernsplitter dieses Levels.

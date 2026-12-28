@@ -25,6 +25,11 @@ func get_time(difficulty: SaveData.Difficulty, level: int) -> float:
 	return _times.get(difficulty, {}).get(level, -1.0)
 
 
+## Nur Minuten und Sekunden, zum Beispiel „1:23“. Ohne Zeit steht ein Strich.
+static func format_short(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60] if seconds >= 0.0 else "–"
+
+
 ## Mit Zehnteln, zum Beispiel „1:23,4“. Ohne Zeit steht ein Strich.
 static func format(seconds: float) -> String:
 	if seconds < 0.0:

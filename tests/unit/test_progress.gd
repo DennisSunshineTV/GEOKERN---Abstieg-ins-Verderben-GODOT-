@@ -38,6 +38,7 @@ func test_new_fields_survive_saving() -> void:
 	var progress := SaveData.new()
 	progress.cores = 321
 	progress.upgrades[&"shield"] = 2
+	progress.weapon = &"lance"
 	progress.add_data_core(3, 1)
 	progress.add_data_core(3, 2)
 	progress.set_checkpoint(4, 2)
@@ -47,6 +48,7 @@ func test_new_fields_survive_saving() -> void:
 	check_equal(loaded.upgrades.get(&"shield", 0), 2, "Verbesserung")
 	check(loaded.has_data_core(3, 1) and not loaded.has_data_core(3, 0), "Datenkerne einzeln gemerkt")
 	check_equal(loaded.count_data_cores(), 2, "Anzahl Datenkerne")
+	check_equal(loaded.weapon, &"lance", "Letzte Waffe")
 	check_equal(loaded.checkpoint_level, 4, "Level des Rücksetzpunkts")
 	check_equal(loaded.checkpoint_index, 2, "Rücksetzpunkt")
 

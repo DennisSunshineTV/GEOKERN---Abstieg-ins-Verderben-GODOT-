@@ -21,6 +21,8 @@ var best_times: Dictionary[int, float] = {}
 var cores := 0
 ## Kennung aus [Upgrades] -> gekaufte Stufe.
 var upgrades: Dictionary[StringName, int] = {}
+## Kennung der Waffe, die zuletzt in der Hand lag. Leer = noch keine.
+var weapon := &""
 ## Levelnummer -> gefundene Datenkerne als Bits 0 bis 2.
 var data_cores: Dictionary[int, int] = {}
 ## Levelnummer -> Nummern der Kernsplitter, die dort schon einmal eingesammelt wurden.
@@ -147,6 +149,7 @@ func to_dictionary() -> Dictionary:
 		"best_times": times,
 		"cores": cores,
 		"upgrades": bought,
+		"weapon": str(weapon),
 		"data_cores": found,
 		"shards": splinters,
 		"checkpoint_level": checkpoint_level,
@@ -187,6 +190,8 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 			var id := StringName(str(key))
 			if Upgrades.ENTRIES.has(id):
 				data.upgrades[id] = clampi(_read_int(bought, key, 0), 0, Upgrades.ENTRIES[id].max)
+	# Eine unbekannte Waffe übergeht [method PlayerCombat.setup].
+	data.weapon = StringName(str(source.get("weapon", "")))
 	var found: Variant = source.get("data_cores")
 	if found is Dictionary:
 		for key: Variant in found:

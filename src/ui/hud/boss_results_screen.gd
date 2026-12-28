@@ -5,14 +5,12 @@ extends ResultsScreen
 
 func _fill(box: VBoxContainer) -> Control:
 	var difficulty := GameSession.progress.difficulty
-	_add(box, "BOSS BESIEGT", &"SectionLabel")
-	_add(box, BossNames.get_title(_director.number), &"HeadingLabel")
-	var grade := _add_row(box, "Schwierigkeitsgrad", GameSession.progress.get_difficulty_name())
-	grade.add_theme_color_override(&"font_color", UiPalette.DIFFICULTY[difficulty])
-	_add_row(box, "Zeit", BestTimes.format(_director.fight_time))
-	_add_row(box, "Bestzeit", BestTimes.format(GameSession.boss_times.get_time(difficulty, _director.number)))
-	if _director.is_record:
-		_add(box, "Neue Bestzeit!", &"WarningLabel")
+	_add_header(box, "BOSS BESIEGT", BossNames.get_title(_director.number))
+	_add_rows(box, [
+		ResultRow.create(ResultRow.Mark.TIME, "Zeit", BestTimes.format(_director.fight_time)),
+		_create_best(BestTimes.format(GameSession.boss_times.get_time(difficulty, _director.number))),
+	])
+	box = _add_entries(box)
 	_next.name = "Again"
 	_next.text = "NOCH EINMAL"
 	_next.pressed.connect(GameSession.restart_level)

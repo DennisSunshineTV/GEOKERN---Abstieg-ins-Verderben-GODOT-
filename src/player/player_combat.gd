@@ -10,18 +10,19 @@ signal ability_used(id: StringName)
 ## Ein eigener Treffer, für die Trefferanzeige im Fadenkreuz.
 signal hit_landed(critical: bool, lethal: bool)
 
-## Mit dieser Waffe in der Hand beginnt jedes Level.
-const START_WEAPON: WeaponData = preload("res://src/combat/weapons/pulse_rifle.tres")
+## Mit dieser Waffe in der Hand beginnt Level 1, danach gilt die zuletzt benutzte.
+const START_WEAPON: WeaponData = preload("res://src/combat/weapons/shotgun.tres")
 ## In der Reihenfolge der Zahlentasten.
 const WEAPONS: Array[WeaponData] = [
-	preload("res://src/combat/weapons/shotgun.tres"),
 	START_WEAPON,
+	preload("res://src/combat/weapons/pulse_rifle.tres"),
 	preload("res://src/combat/weapons/scattergun.tres"),
 	preload("res://src/combat/weapons/lance.tres"),
 	preload("res://src/combat/weapons/plasma_thrower.tres"),
 	preload("res://src/combat/weapons/arc_caster.tres"),
 ]
-const SHOCKWAVE_COST := 40.0
+## Energie je Druckwelle. Bei 5 Energie je Sekunde dauert das Aufladen damit 10 Sekunden.
+const SHOCKWAVE_COST := 50.0
 const SHOCKWAVE_RADIUS := 7.5
 ## So lange blickt die Figur nach einem Schuss aus der Hüfte noch zum Ziel.
 const STANCE_TIME := 0.85
@@ -83,13 +84,17 @@ var _switch_time := 1.0
 var _trigger_released := true
 
 
-func setup(level_number: int) -> void:
+## [param start] ist die Kennung der Waffe in der Hand. Fehlt sie oder ist sie noch gesperrt,
+## ist es [constant START_WEAPON].
+func setup(level_number: int, start := &"") -> void:
 	_owned.clear()
+	weapon = START_WEAPON
 	for data in WEAPONS:
 		if data.unlock_level <= level_number:
 			_owned.append(data)
 			_ammo[data.id] = get_magazine(data)
-	weapon = START_WEAPON
+			if data.id == start:
+				weapon = data
 	weapon_changed.emit()
 
 

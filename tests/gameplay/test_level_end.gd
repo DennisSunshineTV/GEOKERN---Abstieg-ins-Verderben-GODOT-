@@ -35,6 +35,13 @@ func test_level_ends_with_its_boss() -> void:
 	var time := GameSession.level_time
 	await _director.level_finished
 	check_close(GameSession.level_time, time, "Diese Zeit zählt nicht zur Levelzeit")
+	check(_director.is_record, "Beim ersten Mal ist es eine neue Bestzeit")
+	await get_tree().process_frame
+	var results: ResultsScreen = _level.find_children("*", "ResultsScreen", true, false)[0]
+	var titles: Array[String] = []
+	for row: ResultRow in results.find_children("*", "ResultRow", true, false):
+		titles.append((row._layout.get_child(1) as Label).text)
+	check(titles.find("Kernsplitter") >= 0 and titles.find("Kernsplitter") + 1 == titles.find("Datenkerne"), "Kernsplitter über den Datenkernen: %s" % [titles])
 	check_equal(GameSession.progress.highest_unlocked_level, 2, "Das nächste Level ist frei")
 
 

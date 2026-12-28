@@ -316,7 +316,7 @@ func _win(at: Vector3, pause: float) -> void:
 		await _roam.timeout
 	await _play_victory()
 	if not is_boss_only:
-		GameSession.complete_level()
+		is_record = GameSession.complete_level()
 	level_finished.emit()
 	hud.show_results(self)
 

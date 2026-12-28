@@ -139,7 +139,13 @@ func _spawn_player() -> void:
 	battle.camera = camera
 	add_child(camera)
 	camera.make_current()
-	player.combat.setup(GameSession.get_weapon_level())
+	var progress := GameSession.progress
+	# Level 1 beginnt immer mit der ersten Waffe, außer man setzt es mittendrin fort.
+	var is_first := GameSession.current_level == 1 and start_index < 0 and not GameSession.is_boss_fight
+	player.combat.setup(GameSession.get_weapon_level(), progress.weapon if progress and not is_first else &"")
+	if progress:
+		progress.weapon = player.combat.weapon.id
+		player.combat.weapon_changed.connect(func() -> void: progress.weapon = player.combat.weapon.id)
 	Upgrades.apply(player, GameSession.progress)
 	player.model.set_modules(GameSession.CAMPAIGN.get_chapter_index(GameSession.current_level))
 	respawn_player()

@@ -29,6 +29,8 @@ const CAMERA_SHAKE := &"camera/shake"
 const CAMERA_VIEW := &"camera/view"
 const SHOW_LEVEL := &"hud/show_level"
 const SHOW_SHARDS := &"hud/show_shards"
+const SHOW_TIME := &"hud/show_time"
+const SHOW_BEST_TIME := &"hud/show_best_time"
 const SHOW_COMPASS := &"hud/show_compass"
 ## 0 = klein, 1 = mittel, 2 = groß
 const MARKER_SIZE := &"hud/marker_size"
@@ -55,6 +57,8 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	CAMERA_VIEW: View.THIRD_PERSON,
 	SHOW_LEVEL: true,
 	SHOW_SHARDS: true,
+	SHOW_TIME: true,
+	SHOW_BEST_TIME: true,
 	SHOW_COMPASS: true,
 	MARKER_SIZE: 0,
 	ADMIN_MODE: false,

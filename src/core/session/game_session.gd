@@ -277,15 +277,18 @@ func get_weapon_level() -> int:
 	return maxi(maxi(highest, current_level), 1)
 
 
-func complete_level() -> void:
+## Liefert true bei einer neuen Bestzeit.
+func complete_level() -> bool:
 	set_process(false)
 	if current_level == 0 or progress == null:
-		return
+		return false
+	var best := best_times.get_time(progress.difficulty, current_level)
 	progress.complete_level(current_level, level_time, CAMPAIGN.get_next_built(current_level))
 	best_times.add(progress.difficulty, current_level, level_time)
 	SaveService.save_best_times(best_times)
 	save()
 	_start_index = -1
+	return best < 0.0 or level_time < best
 
 
 ## Eine nicht gespeicherte Kampagne endet hier, der bisherige Spielstand gilt wieder.

@@ -30,6 +30,14 @@ func test_hud_reacts_while_paused() -> void:
 	var corners := director.hud._canvas._corners
 	check(compass.visible, "Kompass ist zu sehen")
 
+	var seconds := GameSession.level_time
+	var shown := corners._state
+	await get_tree().create_timer(1.1).timeout
+	check(GameSession.level_time > seconds + 0.9, "Die Levelzeit läuft")
+	check(corners._state != shown, "Die Uhr wird jede Sekunde neu gezeichnet")
+	check_equal(BestTimes.format_short(-1.0), "–", "Noch keine Bestzeit")
+	check_equal(BestTimes.format_short(754.9), "12:34", "Minuten und Sekunden")
+
 	var pause: PauseMenu = _level.find_children("*", "PauseMenu", true, false)[0]
 	pause.open()
 	pause._open_settings()
@@ -42,7 +50,8 @@ func test_hud_reacts_while_paused() -> void:
 	check(not compass.visible, "Kompass sofort weg")
 	Settings.set_value(Settings.SHOW_COMPASS, true)
 	check(compass.visible, "Kompass sofort wieder da")
-	for key: StringName in [Settings.SHOW_LEVEL, Settings.SHOW_SHARDS]:
+	for key: StringName in [Settings.SHOW_LEVEL, Settings.SHOW_SHARDS, Settings.SHOW_TIME, Settings.SHOW_BEST_TIME]:
+		check(Settings.get_bool(key), "%s ist anfangs an" % key)
 		var before := corners._state
 		Settings.set_value(key, false)
 		check(corners._state != before, "%s wird sofort neu gezeichnet" % key)

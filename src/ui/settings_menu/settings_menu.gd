@@ -49,6 +49,8 @@ func _ready() -> void:
 		HUD: [
 			SettingRow.toggle(Settings.SHOW_LEVEL, "Kapitel und Level anzeigen"),
 			SettingRow.toggle(Settings.SHOW_SHARDS, "Kernsplitter anzeigen"),
+			SettingRow.toggle(Settings.SHOW_TIME, "Spielzeit-Anzeige"),
+			SettingRow.toggle(Settings.SHOW_BEST_TIME, "Bestzeit-Anzeige"),
 			SettingRow.toggle(Settings.SHOW_COMPASS, "Kompass anzeigen"),
 			SettingRow.choice(Settings.MARKER_SIZE, "Größe der Zielmarke", [0, 1, 2], ["Klein", "Mittel", "Groß"]),
 			MarkerPreview.new(),

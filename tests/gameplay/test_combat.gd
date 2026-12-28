@@ -222,9 +222,8 @@ func test_bigger_magazine_and_battery_fill_up() -> void:
 func test_shotgun_fires_slowly_and_holds_seven() -> void:
 	var combat := _player.combat
 	combat.setup(1)
-	combat.cycle(1)
 	await _wait(60)
-	check_equal(combat.weapon.id, &"shotgun", "Schon in Level 1 dabei")
+	check_equal(combat.weapon.id, &"shotgun", "Die erste Waffe")
 	check_equal(combat.get_ammo(), 7, "Sieben Schuss")
 	var shots: Array[int] = []
 	combat.fired.connect(func(_weapon: WeaponData) -> void: shots.append(Engine.get_physics_frames()))
@@ -297,7 +296,7 @@ func test_shotgun_is_strong_at_close_range() -> void:
 			check(not dummy.hits.is_empty(), "Das Impulsgewehr reicht so weit")
 	var shot := Projectiles.Shot.new()
 	shot.damage = 110.0
-	shot.weapon = PlayerCombat.START_WEAPON
+	shot.weapon = PlayerCombat.WEAPONS[1]
 	check_close(shot.get_damage(Vector3(0, 0, 50)), 110.0, "Andere Waffen treffen überall gleich")
 	shot.weapon = PlayerCombat.WEAPONS[0]
 	for step: Array in [[1.0, 110.0], [4.0, 88.0], [7.0, 66.0], [10.0, 44.0], [13.0, 22.0], [15.1, 0.0], [35.0, 0.0]]:
@@ -328,8 +327,8 @@ func test_number_keys_pick_the_weapon() -> void:
 	var combat := _player.combat
 	check_equal(InputActions.WEAPON_SLOTS.size(), PlayerCombat.WEAPONS.size(), "Jede Waffe hat eine Zahl")
 	combat.setup(1)
-	check_equal(combat.weapon.id, &"pulse_rifle", "Das Level beginnt mit dem Impulsgewehr")
-	for step: Array in [[KEY_1, &"shotgun"], [KEY_2, &"pulse_rifle"], [KEY_3, &"pulse_rifle"], [KEY_1, &"shotgun"]]:
+	check_equal(combat.weapon.id, &"shotgun", "Es beginnt mit der Shotgun")
+	for step: Array in [[KEY_2, &"pulse_rifle"], [KEY_1, &"shotgun"], [KEY_3, &"shotgun"], [KEY_2, &"pulse_rifle"], [KEY_1, &"shotgun"]]:
 		await _press_key(step[0])
 		await _wait(130)
 		check_equal(combat.weapon.id, step[1], "Taste %s" % OS.get_keycode_string(step[0]))
@@ -345,7 +344,7 @@ func test_number_keys_pick_the_weapon() -> void:
 ## Auch wer schnell hin und her wechselt, wartet eine Sekunde.
 func test_rifle_waits_a_second_after_switching() -> void:
 	var combat := _player.combat
-	combat.setup(1)
+	combat.setup(1, &"pulse_rifle")
 	var shots: Array[int] = []
 	combat.fired.connect(func(_weapon: WeaponData) -> void: shots.append(Engine.get_physics_frames()))
 	for is_hasty: bool in [false, true]:
@@ -451,3 +450,25 @@ func _press_key(key: int) -> void:
 func _wait(frames: int) -> void:
 	for k in frames:
 		await get_tree().physics_frame
+
+
+## Ohne Verbesserungen und mit voll ausgebautem Reaktor und Sparschaltung.
+func test_shockwave_recharge_time() -> void:
+	var combat := _player.combat
+	combat.use_shockwave()
+	combat.use_shockwave()
+	check(combat.energy < 1.0, "Volle Energie reicht genau für zwei: %.1f übrig" % combat.energy)
+	var progress := SaveData.new()
+	for seconds: float in [10.0, 4.0]:
+		if seconds < 10.0:
+			progress.upgrades[&"reactor"] = 3
+			progress.upgrades[&"efficiency"] = 3
+		Upgrades.apply(_player, progress)
+		combat.energy = combat.get_shockwave_cost()
+		combat.use_shockwave()
+		var ticks := 0
+		while combat.energy < combat.get_shockwave_cost() and ticks < 3000:
+			await get_tree().physics_frame
+			ticks += 1
+		var time := ticks / float(Engine.physics_ticks_per_second)
+		check(absf(time - seconds) < 0.05, "Wieder bereit nach %.2f statt %.1f s" % [time, seconds])

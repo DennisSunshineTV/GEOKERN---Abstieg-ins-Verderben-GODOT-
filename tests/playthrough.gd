@@ -74,6 +74,8 @@ func _play(number: int) -> bool:
 	_level = load("res://src/levels/level_%02d/level_%02d.tscn" % [number, number]).instantiate()
 	add_child(_level)
 	_player = _level.player
+	# Der Testspieler hält Abstand, dafür reicht die Shotgun nicht.
+	_player.combat.setup(GameSession.get_weapon_level(), &"pulse_rifle")
 	GameInput.device = GameInput.Device.XBOX
 	_way.assign(Array(_level.path.points))
 	_next = 1
