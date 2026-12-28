@@ -7,7 +7,8 @@ signal finished(encounter: Encounter)
 ## Beim Aussortieren wurde ein echtes Signal abgeschaltet.
 signal mistaken
 
-## CLEAR: alle besiegen. HACK: Terminal starten und schützen. SABOTAGE: Generatoren
+## CLEAR: alle besiegen. HACK: Terminal starten und schützen, das Kraftfeld schließt sich
+## schon beim Betreten, die Gegner kommen erst danach. SABOTAGE: Generatoren
 ## zerstören. HOLD: eine Zeit lang durchhalten. RESTORE: mehrere Terminals aktivieren.
 ## COLLECT: Gegenstände einsammeln. IDENTIFY: falsche Funksignale unter echten finden.
 enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT, IDENTIFY }

@@ -278,15 +278,10 @@ func _avoid(way: Vector3) -> Vector3:
 	return _player.global_position + way
 
 
-## Folgt dem Weg. Nächster Halt ist ein Terminal, wenn eines bereitsteht.
+## Folgt dem Weg.
 func _travel() -> void:
 	var director := _level.director
 	Input.action_release(InputActions.FIRE)
-	for encounter in director.encounters:
-		if encounter.state == Encounter.State.WAITING and encounter.kind == Encounter.Kind.HACK \
-				and encounter.contains(_player.global_position, 0.5):
-			_use_terminal(encounter._terminals[0])
-			return
 	# Verpasste Zonen nachholen, bevor es in die Arena geht.
 	if _next >= _way.size():
 		_walk_towards(_level.path.arena, 1.0)

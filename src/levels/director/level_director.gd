@@ -209,8 +209,7 @@ func _physics_process(delta: float) -> void:
 	_update_progress(at)
 	if active == null:
 		for encounter in encounters:
-			if encounter.state == Encounter.State.WAITING and encounter.kind != Encounter.Kind.HACK \
-					and encounter.contains(at, 1.6) and level.player.is_grounded():
+			if encounter.state == Encounter.State.WAITING and encounter.contains(at, 1.6) and level.player.is_grounded():
 				encounter.start()
 				return
 		_gate.set_closed(_count_open() > 0)
