@@ -26,13 +26,18 @@ const CONTACT_POINTS: Array[Array] = [
 ## Wie viel von der Figur zu sehen ist (siehe [method set_visibility]). Die Waffe richtet sich danach.
 var visibility := 1.0
 
+var _body: MeshInstance3D
 var _modules: MeshInstance3D
 var _head: MeshInstance3D
+## Nur für die Ich-Ansicht: die Arme aus Körper und Modulen.
+var _arms: Array[MeshInstance3D] = []
+var _is_first_person := false
 
 
 func _init() -> void:
 	TavenRig.build(self)
-	_add_body(MESH).material_override = MATERIAL
+	_body = _add_body(MESH)
+	_body.material_override = MATERIAL
 	# Kopf und Haar bringen eigene Materialien mit.
 	_head = _add_body(HEAD)
 
@@ -45,6 +50,8 @@ func set_modules(stage: int) -> void:
 	if stage > 0:
 		_modules = _add_body(load("res://src/player/model/taven_modules_%d.res" % mini(stage, 4)))
 		_modules.material_override = MATERIAL
+	_clear_arms()
+	_show_first_person()
 
 
 ## Wie lange der Kopf beim Entfernen fein bleibt. 1 = üblich, mehr für Nahaufnahmen.
@@ -69,6 +76,84 @@ func set_visibility(amount: float) -> void:
 	MATERIAL.set_shader_parameter(&"visibility", amount)
 	for index in HEAD.get_surface_count():
 		(HEAD.surface_get_material(index) as ShaderMaterial).set_shader_parameter(&"visibility", amount)
+
+
+## Ich-Ansicht: Vom Körper bleibt nur der Schatten, zu sehen sind allein die Arme.
+func set_first_person(active: bool) -> void:
+	if active != _is_first_person:
+		_is_first_person = active
+		_show_first_person()
+
+
+## Blendet die Arme der Ich-Ansicht ein, solange sie etwas zu tun haben.
+func show_arms(active: bool) -> void:
+	for arm in _arms:
+		arm.visible = active
+
+
+func _show_first_person() -> void:
+	for body: MeshInstance3D in [_body, _head, _modules]:
+		if body:
+			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _is_first_person \
+					else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	show_arms(_is_first_person)
+	# Einmal ausgeschnitten bleiben sie bereit, denn jede Zwischensequenz wechselt die Ansicht.
+	if _is_first_person and _arms.is_empty():
+		for body: MeshInstance3D in [_body, _modules]:
+			var mesh := _cut_arms(body.mesh) if body else null
+			if mesh:
+				var arm := _add_body(mesh)
+				arm.material_override = MATERIAL
+				# Den Schatten wirft schon der ganze Körper.
+				arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_arms.append(arm)
+
+
+func _clear_arms() -> void:
+	for arm in _arms:
+		arm.queue_free()
+	_arms.clear()
+
+
+## Behält nur die Dreiecke, die ganz an den Armen hängen. Liefert null, wenn es keine gibt.
+static func _cut_arms(mesh: ArrayMesh) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var slots := bones.size() / count
+	var is_arm := PackedByteArray()
+	is_arm.resize(count)
+	for vertex in count:
+		var share := 0.0
+		for slot in range(vertex * slots, (vertex + 1) * slots):
+			if bones[slot] >= Bone.UPPER_ARM_L and bones[slot] <= Bone.HAND_R:
+				share += weights[slot]
+		is_arm[vertex] = 1 if share > 0.5 else 0
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for corner in range(0, indices.size(), 3):
+		if is_arm[indices[corner]] and is_arm[indices[corner + 1]] and is_arm[indices[corner + 2]]:
+			kept.append_array(indices.slice(corner, corner + 3))
+	if kept.is_empty():
+		return null
+	arrays[Mesh.ARRAY_INDEX] = kept
+	var arms := ArrayMesh.new()
+	arms.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return arms
+
+
+## Hält die Brust an [param frame] fest (Raum des Skeletts), damit die Arme in der Ich-Ansicht
+## ruhig an der Waffe liegen. [method release_chest] gibt sie wieder frei.
+func hold_chest(frame: Transform3D) -> void:
+	var local := get_bone_global_pose(Bone.SPINE).affine_inverse() * frame
+	set_bone_pose_position(Bone.CHEST, local.origin)
+	set_bone_pose_rotation(Bone.CHEST, local.basis.get_rotation_quaternion())
+
+
+func release_chest() -> void:
+	set_bone_pose_position(Bone.CHEST, TavenRig.get_offset(Bone.CHEST))
 
 
 ## Platziert die ganze Figur. [param tumble] ist der Überschlagwinkel,

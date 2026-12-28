@@ -33,6 +33,8 @@ var state := State.GROUND
 var facing := 0.0
 var is_sprinting := false
 var is_aiming := false
+## Die Kamera sitzt gerade in den Augen der Figur (siehe [PlayerCamera]).
+var is_first_person := false
 var action := Action.NONE
 ## Aus während Zwischensequenzen und nach einer Niederlage.
 var is_controllable := true
@@ -270,7 +272,7 @@ func _process_move(wish: Vector3, delta: float) -> void:
 		_set_horizontal(_get_air_velocity(wish, speed, delta))
 		_apply_gravity(delta)
 
-	if is_aiming or combat.is_in_stance():
+	if is_aiming or is_first_person or combat.is_in_stance():
 		_turn_towards(_get_camera_yaw(), movement.turn_rate, delta)
 	elif not wish.is_zero_approx():
 		_turn_towards(_yaw_of(wish),

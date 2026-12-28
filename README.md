@@ -21,13 +21,15 @@ Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien, Effekte, Kl
 | Rennen | L-Stick drücken | L-Stick drücken | Umschalt |
 | Nachladen | X | Quadrat | R |
 | Interagieren | X | Quadrat | E |
-| Waffe wechseln | Y oder Steuerkreuz links/rechts | Dreieck oder Steuerkreuz links/rechts | 1 bis 6 (1 = Impulsgewehr, 2 = Shotgun), Q oder Mausrad |
+| Waffe wechseln | Y oder Steuerkreuz links/rechts | Dreieck oder Steuerkreuz links/rechts | 1 bis 6 (1 = Shotgun, 2 = Impulsgewehr), Q oder Mausrad |
 | Zielen / Schießen | LT / RT | L2 / R2 | rechte / linke Maustaste |
 | Spezialfähigkeiten | LB / RB | L1 / R1 | F / G |
 | Einsatzziele | Ansicht | Create | Tab |
 | Pause | Menü | Options | Esc |
 
 F3 zeigt Leistungswerte, Alt+Eingabe wechselt den Vollbildmodus.
+
+Gespielt wird in „Third Person“. Unter Einstellungen → Kamera → Ansicht lässt sich „First Person“ wählen, im Hauptmenü und im Pausenmenü.
 
 Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequenzen überspringt die Sprungtaste, außer der Schlusssequenz nach Level 50.
 

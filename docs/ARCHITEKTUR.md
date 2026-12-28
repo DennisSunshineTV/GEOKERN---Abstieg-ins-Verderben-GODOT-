@@ -97,6 +97,8 @@ Physik läuft mit Jolt bei 120 Schritten pro Sekunde und Interpolation. Das halb
 - **Erschütterung** löst `add_shake(stärke)` aus. Sie verschiebt nur das Bild, die Laufrichtung bleibt ruhig.
 - Alles, was die Kamera aufhalten soll, muss auf der Physikebene `world` liegen.
 
+**Ich-Ansicht** (`Settings.CAMERA_VIEW`, Standard ist die Verfolgerkamera): `PlayerCamera` sitzt dann auf `EYE_HEIGHT` in Tavens Augen und setzt `Player.is_first_person`. Das gilt nur, solange sie selbst das Bild zeigt, in Zwischensequenzen ist Taven ganz zu sehen. `TavenModel.set_first_person()` lässt vom Körper nur den Schatten übrig und zeigt stattdessen die Arme, die beim ersten Mal aus `taven_mesh.res` und den Modulen ausgeschnitten werden. `WeaponRig` hängt die Waffe an die Kamera (`VIEW_HIP`, beim Zielen unter das Fadenkreuz) und hält die Brust daran fest, damit die Hände ruhig liegen. Vor einer Wand hebt sich der Lauf. `PlayerAnimator` läuft deshalb nach der Kamera. Steht ein Ziel näher als die Mündung, beginnt der Schuss am Auge.
+
 Tavens Körper entsteht in `taven_sculpture.gd` und liegt fertig gebacken in `taven_mesh.res`, Kopf und Haar liegen in `taven_head.res`. Nach Änderungen am Aussehen neu erzeugen (nur einen Teil: `-- body` oder `-- head`):
 
 ```

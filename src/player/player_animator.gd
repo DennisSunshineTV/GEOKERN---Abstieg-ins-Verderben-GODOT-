@@ -50,6 +50,8 @@ var _flinch_yaw := Spring.new(3.4, 0.5)
 
 
 func _ready() -> void:
+	# Nach der Kamera: In der Ich-Ansicht hängt die Waffe an ihr und würde sonst nachhinken.
+	process_priority = 1
 	player.jumped.connect(_on_jumped)
 	player.landed.connect(_on_landed)
 	player.hurt.connect(_on_hurt)

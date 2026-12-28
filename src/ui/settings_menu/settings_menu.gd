@@ -43,6 +43,8 @@ func _ready() -> void:
 			SettingRow.toggle(Settings.INVERT_LOOK_Y, "Y-Achse umkehren"),
 			SettingRow.toggle(Settings.CAMERA_ASSIST, "Mitdrehen (Gamepad)"),
 			SettingRow.slider(Settings.CAMERA_SHAKE, "Erschütterung"),
+			SettingRow.choice(Settings.CAMERA_VIEW, "Ansicht",
+					[Settings.View.THIRD_PERSON, Settings.View.FIRST_PERSON], ["Third Person", "First Person"]),
 		],
 		HUD: [
 			SettingRow.toggle(Settings.SHOW_LEVEL, "Kapitel und Level anzeigen"),

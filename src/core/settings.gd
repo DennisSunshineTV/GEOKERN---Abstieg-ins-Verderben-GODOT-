@@ -7,6 +7,7 @@ extends Node
 signal changed(key: StringName)
 
 enum WindowMode { WINDOWED, FULLSCREEN }
+enum View { THIRD_PERSON, FIRST_PERSON }
 
 const WINDOW_MODE := &"video/window_mode"
 const VSYNC := &"video/vsync"
@@ -25,6 +26,7 @@ const AIM_ASSIST := &"input/aim_assist"
 const VIBRATION := &"input/vibration"
 const CAMERA_ASSIST := &"camera/assist"
 const CAMERA_SHAKE := &"camera/shake"
+const CAMERA_VIEW := &"camera/view"
 const SHOW_LEVEL := &"hud/show_level"
 const SHOW_SHARDS := &"hud/show_shards"
 const SHOW_COMPASS := &"hud/show_compass"
@@ -50,6 +52,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	VIBRATION: 1.0,
 	CAMERA_ASSIST: true,
 	CAMERA_SHAKE: 1.0,
+	CAMERA_VIEW: View.THIRD_PERSON,
 	SHOW_LEVEL: true,
 	SHOW_SHARDS: true,
 	SHOW_COMPASS: true,
@@ -71,6 +74,7 @@ const RANGES: Dictionary[StringName, Vector2] = {
 	STICK_DEADZONE: Vector2(0.05, 0.4),
 	VIBRATION: Vector2(0, 1),
 	CAMERA_SHAKE: Vector2(0, 1),
+	CAMERA_VIEW: Vector2(0, 1),
 	MARKER_SIZE: Vector2(0, 2),
 }
 

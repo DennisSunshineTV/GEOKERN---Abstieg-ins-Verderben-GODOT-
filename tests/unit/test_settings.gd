@@ -12,11 +12,14 @@ func test_round_trip_and_sanitizing() -> void:
 	Settings.set_value(Settings.LOOK_SENSITIVITY, 1.5)
 	Settings.set_value(Settings.INVERT_LOOK_Y, true)
 	Settings.set_value(Settings.STICK_DEADZONE, 9.0)
+	check_equal(Settings.get_int(Settings.CAMERA_VIEW), Settings.View.THIRD_PERSON, "Standard ist Third Person")
+	Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
 	Settings.save_to_disk()
 	Settings.reset_to_defaults()
 	Settings.load_from_disk()
 	check_close(Settings.get_float(Settings.LOOK_SENSITIVITY), 1.5, "Empfindlichkeit")
 	check(Settings.get_bool(Settings.INVERT_LOOK_Y), "Invertierung")
+	check_equal(Settings.get_int(Settings.CAMERA_VIEW), Settings.View.FIRST_PERSON, "Die Ansicht bleibt gespeichert")
 	check_close(Settings.get_float(Settings.STICK_DEADZONE), 0.4, "Begrenzung")
 
 

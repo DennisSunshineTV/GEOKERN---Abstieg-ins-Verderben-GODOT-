@@ -765,8 +765,20 @@ func _check_settings() -> void:
 	await _press(JOY_BUTTON_DPAD_RIGHT)
 	check_equal(Settings.get_int(Settings.QUALITY), before + 1, "Zurück zu Grafik, erste Zeile gewählt")
 	await _press(JOY_BUTTON_DPAD_LEFT)
-	for k in 3:
+	for k in 2:
 		await _press(JOY_BUTTON_RIGHT_SHOULDER)
+	for k in 5:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+	var view_row := get_viewport().gui_get_focus_owner()
+	check(view_row is SettingRow and view_row.get_index() == view_row.get_parent().get_child_count() - 1,
+			"Kamera: ganz unten steht die Ansicht")
+	check_equal(Settings.get_int(Settings.CAMERA_VIEW), Settings.View.THIRD_PERSON, "Kamera: Third Person ist eingestellt")
+	await _screenshot("05_einstellungen_kamera")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	check_equal(Settings.get_int(Settings.CAMERA_VIEW), Settings.View.FIRST_PERSON, "Kamera: First Person wählbar")
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check_equal(Settings.get_int(Settings.CAMERA_VIEW), Settings.View.THIRD_PERSON, "Kamera: zurück zu Third Person")
+	await _press(JOY_BUTTON_RIGHT_SHOULDER)
 	await _press(JOY_BUTTON_DPAD_LEFT)
 	check(not Settings.get_bool(Settings.SHOW_LEVEL), "HUD: Kapitel und Level ausblenden")
 	await _press(JOY_BUTTON_DPAD_RIGHT)

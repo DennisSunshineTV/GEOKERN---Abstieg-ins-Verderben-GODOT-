@@ -143,7 +143,8 @@ func is_in_stance() -> bool:
 
 ## True, solange die Waffe in der Hand liegt.
 func is_drawn() -> bool:
-	return weapon != null and (player.is_aiming or _since_shot < READY_TIME or reload_progress >= 0.0)
+	return weapon != null and (player.is_aiming or player.is_first_person
+			or _since_shot < READY_TIME or reload_progress >= 0.0)
 
 
 func get_ammo() -> int:
@@ -286,6 +287,8 @@ func get_aim_point() -> Vector3:
 	var forward := -camera.global_basis.z
 	# Erst hinter der Figur messen, damit nichts zwischen Kamera und Figur zählt.
 	var skip := maxf(forward.dot(player.global_position - camera.global_position), 0.0) + 0.5
+	if player.is_first_person:
+		skip = 0.0
 	var from := camera.global_position + forward * skip
 	if GameInput.device != GameInput.Device.KEYBOARD and Settings.get_bool(Settings.AIM_ASSIST):
 		var cone := deg_to_rad(2.4 if player.is_aiming else 5.0)
@@ -342,17 +345,18 @@ func _fire() -> void:
 	_ammo[weapon.id] -= 1
 	ammo_changed.emit()
 	var muzzle := rig.get_muzzle() if rig else player.global_position + Vector3.UP * 1.4
+	var start := _get_shot_start(muzzle)
 	var goal := get_aim_point()
-	var direction := (goal - muzzle).normalized()
+	var direction := (goal - start).normalized()
 	if direction.dot(-Battle.current.camera.global_basis.z) < 0.2:
 		direction = -Battle.current.camera.global_basis.z
 	match weapon.mode:
 		WeaponData.Mode.PROJECTILE:
-			_fire_projectiles(muzzle, direction)
+			_fire_projectiles(start, direction)
 		WeaponData.Mode.RAIL:
-			_fire_rail(muzzle, _spread(direction))
+			_fire_rail(start, _spread(direction))
 		WeaponData.Mode.ARC:
-			_fire_arc(muzzle, direction)
+			_fire_arc(start, direction)
 	if weapon.is_fiery:
 		Battle.current.effects.fire_burst(muzzle, direction, weapon.color)
 	else:
@@ -364,6 +368,17 @@ func _fire() -> void:
 	fired.emit(weapon)
 	if get_ammo() <= 0:
 		_cooldown = maxf(_cooldown, 0.25)
+
+
+## In der Ich-Ansicht ragt die Mündung weit vor. Steht dort schon ein Gegner oder eine Wand,
+## beginnt der Schuss am Auge, sonst ginge er dahinter los.
+func _get_shot_start(muzzle: Vector3) -> Vector3:
+	if not player.is_first_person:
+		return muzzle
+	var eye := Battle.current.camera.global_position
+	var ray := PhysicsRayQueryParameters3D.create(eye, muzzle, VIEW_MASK)
+	ray.collide_with_areas = true
+	return muzzle if player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else eye
 
 
 func _fire_projectiles(muzzle: Vector3, direction: Vector3) -> void:

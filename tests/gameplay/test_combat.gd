@@ -13,6 +13,13 @@ class Dummy extends StaticBody3D:
 		hits.append(hit.damage)
 		return true
 
+## Dazu für Waffen, die ihre Ziele selbst suchen.
+class Target extends Dummy:
+	var body_radius := 0.5
+
+	func get_aim_position() -> Vector3:
+		return global_position
+
 var _level: Level
 var _player: Player
 
@@ -45,6 +52,42 @@ func test_enemy_takes_damage_and_dies() -> void:
 	check(not fallen[0], "Gegner treffen einander nicht")
 	enemy.take_hit(_hit(Hit.Team.PLAYER, 5000.0))
 	check(fallen[0], "Gegner fällt")
+
+
+## In der Ich-Ansicht ragt die Mündung weit vor. Trotzdem trifft jede Waffe auch, was direkt
+## vor der Nase steht.
+func test_first_person_hits_near_and_far() -> void:
+	Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
+	var combat := _player.combat
+	combat.setup(50)
+	var dummy := Target.new()
+	dummy.collision_layer = Projectiles.ENEMIES
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(4, 4, 0.5)
+	dummy.add_child(shape)
+	_level.add_child(dummy)
+	_level.battle.add_target(dummy)
+	_level.camera._yaw = deg_to_rad(135.0)
+	_level.camera._pitch = 0.0
+	dummy.global_position = Vector3(0, -50, 0)
+	await _wait(30)
+	var ahead := -_level.camera.global_basis.z
+	for index in PlayerCombat.WEAPONS.size():
+		combat.select_weapon(index)
+		await _wait(150)
+		check_equal(combat.weapon, PlayerCombat.WEAPONS[index], "Waffe %d ist gewählt" % index)
+		for gap: float in [0.85, 5.0]:
+			dummy.global_position = _player.global_position + ahead * gap + Vector3.UP * 1.6
+			dummy.look_at(dummy.global_position + ahead)
+			dummy.hits.clear()
+			await _wait(130)
+			Input.action_press(InputActions.FIRE)
+			await combat.fired
+			Input.action_release(InputActions.FIRE)
+			await _wait(40)
+			check(not dummy.hits.is_empty(), "%s trifft in der Ich-Ansicht auf %.1f m" % [combat.weapon.display_name, gap])
+	Settings.reset_to_defaults()
 
 
 func test_shield_absorbs_before_health() -> void:

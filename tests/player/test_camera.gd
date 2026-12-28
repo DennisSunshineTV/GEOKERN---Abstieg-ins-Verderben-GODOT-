@@ -71,6 +71,84 @@ func test_weapon_fades_with_figure() -> void:
 			check(absf((1.0 if amount == null else amount) - shown) < 0.05, "%s ist so sichtbar wie Taven" % mesh.name)
 
 
+## Ich-Ansicht: Kamera in den Augen, vom Körper nur der Schatten, dazu Arme und Waffe.
+func test_first_person_looks_through_the_eyes() -> void:
+	Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
+	_place(Vector3(0, 0, 8))
+	await _frames(60)
+	var model := _player.model
+	check(_player.is_first_person, "Ich-Ansicht ist aktiv")
+	check_close(_camera.global_position.y, _player.position.y + PlayerCamera.EYE_HEIGHT, "Augenhöhe")
+	check_equal(model._body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "Körper wirft nur Schatten")
+	check_equal(model._head.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "Kopf wirft nur Schatten")
+	check(not model._arms.is_empty() and model._arms[0].visible, "Die Arme sind zu sehen")
+	check(_player.combat.rig._current.visible and _player.combat.rig.get_raise() > 0.9, "Die Waffe ist ohne Zielen oben")
+	var muzzle := _camera.global_transform.affine_inverse() * _player.combat.rig.get_muzzle()
+	check(muzzle.z < -0.7 and muzzle.x > 0.05 and muzzle.y < 0.0, "Die Mündung liegt rechts unten im Bild: %.2v" % muzzle)
+	# Seitlich laufen dreht weder Kamera noch Figur, auch nicht mit „Mitdrehen“.
+	check(absf(await _get_turn_while_strafing()) < 0.01, "Seitlich laufen dreht die Kamera nicht")
+	check(absf(angle_difference(_player.facing, _camera.global_rotation.y)) < 0.05, "Die Figur blickt mit der Kamera")
+	_tap(InputActions.JUMP)
+	var peak := 0.0
+	var top := 0.0
+	for i in 60:
+		await get_tree().process_frame
+		top = maxf(top, _camera.global_position.y - PlayerCamera.EYE_HEIGHT)
+		peak = maxf(peak, _player.position.y)
+	check(peak > 0.5 and absf(top - peak) < 0.1, "Der Blick springt voll mit: %.2f von %.2f m" % [top, peak])
+
+
+func test_first_person_never_enters_walls() -> void:
+	Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
+	for spot: Vector3 in [Vector3(4.6, 0, 24.6), Vector3(14.3, 0, 20)]:
+		_place(spot)
+		Input.action_press(InputActions.MOVE_FORWARD)
+		var deepest := 0.0
+		var eye_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, CameraProbe.WORLD_LAYER)
+		for i in 9:
+			_camera._yaw = TAU * i / 9.0
+			await _check_view(30, "in der Ich-Ansicht bei %s" % spot)
+			eye_ray.from = _camera.global_position
+			eye_ray.to = _player.combat.rig.get_muzzle()
+			var hit := _level.get_world_3d().direct_space_state.intersect_ray(eye_ray)
+			if not hit.is_empty():
+				deepest = maxf(deepest, eye_ray.to.distance_to(hit.position))
+		check(deepest < 0.05, "Die Waffe weicht vor der Wand zurück, sie ragt %.2f m hinein" % deepest)
+		Input.action_release(InputActions.MOVE_FORWARD)
+
+
+func test_view_can_change_while_playing() -> void:
+	_place(Vector3(0, 0, 8))
+	for round_index in 2:
+		Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
+		await _frames(20)
+		check(_player.is_first_person and _distance() < 0.4, "Wechsel in die Ich-Ansicht: %.2f m" % _distance())
+		Settings.set_value(Settings.CAMERA_VIEW, Settings.View.THIRD_PERSON)
+		await _frames(150)
+		check(not _player.is_first_person and _distance() > 4.3, "Zurück hinter die Figur: %.2f m" % _distance())
+		check_equal(_player.model._body.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "Der Körper ist wieder da")
+		check(not _player.model._arms[0].visible, "Die Arme der Ich-Ansicht sind weg")
+		check(_player.model.get_bone_pose_position(TavenRig.Bone.CHEST).is_equal_approx(
+				TavenRig.get_offset(TavenRig.Bone.CHEST)), "Die Brust sitzt wieder richtig")
+
+
+## In einer Zwischensequenz ist Taven ganz zu sehen, danach geht es in die Ich-Ansicht zurück.
+func test_first_person_shows_figure_in_cinematics() -> void:
+	Settings.set_value(Settings.CAMERA_VIEW, Settings.View.FIRST_PERSON)
+	_place(Vector3(0, 0, 8))
+	await _frames(10)
+	var film := Camera3D.new()
+	_level.add_child(film)
+	film.global_position = _player.global_position + Vector3(0, 1.5, -3)
+	film.make_current()
+	await _frames(5)
+	check(not _player.is_first_person and _player.model.visibility > 0.99, "Taven ist im Film zu sehen")
+	_camera.make_current()
+	await _frames(5)
+	check(_player.is_first_person, "Danach wieder Ich-Ansicht")
+	film.queue_free()
+
+
 func test_distance_recovers_smoothly() -> void:
 	_place(Vector3(3, 0, 14.2))
 	await _frames(40)
