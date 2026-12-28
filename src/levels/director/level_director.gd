@@ -7,6 +7,9 @@ signal level_finished
 
 enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY, FINALE }
 
+## So viele Sekunden länger kann man nach dem Boss noch umherlaufen, bevor die Auswertung kommt.
+const ROAM_TIME := 3.0
+
 const FALL_DAMAGE := 20.0
 const GATE_WIDTH := 26.0
 const MINI_BOSS_CORES := 40
@@ -292,6 +295,9 @@ func _win(at: Vector3, pause: float) -> void:
 		_pay_boss(at)
 		hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
 		await get_tree().create_timer(4.2, false).timeout
+		# Zeit zum Umsehen und Einsammeln. Sie verschlechtert die Bestzeit nicht.
+		GameSession.stop_clock()
+		await get_tree().create_timer(ROAM_TIME, false).timeout
 	await _play_victory()
 	if not is_boss_only:
 		GameSession.complete_level()

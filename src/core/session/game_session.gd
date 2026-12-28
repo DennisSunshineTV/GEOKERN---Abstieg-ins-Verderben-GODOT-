@@ -266,6 +266,11 @@ func begin_level() -> void:
 	set_process(true)
 
 
+## Hält die Levelzeit an, bis das nächste Level beginnt.
+func stop_clock() -> void:
+	set_process(false)
+
+
 ## Bis zu diesem Level sind Waffen freigeschaltet.
 func get_weapon_level() -> int:
 	var highest := progress.highest_unlocked_level if progress else 1

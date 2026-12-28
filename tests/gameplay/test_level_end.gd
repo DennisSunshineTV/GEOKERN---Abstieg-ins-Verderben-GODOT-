@@ -19,7 +19,12 @@ func test_level_ends_with_its_boss() -> void:
 	_director.boss.health.hurt(100000.0)
 	_director.boss._die()
 	check_equal(_director.stage, LevelDirector.Stage.VICTORY, "Danach ist das Level geschafft")
+	# Bis kurz vor Schluss lässt sich die Figur steuern: 2,8 + 4,2 Sekunden und die Zeit zum Umsehen.
+	await _wait(roundi((7.0 + LevelDirector.ROAM_TIME - 0.3) * Engine.physics_ticks_per_second))
+	check(not _director.cinematic.is_playing and _level.player.is_controllable, "Nach dem Boss bleibt Zeit zum Umherlaufen")
+	var time := GameSession.level_time
 	await _director.level_finished
+	check_close(GameSession.level_time, time, "Diese Zeit zählt nicht zur Levelzeit")
 	check_equal(GameSession.progress.highest_unlocked_level, 2, "Das nächste Level ist frei")
 
 

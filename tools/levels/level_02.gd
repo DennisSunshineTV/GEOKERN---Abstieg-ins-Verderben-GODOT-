@@ -348,7 +348,9 @@ func _arena() -> void:
 	g.box(Surface.PLATES, Vector3(0, -0.32, 36), Vector3(12, 0.6, 12), 0.0, true)
 	works.ground(Rect2(-54, -50, 108, 100), func(x: float, z: float) -> float:
 		var r := Vector2(x, z).length()
-		return -0.75 + smoothstep(34.0, 50.0, r) * 3.0 + sin(x * 0.7) * cos(z * 0.6) * 0.3 * smoothstep(33.0, 36.0, r), 3.0, Color(0.6, 0.6, 0.65))
+		# Im Eingang bleibt das Gelände unter dem Boden, sonst ragt es in den Seitengang.
+		var rise := smoothstep(6.0, 12.0, absf(x)) if z > 0.0 else 1.0
+		return -0.75 + smoothstep(34.0, 50.0, r) * 3.0 * rise + sin(x * 0.7) * cos(z * 0.6) * 0.3 * smoothstep(33.0, 36.0, r), 3.0, Color(0.6, 0.6, 0.65))
 	kit.paint_ring(Vector3.ZERO, 12.0, 0.4, 0, TAU, LevelKit.HAZARD)
 	kit.paint_ring(Vector3.ZERO, 27.0, 0.3)
 	for k in 4:

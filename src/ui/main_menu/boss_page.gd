@@ -8,6 +8,7 @@ const TITLES: Dictionary[SaveData.Difficulty, String] = {
 	SaveData.Difficulty.EASY: "Leicht", SaveData.Difficulty.NORMAL: "Mittel", SaveData.Difficulty.HARD: "Schwer",
 }
 const UNKNOWN := "???"
+const LOCKED := "Gesperrt: Level %d auf %s schaffen"
 ## Unter dem Bild geht die Fläche dunkel weiter, damit der Text den Boss nicht verdeckt.
 const EXTRA_HEIGHT := 82.0
 const GRADE_HEIGHT := 50.0
@@ -234,14 +235,25 @@ func _select_row(index: int) -> void:
 		var entry := _grades[difficulty]
 		entry.disabled = not GameSession.is_boss_unlocked(level.number, difficulty)
 		entry.focus_mode = FOCUS_ALL
-		entry.detail_width = 0.0 if entry.disabled else TIME_WIDTH
+		entry.detail_width = _get_lock_width(level.number) if entry.disabled else TIME_WIDTH
+		entry.detail_alignment = HORIZONTAL_ALIGNMENT_LEFT if entry.disabled else HORIZONTAL_ALIGNMENT_CENTER
 		if entry.disabled:
-			entry.detail = "Gesperrt: Level %d auf %s schaffen" % [level.number, TITLES[difficulty]]
+			entry.detail = LOCKED % [level.number, TITLES[difficulty]]
 		else:
 			entry.detail = BestTimes.format(GameSession.boss_times.get_time(difficulty, level.number))
 		entry.refresh()
 		_link(entry, SIDE_LEFT, _entries[index])
 	_link(_entries[index], SIDE_RIGHT, _grades[_get_first_grade(level.number)])
+
+
+## So breit wie der längste der drei Texte, damit alle untereinander an derselben Stelle beginnen.
+func _get_lock_width(number: int) -> float:
+	var font := get_theme_font(&"font", &"HintLabel")
+	var font_size := get_theme_font_size(&"font_size", &"HintLabel")
+	var width := 0.0
+	for title: String in TITLES.values():
+		width = maxf(width, font.get_string_size(LOCKED % [number, title], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return ceilf(width)
 
 
 func _choose_grade() -> void:
