@@ -288,6 +288,8 @@ func _on_boss_phase_changed(phase: int) -> void:
 
 
 func _on_boss_defeated(_enemy: Enemy) -> void:
+	# Die Levelzeit endet mit dem Boss. Explosion, Einsammeln und Finale zählen nicht mit.
+	GameSession.stop_clock()
 	hud.hide_boss()
 	if finale:
 		_open_finale(boss.get_aim_position())
@@ -310,8 +312,7 @@ func _win(at: Vector3, pause: float) -> void:
 		_pay_boss(at)
 		hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
 		await get_tree().create_timer(4.2, false).timeout
-		# Zeit zum Umsehen und Einsammeln. Sie verschlechtert die Bestzeit nicht.
-		GameSession.stop_clock()
+		# Zeit zum Umsehen und Einsammeln.
 		_roam = get_tree().create_timer(ROAM_TIME, false)
 		await _roam.timeout
 	await _play_victory()

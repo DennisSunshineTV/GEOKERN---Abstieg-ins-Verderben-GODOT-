@@ -22,11 +22,15 @@ func test_boss_opens_the_way_to_the_control_stand() -> void:
 	_level.player.teleport(Transform3D(Basis.IDENTITY, _level.path.arena + Vector3.UP * 0.3))
 	await _wait(60)
 	check(is_instance_valid(_director.boss), "ASTRAVORN erscheint")
+	var time := GameSession.level_time
+	var total := GameSession.progress.play_time_seconds
 	_director.boss.health.hurt(1000000.0)
 	_director.boss._die()
 	check_equal(_director.stage, LevelDirector.Stage.FINALE, "Nach dem Sieg beginnt das Finale")
 	await _wait(600)
 	check_equal(_finale.state, FinalRepair.State.OPEN, "Der Steg ist frei")
+	check_close(GameSession.level_time, time, "Die Levelzeit steht seit dem Sieg")
+	check(GameSession.progress.play_time_seconds > total + 1.0, "Die Spielzeit der Kampagne läuft weiter")
 	_level.player.teleport(_finale.get_entry())
 	await _wait(60)
 	check_equal(_finale.state, FinalRepair.State.READY, "Der Steuerstand ist bereit")

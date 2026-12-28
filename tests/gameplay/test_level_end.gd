@@ -16,6 +16,8 @@ func test_level_ends_with_its_boss() -> void:
 	await _enter_arena(1)
 	check(is_instance_valid(_director.boss), "Der Miniboss erscheint")
 	check(_director._gate.is_closed, "Das Tor schließt sich")
+	var time := GameSession.level_time
+	check(time > 0.0, "Die Levelzeit läuft bis zum Sieg")
 	_director.boss.health.hurt(100000.0)
 	_director.boss._die()
 	check_equal(_director.stage, LevelDirector.Stage.VICTORY, "Danach ist das Level geschafft")
@@ -32,7 +34,7 @@ func test_level_ends_with_its_boss() -> void:
 	await _wait(roundi((LevelDirector.ROAM_TIME - 0.8) * Engine.physics_ticks_per_second))
 	check(_director.get_roam_left() < 0.6, "Die Leiste ist fast abgelaufen: %.1f s" % _director.get_roam_left())
 	check(not _director.cinematic.is_playing and _level.player.is_controllable, "Nach dem Boss bleibt Zeit zum Umherlaufen")
-	var time := GameSession.level_time
+	check_close(GameSession.level_time, time, "Die Uhr bleibt mit dem Boss sofort stehen")
 	await _director.level_finished
 	check_close(GameSession.level_time, time, "Diese Zeit zählt nicht zur Levelzeit")
 	check(_director.is_record, "Beim ersten Mal ist es eine neue Bestzeit")

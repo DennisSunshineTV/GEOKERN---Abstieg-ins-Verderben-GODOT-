@@ -14,6 +14,8 @@ var boss_times := BestTimes.new()
 ## 0 = Testgelände, sonst Levelnummer.
 var current_level := 0
 var level_time := 0.0
+## Nach dem Sieg über den Boss steht die Levelzeit, die Spielzeit der Kampagne läuft weiter.
+var _is_level_done := false
 ## True, solange eine Kampagne läuft, die noch nie von Hand gespeichert wurde. So lange
 ## ruht das automatische Speichern, und ein bisheriger Spielstand bleibt unberührt.
 var is_unsaved := false
@@ -37,7 +39,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	level_time += delta
+	if not _is_level_done:
+		level_time += delta
 	# Laufend, damit auch abgebrochene Versuche und Speichern mitten im Level zählen.
 	if progress and current_level > 0:
 		progress.play_time_seconds += delta
@@ -263,12 +266,13 @@ func _end_boss_fight() -> void:
 ## Wird von [Level] aufgerufen, sobald die Szene spielbereit ist.
 func begin_level() -> void:
 	level_time = 0.0
+	_is_level_done = false
 	set_process(true)
 
 
 ## Hält die Levelzeit an, bis das nächste Level beginnt.
 func stop_clock() -> void:
-	set_process(false)
+	_is_level_done = true
 
 
 ## Bis zu diesem Level sind Waffen freigeschaltet.
