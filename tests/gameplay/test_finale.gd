@@ -93,6 +93,77 @@ func test_five_tasks_save_the_earth() -> void:
 	check_equal(GameSession.progress.checkpoint_level, 0, "Der Speicherpunkt ist verbraucht")
 
 
+func test_ending_and_credits_cannot_be_skipped() -> void:
+	await _start(true)
+	var hud := _director.hud
+	var pause := _level.find_children("", "PauseMenu", true, false)[0] as PauseMenu
+	var ending := Ending.new(_director)
+	_director.add_child(ending)
+	var was_played := [false]
+	var play := func() -> void:
+		await ending.play()
+		was_played[0] = true
+	play.call()
+	check(GameInput.gameplay_active, "Das Level läuft noch")
+	check(not hud._skip_hint.visible, "Kein Hinweis zum Überspringen")
+	await _wait(30)
+	await _press_everything(pause)
+	check(not _director.cinematic.is_skipped(), "Die Kamerafahrt läuft weiter")
+
+	Engine.time_scale = 20.0
+	var time := 0.0
+	var roll: CreditsRoll
+	while roll == null and time < 200.0:
+		await get_tree().process_frame
+		time += get_process_delta_time()
+		roll = hud.get_children().filter(func(node: Node) -> bool: return node is CreditsRoll).pop_back()
+	check(roll != null and time > 60.0, "Nach der ganzen Fahrt kommt der Abspann (%.0f s)" % time)
+	if roll == null:
+		return
+	check(roll.layer > hud.layer, "Der Abspann liegt über dem HUD")
+	Engine.time_scale = 1.0
+	await _wait(30)
+	await _press_everything(pause)
+	check(not roll.is_thanking(), "Der Abspann läuft weiter")
+	Engine.time_scale = 20.0
+	time = 0.0
+	var saw_thanks := false
+	while not was_played[0] and time < 300.0:
+		await get_tree().process_frame
+		time += get_process_delta_time()
+		saw_thanks = saw_thanks or is_instance_valid(roll) and roll.is_thanking()
+	check(saw_thanks, "Am Ende steht der Dank")
+	check(was_played[0], "Der Abspann endet von selbst")
+	Engine.time_scale = 1.0
+	ending.queue_free()
+	await _wait(3)
+	pause.open()
+	check(pause.visible, "Danach geht das Pausenmenü wieder")
+	pause.close()
+
+
+## Alles, womit man überspringen oder pausieren könnte.
+func _press_everything(pause: PauseMenu) -> void:
+	var events: Array[InputEvent] = []
+	for key: Key in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		events.append(event)
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		events.append(event)
+	for event in events:
+		for pressed: bool in [true, false]:
+			var step := event.duplicate() as InputEvent
+			step.set(&"pressed", pressed)
+			Input.parse_input_event(step)
+			await _wait(2)
+	pause.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(not pause.visible and not get_tree().paused, "Nichts öffnet das Pausenmenü")
+
+
 func _use(port: int) -> void:
 	_finale.ports[port].used.emit()
 

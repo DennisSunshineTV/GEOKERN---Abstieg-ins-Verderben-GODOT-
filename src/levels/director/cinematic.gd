@@ -1,6 +1,7 @@
 class_name Cinematic
 extends Node3D
-## Kamera für Zwischensequenzen. Jede Fahrt lässt sich überspringen.
+## Kamera für Zwischensequenzen. Jede Fahrt lässt sich überspringen, außer nach
+## dem Finale ([Ending]).
 
 signal skipped
 
@@ -10,6 +11,7 @@ var _camera := Camera3D.new()
 ## Weiches Licht neben der Kamera, beleuchtet nur Figuren.
 var _film_light := OmniLight3D.new()
 var _is_skipped := false
+var _is_skippable := true
 var _hold := 0.0
 
 
@@ -29,7 +31,8 @@ func _ready() -> void:
 	_camera.add_child(_film_light)
 
 
-func begin() -> void:
+func begin(is_skippable := true) -> void:
+	_is_skippable = is_skippable
 	is_playing = true
 	_is_skipped = false
 	_hold = 0.25
@@ -97,7 +100,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_playing and _hold <= 0.0 and (event.is_action_pressed(InputActions.JUMP) or event.is_action_pressed(&"ui_accept")):
+	if is_playing and _is_skippable and _hold <= 0.0 and (event.is_action_pressed(InputActions.JUMP) or event.is_action_pressed(&"ui_accept")):
 		get_viewport().set_input_as_handled()
 		_is_skipped = true
 		skipped.emit()

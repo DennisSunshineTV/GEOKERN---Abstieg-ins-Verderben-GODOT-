@@ -1,6 +1,6 @@
 class_name Story
 extends RefCounted
-## Texte der Kampagne: Aufträge, Funksprüche, Datenkerne, Vorspann und Abspann.
+## Texte der Kampagne: Aufträge, Funksprüche, Datenkerne und Vorspann. Der Abspann steht in [Credits].
 ##
 ## Sprecher: TAVEN (die Figur), MIRA (Dr. Mira Voss, Leitstelle Zenit), KORA (die
 ## Stimme des Anzugs), ASTRAVORN (die Maschine im Erdkern) und ILVA (Ilva Brandt, die
@@ -77,29 +77,6 @@ const FINALE := {
 	"resumed": [["KORA", "ASTRAVORN ist besiegt, wir stehen an der Steuerung. Starte die Reparatur, wenn du bereit bist."]],
 	"stopped": [["KORA", "Eine Sekunde. Der Countdown steht bei einer Sekunde."], ["TAVEN", "Viel Spielraum. Fast schon langweilig."]],
 }
-
-const CREDITS := """GEOKERN
-ABSTIEG INS VERDERBEN
-
-
-Eine Mission.
-Das Schicksal der Erde lag in deinen Händen.
-Du hast sie gerettet.
-
-
-Idee und Leitung
-DennisSunshineTV
-
-
-Programm, Welt, Modelle, Animation,
-Effekte, Klang, Musik und Texte
-mit KI und Godot erstellt
-
-
-Taven Rhyl   ·   Dr. Mira Voss   ·   KORA
-
-
-Danke fürs Spielen."""
 
 const LEVELS: Dictionary[int, Dictionary] = {
 	1: {

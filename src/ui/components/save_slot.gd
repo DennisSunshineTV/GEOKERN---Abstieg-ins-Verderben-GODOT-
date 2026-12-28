@@ -1,7 +1,7 @@
 class_name SaveSlot
 extends Button
-## Ein Speicherplatz als Zeile: Levelbild, Name, Schwierigkeitsgrad, Stand, Zeitpunkt, Spielzeit
-## und Gesamtfortschritt.
+## Ein Speicherplatz als Zeile: Levelbild, Name, Schwierigkeitsgrad, Kapitel, Stand, Zeitpunkt,
+## Spielzeit und Gesamtfortschritt.
 
 const SIZE := Vector2(1060, 126)
 const PICTURE_WIDTH := 178.0
@@ -14,13 +14,14 @@ var _picture := PreviewImage.new()
 var _row := Panel.new()
 var _title := Label.new()
 var _difficulty := Label.new()
+var _chapter := Label.new()
 var _info := Label.new()
 var _date := Label.new()
 var _play_time := Label.new()
 var _total := Label.new()
 var _total_bar := ProgressBar.new()
 var _percent := Label.new()
-## Zeile unter dem Namen, solange dort keine Meldung steht.
+## Steht unter dem Namen hinter dem Kapitel, solange dort keine Meldung steht.
 var _normal_info := ""
 
 
@@ -38,7 +39,10 @@ func _init() -> void:
 	_add_label(_difficulty, &"HintLabel", 14.0)
 	# Steht immer direkt hinter dem Levelnamen.
 	_title.resized.connect(func() -> void: _difficulty.position.x = TEXT_LEFT + _title.size.x + 22.0)
+	_add_label(_chapter, &"HintLabel", 50.0)
+	_chapter.add_theme_color_override(&"font_color", UiPalette.AMBER)
 	_add_label(_info, &"HintLabel", 50.0)
+	_chapter.resized.connect(_place_info)
 	_add_right_label(_date, 14.0)
 	_add_right_label(_play_time, 50.0)
 	_add_label(_total, &"HintLabel", 84.0)
@@ -66,6 +70,7 @@ func show_save(slot: int, data: SaveData) -> void:
 		_title.text = "Platz %d" % slot
 		_date.text = ""
 		_play_time.text = ""
+		_chapter.text = ""
 		_normal_info = "Leer"
 	else:
 		var campaign := GameSession.CAMPAIGN
@@ -78,7 +83,9 @@ func show_save(slot: int, data: SaveData) -> void:
 		_difficulty.add_theme_color_override(&"font_color", UiPalette.DIFFICULTY[data.difficulty])
 		_date.text = _format_date(data.saved_at)
 		_play_time.text = "Spielzeit " + format_play_time(data.play_time_seconds)
-		_normal_info = "Kapitel %s   ·   %s" % [chapter.numeral, _name_place(data.checkpoint_index)]
+		_chapter.text = "Kapitel " + chapter.numeral
+		_chapter.reset_size()
+		_normal_info = "   ·   " + _name_place(data.checkpoint_index)
 		_total.text = "Gesamtfortschritt   ·   %d von %d Leveln" % [data.best_times.size(), SaveData.LEVEL_COUNT]
 		var percent := data.get_percent(campaign.get_all_levels())
 		_total_bar.value = percent
@@ -89,8 +96,15 @@ func show_save(slot: int, data: SaveData) -> void:
 
 ## Meldung anstelle der Angaben. Leer = wieder die Angaben.
 func show_message(text: String) -> void:
+	_chapter.visible = text.is_empty() and not _chapter.text.is_empty()
 	_info.text = _normal_info if text.is_empty() else text
 	_info.add_theme_color_override(&"font_color", UiPalette.MUTED if text.is_empty() else UiPalette.AMBER)
+	_place_info()
+
+
+## Direkt hinter dem Kapitel, ohne Kapitel ganz links.
+func _place_info() -> void:
+	_info.position.x = TEXT_LEFT + (_chapter.size.x if _chapter.visible else 0.0)
 
 
 static func format_play_time(seconds: float) -> String:

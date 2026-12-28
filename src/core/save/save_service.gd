@@ -5,7 +5,8 @@ extends Node
 ## Sicherung erhalten, damit ein Absturz beim Speichern nie den Fortschritt kostet.
 ##
 ## "campaign" ist der laufende Durchgang und wird automatisch gespeichert. Daneben gibt es
-## [constant SLOT_COUNT] Plätze, die nur der Spieler selbst belegt.
+## [constant SLOT_COUNT] Plätze, die nur der Spieler selbst belegt: savegame01.json bis
+## savegame05.json. Diese Dateien kann er auf einen anderen PC in denselben Ordner kopieren.
 
 signal saved
 
@@ -17,13 +18,12 @@ const SLOT_COUNT := 5
 var directory := "user://saves"
 
 
+func _ready() -> void:
+	rename_old_slots()
+
+
 func has_save() -> bool:
 	return load_campaign() != null
-
-
-## True, wenn mindestens ein Speicherplatz belegt ist.
-func has_slots() -> bool:
-	return range(1, SLOT_COUNT + 1).any(func(slot: int) -> bool: return load_slot(slot) != null)
 
 
 func load_campaign() -> SaveData:
@@ -39,15 +39,41 @@ func save_campaign(data: SaveData) -> Error:
 
 ## Spielstand auf Platz 1 bis [constant SLOT_COUNT], null = leer.
 func load_slot(slot: int) -> SaveData:
-	return _load(_slot_name(slot))
+	return _load(get_slot_name(slot))
 
 
 func save_slot(slot: int, data: SaveData) -> Error:
-	return _save(_slot_name(slot), data)
+	return _save(get_slot_name(slot), data)
 
 
 func delete_slot(slot: int) -> Error:
-	return _delete(_slot_name(slot))
+	return _delete(get_slot_name(slot))
+
+
+## Dateiname eines Platzes ohne Endung.
+func get_slot_name(slot: int) -> String:
+	return "savegame%02d" % slot
+
+
+## Öffnet den Ordner mit den Spielständen im Dateimanager.
+func open_folder() -> Error:
+	var error := DirAccess.make_dir_recursive_absolute(directory)
+	return OS.shell_open(ProjectSettings.globalize_path(directory)) if error == OK else _fail(error)
+
+
+## Früher hießen die Plätze slot_1 bis slot_5. Vorhandene neue Dateien bleiben unberührt.
+func rename_old_slots() -> void:
+	for slot in range(1, SLOT_COUNT + 1):
+		var old := "slot_%d" % slot
+		var title := get_slot_name(slot)
+		if FileAccess.file_exists(_main_path(title)):
+			continue
+		# Die Sicherung zuerst: Bricht es dazwischen ab, holt der nächste Start den Rest nach.
+		for paths: Array in [[_backup_path(old), _backup_path(title)], [_main_path(old), _main_path(title)]]:
+			if FileAccess.file_exists(paths[0]):
+				var error := DirAccess.rename_absolute(paths[0], paths[1])
+				if error != OK:
+					_fail(error)
 
 
 func delete_campaign() -> Error:
@@ -111,10 +137,6 @@ func _delete(title: String) -> Error:
 			if error != OK:
 				return _fail(error)
 	return OK
-
-
-func _slot_name(slot: int) -> String:
-	return "slot_%d" % slot
 
 
 func _load(title: String) -> SaveData:

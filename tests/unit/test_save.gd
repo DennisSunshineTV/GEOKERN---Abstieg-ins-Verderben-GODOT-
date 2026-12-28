@@ -140,6 +140,26 @@ func test_slot_shows_difficulty() -> void:
 	row.queue_free()
 
 
+func test_slot_shows_chapter() -> void:
+	var row := SaveSlot.new()
+	add_child(row)
+	var data := SaveData.new()
+	for pair: Array in [[1, "Kapitel I"], [23, "Kapitel III"]]:
+		data.checkpoint_level = pair[0]
+		row.show_save(1, data)
+		check(row._chapter.visible, "Das Kapitel steht da")
+		check_equal(row._chapter.text, pair[1], "Kapitel")
+		check_equal(row._chapter.get_theme_color(&"font_color"), UiPalette.AMBER, "Orange")
+		check_equal(row._info.text, "   ·   Levelanfang", "Ohne Dateinamen")
+		check_close(row._info.position.x, row._chapter.position.x + row._chapter.get_minimum_size().x, "Der Stand folgt direkt")
+	row.show_message("Gespeichert")
+	check(not row._chapter.visible and row._info.position.x == SaveSlot.TEXT_LEFT, "Die Meldung steht allein")
+	row.show_save(1, null)
+	check(not row._chapter.visible, "Ein leerer Platz hat kein Kapitel")
+	check_equal(row._info.text, "Leer", "Leerer Platz ohne Dateinamen")
+	row.queue_free()
+
+
 func test_slot_shows_total_progress() -> void:
 	var row := SaveSlot.new()
 	add_child(row)
@@ -166,6 +186,35 @@ func test_slots_are_independent() -> void:
 	for slot in range(1, SaveService.SLOT_COUNT + 1):
 		check_equal(SaveService.load_slot(slot).cores, slot * 10, "Platz %d" % slot)
 	check(SaveService.load_campaign() == null, "Der laufende Durchgang bleibt unberührt")
+
+
+func test_slot_file_names() -> void:
+	for slot in range(1, SaveService.SLOT_COUNT + 1):
+		SaveService.save_slot(slot, SaveData.new())
+	check_equal(Array(DirAccess.get_files_at(SaveService.directory)), ["savegame01.json", "savegame02.json",
+			"savegame03.json", "savegame04.json", "savegame05.json"], "Jeder Platz ist eine eigene Datei")
+
+
+func test_old_slot_files_are_renamed() -> void:
+	var folder := SaveService.directory
+	for cores: int in [10, 20]:
+		var data := SaveData.new()
+		data.cores = cores
+		SaveService.save_slot(2, data)
+		SaveService.save_slot(4, data)
+	for pair: Array in [["savegame02", "slot_2"], ["savegame04", "slot_4"]]:
+		for ending: String in [".json", ".backup.json"]:
+			DirAccess.rename_absolute(folder.path_join(pair[0] + ending), folder.path_join(pair[1] + ending))
+	var fresh := SaveData.new()
+	fresh.cores = 99
+	SaveService.save_slot(4, fresh)
+	SaveService.rename_old_slots()
+	check_equal(SaveService.load_slot(2).cores, 20, "Der alte Stand liegt auf demselben Platz")
+	check(not FileAccess.file_exists(folder.path_join("slot_2.json")), "Unter dem alten Namen ist nichts mehr")
+	DirAccess.remove_absolute(folder.path_join("savegame02.json"))
+	check_equal(SaveService.load_slot(2).cores, 10, "Die Sicherung ist mitgekommen")
+	check_equal(SaveService.load_slot(4).cores, 99, "Ein neuer Stand wird nicht ersetzt")
+	check(FileAccess.file_exists(folder.path_join("slot_4.json")), "Der alte geht dabei nicht verloren")
 
 
 func test_deleted_slot_stays_empty() -> void:

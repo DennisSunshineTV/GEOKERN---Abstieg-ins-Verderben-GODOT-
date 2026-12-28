@@ -9,6 +9,9 @@ const COLUMNS := 2
 ## Der größte Reiter gibt die Höhe vor, damit das Fenster beim Blättern ruhig bleibt.
 const ROWS := 5
 const GAP := 8
+## Steht ganz unten im Fenster.
+const INFO := "Alle eingesammelten Kernsplitter werden über den getragenen Anzug verarbeitet und werden zu Energiekerne."
+const INFO_SIZE := 20
 
 var _cores := Label.new()
 var _tabs := TabStrip.new()
@@ -37,6 +40,7 @@ func _ready() -> void:
 	back.text = "ZURÜCK"
 	back.pressed.connect(closed.emit)
 	box.add_child(back)
+	_add_info(box)
 	_refresh()
 	_tabs.select(0, true)
 	set_anchors_and_offsets_preset(PRESET_CENTER)
@@ -66,6 +70,19 @@ func _add_head(parent: Node) -> void:
 	head.add_child(title)
 	_cores.theme_type_variation = &"SubtitleLabel"
 	head.add_child(_cores)
+
+
+func _add_info(parent: Node) -> void:
+	var info := RichTextLabel.new()
+	info.name = "Info"
+	info.bbcode_enabled = true
+	info.fit_content = true
+	info.scroll_active = false
+	info.mouse_filter = MOUSE_FILTER_IGNORE
+	info.add_theme_font_size_override(&"normal_font_size", INFO_SIZE)
+	info.add_theme_color_override(&"default_color", UiPalette.MUTED)
+	info.text = "[color=#%s]Info:[/color]  %s" % [UiPalette.AMBER.to_html(false), INFO]
+	parent.add_child(info)
 
 
 func _add_page(parent: Node, group: StringName) -> void:

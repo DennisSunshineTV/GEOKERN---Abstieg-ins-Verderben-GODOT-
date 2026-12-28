@@ -71,7 +71,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open() -> void:
-	if visible or SceneRouter.is_busy or not GameInput.gameplay_active:
+	if visible or SceneRouter.is_busy or Ending.is_running or not GameInput.gameplay_active:
 		return
 	get_tree().paused = true
 	GameInput.gameplay_active = false

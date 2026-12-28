@@ -12,6 +12,12 @@ const SIZE := Vector2i(960, 540)
 const QUALITY := 0.86
 ## Standpunkt je Level: Meter auf dem Laufweg, Drehung in Grad, Höhe. Sonst START.
 const START := Vector3(4.0, 0.0, 0.4)
+## Hier steht der Boss im Bild, von der Mitte aus gemessen (1 = Rand): rechts oben. Links und
+## unten liegt im Menü die Schrift.
+const BOSS_PLACE := Vector2(0.39, 0.42)
+## So viel von Höhe und Breite des Bilds füllt er höchstens.
+const BOSS_SHARE := 0.5
+const BOSS_FOV := 46.0
 ## Näher heran an Bosse, die nur teilweise zu sehen sind.
 const BOSS_ZOOM: Dictionary[int, float] = {13: 0.8}
 const VIEWS: Dictionary[int, Vector3] = {}
@@ -75,7 +81,7 @@ func _photograph(number: int) -> void:
 	await process_frame
 
 
-## Der Boss steht in seiner Arena, im oberen Teil des Bilds. Unten steht im Menü die Schrift.
+## Der Boss steht in seiner Arena und blickt zum Eingang, also zur Kamera.
 func _photograph_boss(number: int) -> void:
 	var session: Node = root.get_node(^"GameSession")
 	session.is_boss_fight = true
@@ -101,12 +107,12 @@ func _photograph_boss(number: int) -> void:
 	var gate: Vector4 = director.layout.gate
 	var entrance: Vector3 = (Vector3(gate.x, 0, gate.z) - level.path.arena) * Vector3(1, 0, 1)
 	var camera := Camera3D.new()
-	camera.fov = 46.0
+	camera.fov = BOSS_FOV
 	camera.far = 600.0
 	root.add_child(camera)
 	var half := tan(deg_to_rad(camera.fov * 0.5))
 	var width := Vector2(box.size.x, box.size.z).length() * 0.8
-	var gap: float = maxf(box.size.y / (2.0 * half * 0.62), width / (2.0 * half * 1.78 * 0.62)) * 0.95 + width * 0.22
+	var gap: float = maxf(box.size.y / (2.0 * half * BOSS_SHARE), width / (2.0 * half * 1.78 * BOSS_SHARE)) + width * 0.22
 	# Nicht weiter weg als bis kurz vor den Rand der Arena.
 	var room: float = level.path.arena_radius - 2.0 + (boss.global_position - level.path.arena).length()
 	gap = clampf(gap * BOSS_ZOOM.get(number, 1.0), 6.0, room)
@@ -115,12 +121,13 @@ func _photograph_boss(number: int) -> void:
 	spot.y = maxf(center.y, level.path.arena.y + 1.6)
 	camera.global_position = spot
 	camera.look_at(center)
-	camera.rotate_object_local(Vector3.RIGHT, -atan(half * 0.26))
+	camera.rotate_y(atan(half * 1.78 * BOSS_PLACE.x))
+	camera.rotate_object_local(Vector3.RIGHT, -atan(half * BOSS_PLACE.y))
 	# Dasselbe weiche Licht wie in den Zwischensequenzen.
 	var light := OmniLight3D.new()
 	light.position = Vector3(-3.0, 2.5, 0.0)
 	light.light_color = Color(1.0, 0.93, 0.85)
-	light.light_energy = 2.4
+	light.light_energy = 6.0
 	light.light_cull_mask = 2
 	light.omni_range = gap * 2.5
 	light.omni_attenuation = 0.5

@@ -44,7 +44,6 @@ func _ready() -> void:
 	collision_layer = 0
 	# Bosse folgen dem Boden selbst, damit Stufen und Podeste sie nicht aufhalten.
 	collision_mask = 0
-	facing = rotation.y
 	var threat := CampaignData.get_threat(GameSession.current_level)
 	var size := MAIN_HEALTH if CampaignData.is_main_boss(GameSession.current_level) else MINI_HEALTH
 	health.setup((3600.0 + threat * 420.0) * Battle.current.difficulty.boss_health * size * _get_toughness())

@@ -17,6 +17,7 @@ var _saves: Array[SaveData] = []
 var _deletes: Array[MenuEntry] = []
 var _dialog: ConfirmDialog
 var _back := MenuEntry.new()
+var _folder := MenuEntry.new()
 
 
 func _init(mode: Mode) -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	note.text = "Nach dem Laden geht es am letzten Rücksetzpunkt weiter."
 	if _mode == Mode.SAVE and GameSession.is_unsaved and SaveService.has_save():
 		note.text = "Beim Speichern ersetzt diese Kampagne die bisherige unter „Fortsetzen“."
+	note.text += "\nFür einen anderen PC: Datei im Ordner kopieren und dort in denselben Ordner legen."
 	note.theme_type_variation = &"HintLabel"
 	box.add_child(note)
 	for index in SaveService.SLOT_COUNT:
@@ -64,7 +66,26 @@ func _ready() -> void:
 	_back.name = "Back"
 	_back.text = "ZURÜCK"
 	_back.pressed.connect(closed.emit)
-	box.add_child(_back)
+	_folder.theme_type_variation = &"MenuEntrySlim"
+	_folder.name = "Folder"
+	_folder.text = "ORDNER ÖFFNEN"
+	_folder.pressed.connect(SaveService.open_folder)
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override(&"separation", 20)
+	for button: MenuEntry in [_back, _folder]:
+		button.custom_minimum_size.x = 340.0
+		footer.add_child(button)
+	box.add_child(footer)
+	_slots[-1].focus_neighbor_bottom = _slots[-1].get_path_to(_back)
+
+
+## Wer aus dem Ordner zurückkommt, sieht dort abgelegte Dateien sofort.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready() and _dialog == null:
+		for index in _slots.size():
+			_show_slot(index)
+		if is_visible_in_tree() and get_viewport().gui_get_focus_owner() == null:
+			focus_first()
 
 
 ## Beim Laden ist der neueste Stand vorgewählt.

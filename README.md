@@ -29,7 +29,16 @@ Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien, Effekte, Kl
 
 F3 zeigt Leistungswerte, Alt+Eingabe wechselt den Vollbildmodus.
 
-Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequenzen überspringt die Sprungtaste.
+Rennen: auf dem Gamepad einmal drücken, auf der Tastatur halten. Zwischensequenzen überspringt die Sprungtaste, außer der Schlusssequenz nach Level 50.
+
+## Spielstand auf einen anderen PC mitnehmen
+
+Die fünf Speicherplätze sind einzelne Dateien: `savegame01.json` bis `savegame05.json`. Unter Windows liegen sie in `%APPDATA%\Godot\app_userdata\GEOKERN - Abstieg ins Verderben\saves`.
+
+1. Im Pausenmenü auf einen Platz speichern.
+2. Unter „Spielstand laden“ **Ordner öffnen** wählen und die Datei kopieren, etwa auf einen USB-Stick.
+3. Auf dem anderen PC das Spiel starten, dort ebenfalls **Ordner öffnen** wählen und die Datei hineinlegen.
+4. Zurück im Spiel steht der Stand auf seinem Platz und lässt sich laden.
 
 ## Inhalt
 

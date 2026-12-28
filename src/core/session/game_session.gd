@@ -162,6 +162,8 @@ func _take_slot(slot: int) -> bool:
 	_end_boss_fight()
 	progress = data
 	progress.slot = slot
+	# Ein Stand von einem anderen PC bringt seine Bestzeiten mit.
+	best_times.merge(data)
 	is_unsaved = false
 	return true
 

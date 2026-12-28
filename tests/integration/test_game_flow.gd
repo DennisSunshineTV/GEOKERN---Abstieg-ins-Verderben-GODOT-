@@ -19,8 +19,8 @@ func test_full_flow_with_gamepad() -> void:
 	Settings.set_value(Settings.ADMIN_MODE, false)
 	await _screenshot("01_hauptmenue")
 	check_equal(_focus_name(), "NewCampaign", "Erster Fokus ohne Spielstand")
-	for title: String in ["Continue", "LoadButton"]:
-		check(not (get_tree().current_scene.get_node("%" + title) as Control).visible, "%s fehlt ohne Spielstand" % title)
+	check(not (get_tree().current_scene.get_node(^"%Continue") as Control).visible, "Fortsetzen fehlt ohne Spielstand")
+	check((get_tree().current_scene.get_node(^"%LoadButton") as Control).visible, "Laden geht immer, etwa für Stände von einem anderen PC")
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "Normal", "Schwierigkeitsgrad")
 	await _press(JOY_BUTTON_DPAD_DOWN)
@@ -62,6 +62,11 @@ func test_full_flow_with_gamepad() -> void:
 	check_equal(_focus_name(), "WorkshopButton", "Werkstatt erreichbar")
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "armor", "Werkstatt zeigt Verbesserungen")
+	var info := get_tree().root.find_child("Info", true, false) as RichTextLabel
+	check(info and info.is_visible_in_tree() and info.get_parsed_text().contains(WorkshopMenu.INFO), "Werkstatt erklärt die Kernsplitter")
+	check(info and info.get_line_count() == 1, "Info der Werkstatt passt in eine Zeile")
+	await get_tree().create_timer(0.6).timeout
+	await _screenshot("04_werkstatt")
 	await _press(JOY_BUTTON_B)
 	check_equal(_focus_name(), "WorkshopButton", "Zurück aus der Werkstatt")
 	await _press(JOY_BUTTON_DPAD_DOWN)
@@ -87,7 +92,6 @@ func test_full_flow_with_gamepad() -> void:
 	await _screenshot("06_laden")
 	await _press(JOY_BUTTON_B)
 	check_equal(_focus_name(), "LoadButton", "Zurück aus den Speicherplätzen")
-	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	check_equal(_focus_name(), "Chapters", "Kapitel")
@@ -125,9 +129,9 @@ func test_admin_mode_shows_all_levels() -> void:
 	await _press(JOY_BUTTON_RIGHT_SHOULDER)
 	check_equal(_count_levels(menu), 10, "Weiterblättern überspringt gesperrte Kapitel")
 	await _press(JOY_BUTTON_B)
-	(menu.get_node(^"%Sandbox") as Control).grab_focus()
+	(menu.get_node(^"%LicensesButton") as Control).grab_focus()
 	await _press(JOY_BUTTON_DPAD_DOWN)
-	check_equal(_focus_name(), "AdminMode", "Admin-Modus steht unter Testgelände")
+	check_equal(_focus_name(), "AdminMode", "Admin-Modus steht unter Lizenzen")
 	await _press(JOY_BUTTON_A)
 	check(Settings.get_bool(Settings.ADMIN_MODE), "Admin-Modus ist an")
 	await get_tree().create_timer(0.6).timeout
@@ -161,6 +165,8 @@ func test_boss_fight() -> void:
 	await _press(JOY_BUTTON_A)
 	var page := menu._boss_page
 	check_equal(get_viewport().gui_get_focus_owner(), page._entries[2], "Der weiteste freie Boss ist gewählt")
+	var info := page._info.get_global_rect()
+	check(page._info.is_visible_in_tree() and info.size.y > 20.0 and get_viewport().get_visible_rect().grow(-30.0).encloses(info), "Die Info zu den drei Spielständen passt unten ins Bild")
 	check(page._entries[3].disabled and page._entries[3].text.contains(BossPage.UNKNOWN), "Boss 4 ist noch geheim")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("12_bosse")
@@ -296,6 +302,43 @@ func test_delete_slot() -> void:
 	await _screenshot("10_geloescht")
 
 
+## Auf einem anderen PC gibt es noch nichts. Die Datei kommt erst in den Ordner, wenn die Seite
+## schon offen ist.
+func test_save_file_from_another_pc() -> void:
+	var data := SaveData.new()
+	data.highest_unlocked_level = 6
+	data.best_times = {5: 100.0}
+	data.checkpoint_level = 6
+	SaveService.save_slot(1, data)
+	var content := FileAccess.get_file_as_string(SaveService.directory.path_join("savegame01.json"))
+	SaveService.delete_slot(1)
+	GameSession.best_times = BestTimes.new()
+	var menu := get_tree().current_scene as MainMenu
+	menu._show_progress()
+	(menu.get_node(^"%LoadButton") as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Slot1", "Auch ohne Spielstand öffnet sich die Seite")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("12_anderer_pc_leer")
+	var page := menu._overlay as SaveMenu
+	(page._slots[4] as Control).grab_focus()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Back", "Unter den Plätzen steht Zurück")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	check_equal(_focus_name(), "Folder", "Rechts daneben: Ordner öffnen")
+	# Auf Platz 3 statt 1: Der Spieler darf die Datei umbenennen.
+	FileAccess.open(SaveService.directory.path_join("savegame03.json"), FileAccess.WRITE).store_string(content)
+	page.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("12_anderer_pc")
+	check(page._saves[2] != null and page._deletes[2].visible, "Die Datei erscheint ohne Neustart")
+	(page._slots[2] as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("Level06"), "Es geht im gespeicherten Level weiter")
+	check_equal(GameSession.progress.slot, 3, "Der neue Platz gilt")
+	check_equal(GameSession.best_times.get_time(data.difficulty, 5), 100.0, "Die Bestzeiten kommen mit")
+
+
 ## Der Platz des laufenden Durchgangs nimmt "Fortsetzen" mit, im Menü und im Level.
 func test_deleted_save_removes_continue() -> void:
 	for is_in_level: bool in [false, true]:
@@ -328,8 +371,7 @@ func test_deleted_save_removes_continue() -> void:
 			check_equal(_focus_name(), "NewCampaign", "Neue Kampagne ist gewählt")
 		else:
 			await _press(JOY_BUTTON_B)
-			check_equal(_focus_name(), "NewCampaign", "Ohne Spielstand ist Neue Kampagne gewählt")
-			check(not (get_tree().current_scene.get_node(^"%LoadButton") as Control).visible, "Laden ist weg")
+			check_equal(_focus_name(), "LoadButton", "Zurück beim Menüpunkt")
 		check(not (get_tree().current_scene.get_node(^"%Continue") as Control).visible, "Fortsetzen ist weg")
 		await get_tree().create_timer(0.5).timeout
 		await _screenshot("11_ohne_fortsetzen")
@@ -427,17 +469,20 @@ func test_story_from_main_menu() -> void:
 	GameSession.progress = null
 
 
-func test_credits_from_main_menu() -> void:
+func test_licenses_from_main_menu() -> void:
 	var menu := get_tree().current_scene as MainMenu
-	(menu.get_node(^"%StoryButton") as Control).grab_focus()
-	await _press(JOY_BUTTON_DPAD_DOWN)
-	check_equal(_focus_name(), "CreditsButton", "Credits stehen unter Geschichte")
+	(menu.get_node(^"%AdminMode") as Control).grab_focus()
+	await _press(JOY_BUTTON_DPAD_UP)
+	check_equal(_focus_name(), "LicensesButton", "Lizenzen stehen über dem Admin-Modus")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("16_menue")
 	await _press(JOY_BUTTON_A)
 	var page := menu._overlay as CreditsPage
 	for index in 3:
 		check(page._pages[index].visible, "Seite %d ist offen" % index)
 		await get_tree().create_timer(0.4).timeout
-		await _screenshot("16_credits_%d" % index)
+		await _screenshot("16_lizenzen_%d" % index)
+		check_equal(_focus_name(), "Back", "Die Auswahl bleibt auf Zurück")
 		if index < 2:
 			await _press(JOY_BUTTON_DPAD_RIGHT)
 	var texts := "\n".join(page.find_children("", "Label", true, false).map(func(label: Label) -> String: return label.text))
@@ -445,7 +490,75 @@ func test_credits_from_main_menu() -> void:
 	check(texts.contains(Engine.get_license_text().strip_edges()), "Die Lizenz von Godot steht darin")
 	check(texts.contains("Open Sans"), "Die Schrift steht darin")
 	await _press(JOY_BUTTON_B)
-	check_equal(_focus_name(), "CreditsButton", "Zurück zum Menüpunkt")
+	check_equal(_focus_name(), "LicensesButton", "Zurück zum Menüpunkt")
+
+
+func test_credits_roll_from_main_menu() -> void:
+	var menu := get_tree().current_scene as MainMenu
+	(menu.get_node(^"%LicensesButton") as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	var page := menu._overlay as CreditsPage
+	await _press(JOY_BUTTON_LEFT_SHOULDER)
+	check(page._pages[CreditsPage.ROLL].visible, "Der Abspann ist der letzte Reiter")
+	check_equal(_focus_name(), "PlayRoll", "Ansehen ist vorgewählt")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("17_abspann_seite")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Back", "Runter führt zu Zurück")
+	await _press(JOY_BUTTON_DPAD_UP)
+	check_equal(_focus_name(), "PlayRoll", "Hoch führt zum Abspann")
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check(page._pages[CreditsPage.LICENSES].visible, "Links blättert auch von hier")
+	check_equal(_focus_name(), "Back", "Auf den anderen Seiten bleibt nur Zurück")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+
+	await _press(JOY_BUTTON_A)
+	var roll := menu.find_children("", "CreditsRoll", true, false)[0] as CreditsRoll
+	check(not page.visible, "Der Abspann läuft allein")
+	await _until(func() -> bool: return roll._rows.visible, "Der Abspann beginnt")
+	var screen := get_viewport().get_visible_rect().size
+	check_equal(roll._root.size, screen, "Der Abspann füllt das Bild")
+	var start := roll._rows.position.y
+	await _frames(20)
+	check(roll._rows.position.y < start, "Er läuft nach oben")
+	check(absf(roll._rows.get_rect().get_center().x - screen.x * 0.5) < 2.0, "Er steht in der Mitte")
+	var names := roll._rows.find_children("", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	for text: String in [Credits.DEVELOPER, "Open Sans font", Engine.get_license_text().strip_edges()]:
+		check(text in names, "Im Abspann steht: %s" % text.left(30))
+	await _check_cancel_does_nothing(roll)
+	check(roll._rows.visible and not roll.is_thanking(), "Die Liste läuft weiter")
+	# Verschiedene Stellen ansehen, ohne minutenlang zu warten.
+	for index in 6:
+		roll._rows.position.y = 60.0 - index * (roll._rows.size.y - 900.0) / 5.0
+		await _frames(2)
+		await _screenshot("17_abspann_%d" % index)
+	roll._rows.position.y = 10.0 - roll._rows.size.y
+	await _until(roll.is_thanking, "Nach der Liste kommt der Dank")
+	await get_tree().create_timer(CreditsRoll.THANKS_FADE + 0.3).timeout
+	check((roll._thanks.find_children("", "Label", true, false)[0] as Label).text == Credits.THANKS, "Der Dank steht groß im Bild")
+	await _screenshot("17_abspann_danke")
+	await _check_cancel_does_nothing(roll)
+	check(roll.is_thanking() and not page.visible, "Auch der Dank bleibt stehen")
+	Engine.time_scale = 10.0
+	await _until(func() -> bool: return page.visible, "Danach ist die Seite wieder da")
+	Engine.time_scale = 1.0
+	check(menu._overlay == page, "Nur der Abspann ist zu Ende")
+	check_equal(_focus_name(), "PlayRoll", "Die Auswahl kehrt zurück")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "LicensesButton", "Zurück zum Menüpunkt")
+
+
+func _check_cancel_does_nothing(roll: CreditsRoll) -> void:
+	await _press(JOY_BUTTON_B)
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ESCAPE
+		event.physical_keycode = KEY_ESCAPE
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(3)
+	await _frames(20)
+	check(is_instance_valid(roll) and roll.is_inside_tree(), "Esc und B überspringen den Abspann nicht")
 
 
 func test_progress_from_main_menu() -> void:

@@ -9,10 +9,13 @@ const TITLES: Dictionary[SaveData.Difficulty, String] = {
 }
 const UNKNOWN := "???"
 ## Unter dem Bild geht die Fläche dunkel weiter, damit der Text den Boss nicht verdeckt.
-const EXTRA_HEIGHT := 104.0
+const EXTRA_HEIGHT := 82.0
 const GRADE_HEIGHT := 50.0
 const TIME_WIDTH := 150.0
 const TEXT_SIZE := 22
+## Steht unten rechts unter der Fläche.
+const INFO := "Einen Boss kannst du hier nur auf dem jeweiligen Schwierigkeitsgrad herausfordern, auf dem du sein Level in der Kampagne geschafft hast. Für alle drei Schwierigkeitsgrade brauchst du also drei Spielstände: eine Kampagne auf Leicht, eine auf Mittel und eine auf Schwer."
+const INFO_SIZE := 20
 
 var _chapter := 0
 ## Zuletzt gewählte Zeile, bleibt beim Blättern erhalten.
@@ -27,6 +30,7 @@ var _epithet := Label.new()
 var _description := Label.new()
 var _weakness := RichTextLabel.new()
 var _time_heading := Label.new()
+var _info := RichTextLabel.new()
 var _grades: Dictionary[SaveData.Difficulty, MenuEntry] = {}
 
 
@@ -160,6 +164,19 @@ func _add_panel() -> void:
 	_link(_grades[SaveData.Difficulty.HARD], SIDE_BOTTOM, _grades[SaveData.Difficulty.EASY])
 	for entry: MenuEntry in _grades.values():
 		_link(entry, SIDE_RIGHT, entry)
+	_info.bbcode_enabled = true
+	_info.fit_content = true
+	_info.scroll_active = false
+	_info.mouse_filter = MOUSE_FILTER_IGNORE
+	_info.add_theme_font_size_override(&"normal_font_size", INFO_SIZE)
+	_info.add_theme_color_override(&"default_color", UiPalette.MUTED)
+	_info.text = "[color=#%s]Info:[/color]  %s" % [UiPalette.AMBER.to_html(false), INFO]
+	add_child(_info)
+	_info.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	_info.offset_left = box.offset_left
+	_info.offset_right = _picture.offset_right
+	_info.offset_top = ground.offset_bottom + 14.0
+	_info.offset_bottom = _info.offset_top
 
 
 static func _add_gap(box: Control, height: float) -> void:

@@ -1,18 +1,21 @@
 class_name CreditsPage
 extends TextPage
-## Credits: wer das Spiel gemacht hat, womit es entstanden ist und die Lizenzen der Engine.
-## Texte in [Credits].
+## „Lizenzen“ im Hauptmenü: wer das Spiel gemacht hat, womit es entstanden ist, die Lizenzen
+## der Engine und der Abspann zum Ansehen. Texte in [Credits].
 
-const TITLES: PackedStringArray = ["Mitwirkende", "KI und Godot", "Lizenzen"]
+const TITLES: PackedStringArray = ["Mitwirkende", "KI und Godot", "Lizenzen", "Abspann"]
 const LICENSES := 2
+const ROLL := 3
 const ROLE_WIDTH := 440.0
 const NAME_SIZE := 27
 const NOTE_SIZE := 21
 const LICENSE_SIZE := 18
 
+var _play := MenuEntry.new()
+
 
 func _init() -> void:
-	super("CREDITS", TITLES)
+	super("LIZENZEN", TITLES)
 
 
 func _fill() -> void:
@@ -23,12 +26,20 @@ func _fill() -> void:
 	for role in Credits.ROLES:
 		_add_role(role[0], role[1])
 	_add_part(_pages[0], "Urheberrecht", Credits.COPYRIGHT, UiPalette.AMBER, UiPalette.PAPER, 20.0)
-	for part in Credits.MAKING:
-		var text: String = part[1]
-		if text.contains("%s"):
-			var version := Engine.get_version_info()
-			text = text % ("%d.%d" % [version.major, version.minor])
-		_add_part(_pages[1], part[0], text, UiPalette.AMBER, UiPalette.PAPER, 20.0)
+	for part in Credits.get_making():
+		_add_part(_pages[1], part[0], part[1], UiPalette.AMBER, UiPalette.PAPER, 20.0)
+	_add_part(_pages[ROLL], "Nach Level 50", "Wenn der letzte Boss besiegt und die Erde gerettet ist, läuft dieser Abspann. Hier kannst du ihn dir jederzeit ansehen.")
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 16.0
+	_pages[ROLL].add_child(gap)
+	_play.theme_type_variation = &"MenuEntrySlim"
+	_play.name = "PlayRoll"
+	_play.text = "ABSPANN ANSEHEN"
+	_play.custom_minimum_size.x = 420.0
+	_play.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	_play.pressed.connect(_play_roll)
+	# Linksbündig mit „Zurück“, sonst springen links und rechts dorthin, statt zu blättern.
+	_pages[ROLL].add_child(_play)
 
 
 ## Die Lizenzen sind sehr lang und entstehen erst, wenn sie jemand lesen will.
@@ -41,6 +52,27 @@ func _show_page(index: int) -> void:
 		for id: String in licenses:
 			_add_license(id, licenses[id])
 	super(index)
+	# Die kurze Seite rollt nicht, und der Schein um die Auswahl soll ganz zu sehen sein.
+	_scroll.clip_contents = index != ROLL
+	# Nur hier gibt es über „Zurück“ noch etwas auszuwählen.
+	_back.focus_neighbor_top = _back.get_path_to(_play) if index == ROLL else ^"."
+	_play.focus_neighbor_top = ^"."
+	_play.focus_neighbor_bottom = _play.get_path_to(_back)
+	if index == ROLL:
+		_play.grab_focus()
+	elif not _back.has_focus():
+		_back.grab_focus()
+
+
+## Solange der Abspann läuft, ist die Seite versteckt und nimmt keine Eingaben an.
+func _play_roll() -> void:
+	var roll := CreditsRoll.new()
+	add_sibling(roll)
+	hide()
+	await roll.play()
+	roll.queue_free()
+	show()
+	_play.grab_focus()
 
 
 func _add_role(role: String, note: String) -> void:

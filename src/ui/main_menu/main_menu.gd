@@ -49,7 +49,7 @@ func _ready() -> void:
 	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
 	%LoadButton.pressed.connect(func() -> void: _open_overlay(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
 	%StoryButton.pressed.connect(func() -> void: _open_overlay(StoryPage.new(), %StoryButton))
-	%CreditsButton.pressed.connect(func() -> void: _open_overlay(CreditsPage.new(), %CreditsButton))
+	%LicensesButton.pressed.connect(func() -> void: _open_overlay(CreditsPage.new(), %LicensesButton))
 	%ProgressButton.pressed.connect(func() -> void: _open_overlay(ProgressMenu.new(), %ProgressButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
 	%AdminMode.pressed.connect(func() -> void:
@@ -79,10 +79,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_page(_main_page)
 
 
-## Zeigt den Spielstand. Ohne Spielstand bleiben nur die Punkte, die etwas bewirken.
+## Zeigt den Spielstand. Ohne Spielstand bleiben nur die Punkte, die etwas bewirken. „Laden“
+## gehört immer dazu: Dort kommt man an den Ordner, um Stände von einem anderen PC zu holen.
 func _show_progress() -> void:
 	var progress := GameSession.progress
-	%LoadButton.visible = SaveService.has_slots()
 	for node: Control in [_continue, _chapters_button, %ProgressButton, %Status]:
 		node.visible = progress != null
 	%SaveNote.text = SAVE_NOTE_NEW if progress == null else SAVE_NOTE_OLD
@@ -113,7 +113,7 @@ func _open_page(page: Control, source: Button) -> void:
 	_show_page(page)
 
 
-## Speicherplätze, Geschichte, Credits und Fortschritt liegen über der Hauptseite.
+## Speicherplätze, Geschichte, Lizenzen und Fortschritt liegen über der Hauptseite.
 func _open_overlay(overlay: Control, source: Button) -> void:
 	_source = source
 	_main_page.hide()

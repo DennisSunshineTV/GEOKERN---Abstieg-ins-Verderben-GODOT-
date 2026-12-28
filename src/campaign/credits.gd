@@ -1,7 +1,7 @@
 class_name Credits
 extends RefCounted
-## Wer GEOKERN gemacht hat und womit. Für die [CreditsPage] im Hauptmenü, der Abspann
-## nach dem letzten Level steht in [constant Story.CREDITS].
+## Wer GEOKERN gemacht hat und womit. Für die [CreditsPage] im Hauptmenü und den Abspann
+## nach dem letzten Level ([CreditsRoll]).
 
 const DEVELOPER := "DennisSunshineTV"
 const COPYRIGHT := "© 2026 DennisSunshineTV"
@@ -30,6 +30,24 @@ const MAKING: Array[Array] = [
 
 const LICENSE_NOTE := "GEOKERN nutzt die Godot Engine. Ihre Lizenz und die Lizenzen der enthaltenen Bausteine und Schriften stehen hier im englischen Originaltext."
 
+## Erste Zeilen des Abspanns.
+const OPENING := "Eine Mission.\nDas Schicksal der Erde lag in deinen Händen.\nDu hast sie gerettet."
+const CHARACTERS := "Taven Rhyl   ·   Dr. Mira Voss   ·   KORA"
+const ROLL_NOTE := "GEOKERN nutzt die Godot Engine und die hier genannten Bausteine und Schriften. Alle Lizenzen im vollen Wortlaut stehen im Hauptmenü unter „Lizenzen“."
+## Steht am Ende des Abspanns groß im Bild.
+const THANKS := "DANKE, DASS DU DICH\nFÜR DIESES SPIEL\nENTSCHIEDEN HAST"
+const THANKS_NOTE := "Du hast GEOKERN deine Zeit geschenkt und bist bis ans Ende gegangen.\nOhne dich wäre die Erde verloren gewesen."
+
+
+## [constant MAKING] mit eingesetzter Version der Engine.
+static func get_making() -> Array[Array]:
+	var version := Engine.get_version_info()
+	var parts: Array[Array] = []
+	for part in MAKING:
+		var text: String = part[1]
+		parts.append([part[0], text % ("%d.%d" % [version.major, version.minor]) if text.contains("%s") else text])
+	return parts
+
 
 ## Alle Bausteine der Engine mit Urheber und Lizenz, eine Zeile je Eintrag.
 static func get_components() -> String:
@@ -38,3 +56,15 @@ static func get_components() -> String:
 		for part: Dictionary in component.parts:
 			lines.append("%s: © %s (%s)" % [component.name, ", ".join(PackedStringArray(part.copyright)), part.license])
 	return "\n".join(lines)
+
+
+## Bausteine der Engine für den Abspann, je Eintrag Name und Kurzname der Lizenz.
+static func get_component_licenses() -> Array[Array]:
+	var components: Array[Array] = []
+	for component in Engine.get_copyright_info():
+		var licenses := PackedStringArray()
+		for part: Dictionary in component.parts:
+			if not part.license in licenses:
+				licenses.append(part.license)
+		components.append([component.name, ", ".join(licenses)])
+	return components

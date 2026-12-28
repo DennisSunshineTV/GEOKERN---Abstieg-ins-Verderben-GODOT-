@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Anzeige im Level. Messwerte zeichnet [HudCanvas], hier liegen Texte und Einblendungen.
 
 const BAND := 0.11
+## Textbreite eines gefundenen Datenkerns.
+const DATA_WIDTH := 470.0
 
 var director: LevelDirector
 
@@ -96,9 +98,9 @@ func toast(title: String, text := "") -> void:
 	_toast_time = 3.0
 
 
-func set_letterbox(active: bool) -> void:
+func set_letterbox(active: bool, is_skippable := true) -> void:
 	_band_goal = 1.0 if active else 0.0
-	_skip_hint.visible = active
+	_skip_hint.visible = active and is_skippable
 
 
 func hide_vitals(hidden: bool) -> void:
@@ -168,24 +170,27 @@ func show_data(title: String, text: String) -> void:
 		_data_box.queue_free()
 	var panel := PanelContainer.new()
 	_data_box = panel
-	panel.custom_minimum_size.x = 620
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 10)
+	box.add_theme_constant_override(&"separation", 7)
 	panel.add_child(box)
 	var heading := _add_label(box, "DATENKERN  %d / %d" % [GameSession.progress.count_data_cores() if GameSession.progress else 1, SaveData.LEVEL_COUNT * 3], &"SectionLabel")
 	heading.add_theme_color_override(&"font_color", HudCanvas.DATA)
-	_add_label(box, title, &"Label").add_theme_color_override(&"font_color", UiPalette.MUTED)
+	heading.add_theme_font_size_override(&"font_size", 19)
+	var speaker := _add_label(box, title, &"Label")
+	speaker.add_theme_color_override(&"font_color", UiPalette.MUTED)
+	speaker.add_theme_font_size_override(&"font_size", 23)
 	var body := _add_label(box, text, &"Label")
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override(&"font_size", 25)
+	body.add_theme_font_size_override(&"font_size", 21)
 	# Ohne feste Breite rechnet ein umbrechender Text zuerst mit einer Zeile je Wort.
-	body.custom_minimum_size.x = 560
-	body.size.x = 560
+	body.custom_minimum_size.x = DATA_WIDTH
+	body.size.x = DATA_WIDTH
 	_root.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.offset_left = 56
-	panel.offset_right = 56
+	# Schließt links mit dem Bildschirmrand ab.
+	panel.offset_left = 0
+	panel.offset_right = 0
 	panel.reset_size.call_deferred()
 	_data_time = 5.0 + text.length() * 0.05
 	panel.create_tween().tween_property(panel, ^"modulate:a", 1.0, 0.3).from(0.0)
@@ -322,21 +327,12 @@ func play_credits() -> void:
 	_queue.clear()
 	_line_time = 0.0
 	Sound.play_music(&"menu")
-	var veil := create_tween()
-	veil.tween_property(_veil, ^"color:a", 1.0, 1.5)
-	await veil.finished
-	var label := _add_label(_root, Story.CREDITS, &"Label", HORIZONTAL_ALIGNMENT_CENTER)
-	label.add_theme_font_size_override(&"font_size", 36)
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	var height := _root.size.y
-	var seconds := 24.0
-	var time := 0.0
-	await get_tree().process_frame
-	while time < seconds:
-		time += get_process_delta_time() * (5.0 if Input.is_action_pressed(InputActions.JUMP) else 1.0)
-		label.position.y = lerpf(height, -label.size.y, time / seconds)
-		await get_tree().process_frame
+	var roll := CreditsRoll.new()
+	add_child(roll)
+	await roll.play()
+	# Dahinter bleibt es schwarz, bis das Hauptmenü lädt.
+	_veil.color = Color.BLACK
+	roll.queue_free()
 
 
 # --- Laufend ------------------------------------------------------------------

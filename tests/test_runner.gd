@@ -6,7 +6,7 @@ extends Node
 ## Nur eine Datei: ... res://tests/test_runner.tscn -- levels/test_level_02.gd
 
 const TEST_ROOT := "res://tests"
-## Spielzeit. Mit --fixed-fps vergeht sie schneller als die echte Zeit.
+## Spielzeit ohne Zeitraffer. Mit --fixed-fps vergeht sie schneller als die echte Zeit.
 const TIME_LIMIT := 300.0
 
 
@@ -19,7 +19,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(SaveService.directory)
 	Input.ignore_joypad_on_unfocused_application = false
 	# Ein hängender Test soll als Fehler enden und nicht endlos laufen.
-	get_tree().create_timer(TIME_LIMIT).timeout.connect(func() -> void:
+	get_tree().create_timer(TIME_LIMIT, true, false, true).timeout.connect(func() -> void:
 		printerr("Zeitlimit von %d Sekunden überschritten" % int(TIME_LIMIT))
 		get_tree().quit(1))
 	# Tests wechseln Szenen. Der Runner hängt daher direkt an der Wurzel.

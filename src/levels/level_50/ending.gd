@@ -2,7 +2,8 @@ class_name Ending
 extends Node3D
 ## Schlusssequenz nach der Rettung von GEOKERN: Die Maschine kommt zur Ruhe, die Kamera
 ## fliegt durch die Reaktorkammer und durch alle Erdschichten bis zur Stadt an der
-## Oberfläche und kehrt zu Taven zurück. Überspringen führt sofort zum Schriftzug.
+## Oberfläche und kehrt zu Taven zurück, danach läuft der Abspann.
+## Nichts davon lässt sich überspringen.
 
 ## Höhe einer Erdschicht, siehe tools/levels/level_geokern.gd.
 const LAYER_HEIGHT := 46.0
@@ -22,6 +23,9 @@ const QUIET := Color(0.075, 0.145, 0.235)
 const SUN := Vector3(-0.085, 0.16, -1.0)
 const DAWN := Color(1.0, 0.80, 0.62)
 
+## Von der Kamerafahrt bis zum Ende des Abspanns bleibt das Pausenmenü zu ([PauseMenu]).
+static var is_running := false
+
 var director: LevelDirector
 
 var _cinematic: Cinematic
@@ -34,13 +38,21 @@ func _init(p_director: LevelDirector) -> void:
 	director = p_director
 
 
+func _enter_tree() -> void:
+	is_running = true
+
+
+func _exit_tree() -> void:
+	is_running = false
+
+
 func play() -> void:
 	_cinematic = director.cinematic
 	_level = director.level
 	_hud = director.hud
 	_environment = _level.world_environment.environment
-	_cinematic.begin()
-	_hud.set_letterbox(true)
+	_cinematic.begin(false)
+	_hud.set_letterbox(true, false)
 	_hud.hide_vitals(true)
 	await _calm_down()
 	await _cross_chamber()
@@ -88,8 +100,6 @@ func _calm_down() -> void:
 
 ## Von Taven an der Maschine vorbei bis unter die Decke.
 func _cross_chamber() -> void:
-	if _cinematic.is_skipped():
-		return
 	_hud.radio(Story.ENDING.slice(0, 2), true)
 	var heart := _level.machine.global_position
 	var top := _at(-16.0, 62.0, -70.0)
@@ -102,8 +112,6 @@ func _cross_chamber() -> void:
 # --- Durch den Planeten -------------------------------------------------------------
 
 func _rise_through_earth() -> void:
-	if _cinematic.is_skipped():
-		return
 	var shaft := (load("res://src/levels/geokern/strata.scn") as PackedScene).instantiate() as Node3D
 	shaft.position = SHAFT
 	add_child(shaft)
@@ -115,7 +123,7 @@ func _rise_through_earth() -> void:
 	var seconds := 23.0
 	var time := 0.0
 	var layer := -1
-	while time < seconds and not _cinematic.is_skipped():
+	while time < seconds:
 		var t := time / seconds
 		var y := lerpf(6.0, top - 8.0, t * t * 0.35 + t * 0.65)
 		var angle := t * 5.2
@@ -129,7 +137,7 @@ func _rise_through_earth() -> void:
 			Sound.play_ui(&"warp", -9.0)
 		await get_tree().process_frame
 		time += get_process_delta_time()
-	await _hud.fade(Color.WHITE, 0.0 if _cinematic.is_skipped() else 0.8)
+	await _hud.fade(Color.WHITE, 0.8)
 	_hud.show_depth(-1.0)
 	shaft.queue_free()
 	for key: StringName in [&"fog_density", &"fog_light_color", &"background_color", &"ambient_light_color"]:
@@ -153,8 +161,6 @@ func _get_depth(place: float) -> float:
 # --- Oberfläche --------------------------------------------------------------------
 
 func _reach_surface() -> void:
-	if _cinematic.is_skipped():
-		return
 	var city := Node3D.new()
 	city.position = CITY
 	add_child(city)
@@ -176,10 +182,9 @@ func _reach_surface() -> void:
 	_cinematic.fly([CITY + Vector3(0.6, 1.2, 3.0), CITY + Vector3(0.4, 3.4, 0.0), CITY + Vector3(-0.6, 11.0, -5.0), CITY + Vector3(-1.4, 24.0, -10.0), CITY + Vector3(-1.0, 34.0, -14.0)],
 			func(t: float) -> Vector3: return CITY + Vector3(0.0, lerpf(10.0, 66.0, smoothstep(0.1, 0.9, t)), -120.0), 15.0)
 	await _cinematic.wait(5.0)
-	if not _cinematic.is_skipped():
-		_hud.show_title("", "Die Erde ist gerettet.")
+	_hud.show_title("", "Die Erde ist gerettet.")
 	await _cinematic.wait(9.4)
-	await _hud.fade(Color.BLACK, 0.0 if _cinematic.is_skipped() else 1.0)
+	await _hud.fade(Color.BLACK, 1.0)
 	_level.world_environment.environment = before
 	_level.sun.visible = old_sun
 	city.queue_free()
@@ -212,9 +217,6 @@ func _create_morning() -> Environment:
 
 ## Taven blickt auf die ruhige Maschine.
 func _return_to_taven() -> void:
-	if _cinematic.is_skipped():
-		await _hud.fade(Color.TRANSPARENT, 0.0)
-		return
 	var player := _level.player
 	player.teleport(Transform3D(director.finale.global_basis, _at(0.0, 0.05, 1.4)))
 	var head := player.global_position + Vector3.UP * 1.5
