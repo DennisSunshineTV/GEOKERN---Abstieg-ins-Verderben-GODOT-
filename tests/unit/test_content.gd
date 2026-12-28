@@ -122,3 +122,17 @@ func _list_scripts(folder: String) -> PackedStringArray:
 	for name in DirAccess.get_directories_at(folder):
 		found.append_array(_list_scripts(folder.path_join(name)))
 	return found
+
+
+## Die Seite „Waffen“ rechnet alles aus den Waffendaten aus.
+func test_weapon_cards_show_the_real_values() -> void:
+	for weapon in PlayerCombat.WEAPONS:
+		check(weapon.description.length() > 50, "%s hat eine Beschreibung" % weapon.id)
+	var shotgun := WeaponCard.get_facts(PlayerCombat.WEAPONS[0])
+	check_equal(shotgun["Schaden"], "110", "Schaden der Shotgun")
+	check_equal(shotgun["Reichweite"].replace("\u00a0", " "), "15 m", "Reichweite der Shotgun")
+	check_equal(shotgun["Magazin"], "7", "Magazin der Shotgun")
+	check("110 bis 3 m, 88 bis 6 m, 66 bis 9 m, 44 bis 12 m, 22 bis 15 m" in WeaponCard.get_text(PlayerCombat.WEAPONS[0]).replace("\u00a0", " "), "Die Stufen stehen im Text")
+	check_equal(WeaponCard.get_facts(PlayerCombat.WEAPONS[2])["Schaden"], "9 × 9", "Mehrere Kugeln")
+	check_equal(WeaponCard.get_upgrades(PlayerCombat.WEAPONS[0]).size(), 2, "Verbesserungen der Shotgun")
+	check_equal(WeaponCard.get_upgrades(PlayerCombat.WEAPONS[1]).size(), 2, "Verbesserungen des Impulsgewehrs")

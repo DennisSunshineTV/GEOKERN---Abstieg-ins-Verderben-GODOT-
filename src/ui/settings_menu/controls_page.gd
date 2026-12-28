@@ -24,6 +24,7 @@ const ENTRIES: Array[Array] = [
 	["Schild auffüllen", [InputActions.ABILITY_SECONDARY]],
 	["Ziel hervorheben", [InputActions.OBJECTIVES]],
 	["Pause", [InputActions.PAUSE]],
+	["Waffe wählen", InputActions.WEAPON_SLOTS],
 ]
 
 ## Dorthin geht es von der Tastenübersicht nach unten.
@@ -66,7 +67,10 @@ func _show_tab(index: int) -> void:
 		row.queue_free()
 	var device := GameInput.Device.KEYBOARD if index == 1 else GameInput.get_gamepad_type()
 	for entry in ENTRIES:
-		_keys.add_child(_create_row(entry[0], _get_labels(entry[1], device)))
+		var labels := _get_labels(entry[1], device)
+		# Die Zahlentasten haben auf dem Controller kein Gegenstück.
+		if not labels.is_empty():
+			_keys.add_child(_create_row(entry[0], labels))
 
 
 ## Jede Taste nur einmal: Alle vier Richtungen liegen auf demselben Stick.

@@ -1,12 +1,13 @@
 class_name StoryPage
 extends TextPage
-## Die Geschichte zum Nachlesen: worum es geht, wer dabei ist und was in den Kapiteln
-## geschieht. „Worum geht es?“ wächst mit: Nach jedem geschafften Level kommt sein Teil aus
+## Die Geschichte zum Nachlesen: worum es geht, wer dabei ist, was in den Kapiteln geschieht
+## und welche Waffen es gibt. „Worum geht es?“ wächst mit: Nach jedem geschafften Level kommt sein Teil aus
 ## [Journey] dazu. Kapitel, die man noch nicht erreicht hat, bleiben verschlossen.
 
-const TITLES: PackedStringArray = ["Worum geht es?", "Personen", "Kapitel"]
+const TITLES: PackedStringArray = ["Worum geht es?", "Personen", "Kapitel", "Waffen"]
 const NEXT_PART := "Diese Geschichte wächst mit. Den nächsten Teil liest du hier, sobald du Level %d geschafft hast."
 const LOCKED := "Diesen Teil der Geschichte erfährst du, sobald du das Kapitel erreichst."
+const WEAPONS_NOTE := "Alle Werte gelten ohne Verbesserungen. In der Werkstatt kannst du deine Waffen stärker machen."
 ## Mehr Luft als zwischen zwei Absätzen im langen Text.
 const LONG_GAP := 28.0
 
@@ -26,6 +27,13 @@ func _fill() -> void:
 		var is_known := index == 0 or GameSession.is_level_unlocked(chapter.levels[0].number)
 		_add_part(_pages[2], "%s   %s" % [chapter.numeral, chapter.title], Story.CHAPTERS[index] if is_known else LOCKED,
 				UiPalette.AMBER if is_known else UiPalette.FAINT, UiPalette.PAPER if is_known else UiPalette.FAINT)
+	var note := Label.new()
+	note.theme_type_variation = &"HintLabel"
+	note.text = WEAPONS_NOTE
+	_pages[3].add_child(note)
+	_pages[3].add_theme_constant_override(&"separation", 14)
+	for index in PlayerCombat.WEAPONS.size():
+		_pages[3].add_child(WeaponCard.new(PlayerCombat.WEAPONS[index], index + 1))
 
 
 ## Was in den geschafften Leveln geschah.

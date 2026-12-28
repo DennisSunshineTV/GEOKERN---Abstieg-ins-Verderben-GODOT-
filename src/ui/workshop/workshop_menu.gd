@@ -7,7 +7,7 @@ signal closed
 
 const COLUMNS := 2
 ## Der größte Reiter gibt die Höhe vor, damit das Fenster beim Blättern ruhig bleibt.
-const ROWS := 5
+const ROWS := 6
 const GAP := 8
 ## Steht ganz unten im Fenster.
 const INFO := "Alle eingesammelten Kernsplitter werden über deinen getragenen Anzug verarbeitet und automatisch zu Energiekerne umgewandelt."

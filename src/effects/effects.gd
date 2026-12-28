@@ -5,6 +5,7 @@ extends Node3D
 ## Alles ist vorab angelegt und wird wiederverwendet. Im Kampf entstehen keine Knoten.
 
 const GRAVITY := 18.0
+const FLAMES := 96
 
 class Flare:
 	var position: Vector3
@@ -13,6 +14,16 @@ class Flare:
 	var age := 0.0
 	var life: float
 	var spin: float
+
+## Eine Flammenzunge. Sie wächst, treibt weiter und verlischt.
+class Flame:
+	var position: Vector3
+	var drift: Vector3
+	var color: Color
+	var size: float
+	var age := 0.0
+	var life: float
+	var shift: float
 
 class Mark:
 	var position: Vector3
@@ -34,9 +45,11 @@ class Beam:
 	var life := 1.0
 
 var _flares: Array[Flare] = []
+var _flames: Array[Flame] = []
 var _marks: Array[Mark] = []
 var _beams: Array[Beam] = []
 var _flare_batch: InstanceBatch
+var _flame_batch: InstanceBatch
 var _mark_batch: InstanceBatch
 var _sparks: Array[CPUParticles3D] = []
 var _debris: Array[CPUParticles3D] = []
@@ -50,6 +63,10 @@ func _ready() -> void:
 	quad.size = Vector2(2, 2)
 	_flare_batch = InstanceBatch.new(quad, _shader(preload("res://src/combat/shaders/flare.gdshader")), 96)
 	add_child(_flare_batch)
+	var fire := _shader(preload("res://src/effects/flame.gdshader"))
+	fire.set_shader_parameter(&"noise_map", preload("res://src/levels/environment/textures/noise.png"))
+	_flame_batch = InstanceBatch.new(quad, fire, FLAMES)
+	add_child(_flame_batch)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2, 2)
 	_mark_batch = InstanceBatch.new(plane, _shader(preload("res://src/combat/shaders/ground_mark.gdshader")), 48)
@@ -87,10 +104,12 @@ func prewarm(at: Vector3) -> void:
 	lightning(at, at + Vector3.UP, Color.CYAN)
 	smoke(at, 0.5)
 	debris(at, Color.GRAY)
+	flame(at, Vector3.ZERO, 0.5, Color.RED)
 
 
 func _process(delta: float) -> void:
 	_update_flares(delta)
+	_update_flames(delta)
 	_update_marks(delta)
 	for item in _beams:
 		if not item.node.visible:
@@ -117,6 +136,20 @@ func flare(at: Vector3, size: float, color: Color, life := 0.12) -> void:
 	_flares.append(item)
 
 
+## Flammenzunge, die mit [param drift] Metern je Sekunde weitertreibt.
+func flame(at: Vector3, drift: Vector3, size: float, color: Color, life := 0.2) -> void:
+	if _flames.size() >= FLAMES:
+		_flames.pop_front()
+	var item := Flame.new()
+	item.position = at
+	item.drift = drift
+	item.size = size
+	item.color = color
+	item.life = life
+	item.shift = randf()
+	_flames.append(item)
+
+
 ## Warnfläche auf dem Boden. Sie füllt sich in [param time] Sekunden.
 func mark(at: Vector3, radius: float, time: float, color: Color, target: Node3D = null) -> Mark:
 	var item := Mark.new()
@@ -135,8 +168,9 @@ func wave(at: Vector3, radius: float, time: float, color: Color) -> void:
 	item.is_wave = true
 
 
-func sparks(at: Vector3, direction: Vector3, color: Color, strength := 1.0) -> void:
+func sparks(at: Vector3, direction: Vector3, color: Color, strength := 1.0, spread := 65.0) -> void:
 	var node := _take(_sparks, &"sparks")
+	node.spread = spread
 	node.global_position = at
 	node.direction = direction
 	node.color = color
@@ -209,6 +243,34 @@ func muzzle(at: Vector3, direction: Vector3, color: Color, size := 0.35) -> void
 	flare(at + direction * 0.1, size, color, 0.07)
 
 
+## Mündungsfeuer der Shotgun: ein Flammenkegel mit Funken und etwas Pulverdampf.
+func fire_burst(at: Vector3, direction: Vector3, color: Color) -> void:
+	var hot := color.lerp(Color(1.0, 0.75, 0.35), 0.65)
+	flare(at + direction * 0.15, 0.75, hot, 0.09)
+	for k in 14:
+		var reach := k / 13.0
+		var side := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.3 * reach
+		flame(at + direction * (0.1 + reach * 1.7) + side, direction * lerpf(2.0, 6.0, reach) + side * 4.0,
+				lerpf(0.13, 0.34, reach) * randf_range(0.8, 1.25), color, lerpf(0.2, 0.28, reach) * randf_range(0.8, 1.2))
+	sparks(at + direction * 0.3, direction, hot, 3.0, 13.0)
+	sparks(at + direction * 0.3, direction, color, 2.0, 24.0)
+	smoke(at + direction * 0.5, 0.3, Color(0.3, 0.28, 0.27, 0.3))
+
+
+## Feuerschweif hinter dem Schuss. Er wird mit der Entfernung dünner, so wie der Schaden.
+func fire_trail(at: Vector3, direction: Vector3, color: Color, distance: float, reach: float) -> void:
+	var left := pow(1.0 - clampf(distance / reach, 0.0, 1.0), 1.6)
+	var side := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.2
+	flame(at + side, direction * 5.0 + side * 3.0, lerpf(0.07, 0.3, left) * randf_range(0.6, 1.3), color, lerpf(0.07, 0.17, left))
+
+
+## Der Feuerstoß trifft.
+func fire_hit(at: Vector3, normal: Vector3, color: Color) -> void:
+	for k in 4:
+		var side := Vector3(randf_range(-1, 1), randf_range(-0.4, 1), randf_range(-1, 1))
+		flame(at + normal * 0.15 + side * 0.15, (normal + side) * 2.5, randf_range(0.3, 0.5), color, randf_range(0.18, 0.3))
+
+
 func impact(at: Vector3, normal: Vector3, color: Color) -> void:
 	flare(at, 0.42, color, 0.13)
 	sparks(at, normal, color, 0.7)
@@ -252,6 +314,23 @@ func _update_flares(delta: float) -> void:
 				Color(item.color, (1.0 - t) * (1.0 - t)), item.spin)
 	_flares.resize(kept)
 	_flare_batch.finish()
+
+
+func _update_flames(delta: float) -> void:
+	_flame_batch.begin()
+	var kept := 0
+	for item in _flames:
+		item.age += delta
+		if item.age >= item.life:
+			continue
+		_flames[kept] = item
+		kept += 1
+		var t := item.age / item.life
+		item.position += item.drift * (1.0 - t) * delta
+		_flame_batch.add(Transform3D(Basis.from_scale(Vector3.ONE * item.size * lerpf(0.7, 1.3, sqrt(t))), item.position),
+				item.color, item.shift, t)
+	_flames.resize(kept)
+	_flame_batch.finish()
 
 
 func _update_marks(delta: float) -> void:

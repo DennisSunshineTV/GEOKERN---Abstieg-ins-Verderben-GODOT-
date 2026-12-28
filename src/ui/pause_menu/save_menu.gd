@@ -38,7 +38,9 @@ func _ready() -> void:
 	note.text = "Nach dem Laden geht es am letzten Rücksetzpunkt weiter."
 	if _mode == Mode.SAVE and GameSession.is_unsaved and SaveService.has_save():
 		note.text = "Beim Speichern ersetzt diese Kampagne die bisherige unter „Fortsetzen“."
-	note.text += "\nFür einen anderen PC: Datei im Ordner kopieren und dort in denselben Ordner legen."
+	# Fester Umbruch: Ein automatischer macht das Fenster im Hauptmenü viel zu hoch.
+	note.text += "\nWenn der Spielstand auf einen anderen PC übertragen werden soll, müssen die Dateien aus dem Ordner kopiert" \
+			+ "\nund in denselben Ordner des anderen PCs eingefügt werden."
 	note.theme_type_variation = &"HintLabel"
 	box.add_child(note)
 	for index in SaveService.SLOT_COUNT:

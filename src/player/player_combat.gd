@@ -10,8 +10,12 @@ signal ability_used(id: StringName)
 ## Ein eigener Treffer, für die Trefferanzeige im Fadenkreuz.
 signal hit_landed(critical: bool, lethal: bool)
 
+## Mit dieser Waffe in der Hand beginnt jedes Level.
+const START_WEAPON: WeaponData = preload("res://src/combat/weapons/pulse_rifle.tres")
+## In der Reihenfolge der Zahlentasten.
 const WEAPONS: Array[WeaponData] = [
-	preload("res://src/combat/weapons/pulse_rifle.tres"),
+	preload("res://src/combat/weapons/shotgun.tres"),
+	START_WEAPON,
 	preload("res://src/combat/weapons/scattergun.tres"),
 	preload("res://src/combat/weapons/lance.tres"),
 	preload("res://src/combat/weapons/plasma_thrower.tres"),
@@ -19,7 +23,6 @@ const WEAPONS: Array[WeaponData] = [
 ]
 const SHOCKWAVE_COST := 40.0
 const SHOCKWAVE_RADIUS := 7.5
-const SWITCH_TIME := 0.34
 ## So lange blickt die Figur nach einem Schuss aus der Hüfte noch zum Ziel.
 const STANCE_TIME := 0.85
 ## So lange bleibt die Waffe nach dem Kampf in der Hand.
@@ -61,6 +64,8 @@ var weak_point_scale := 1.0
 ## Jeder wievielte Schuss des Impulsgewehrs doppelt trifft. 0 = keiner.
 var overload_interval := 0
 var extra_pellets := 0
+## Kürzere Pause nach jedem Schuss der Shotgun.
+var pump_scale := 1.0
 ## Energie je Ziel, das die Lanze trifft.
 var lance_energy := 0.0
 var blast_scale := 1.0
@@ -74,6 +79,7 @@ var _cooldown := 0.0
 var _since_shot := 100.0
 var _reload_time := 0.0
 var _switch_to: WeaponData
+var _switch_time := 1.0
 var _trigger_released := true
 
 
@@ -83,7 +89,7 @@ func setup(level_number: int) -> void:
 		if data.unlock_level <= level_number:
 			_owned.append(data)
 			_ammo[data.id] = get_magazine(data)
-	weapon = _owned[0]
+	weapon = START_WEAPON
 	weapon_changed.emit()
 
 
@@ -102,6 +108,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Auf dem Gamepad teilen sich Nachladen und Bedienen eine Taste.
 		if not (event.is_action(InputActions.INTERACT) and Interactable.focused):
 			start_reload()
+	elif event is InputEventKey:
+		for index in InputActions.WEAPON_SLOTS.size():
+			if event.is_action_pressed(InputActions.WEAPON_SLOTS[index]):
+				select_weapon(index)
 
 
 func _physics_process(delta: float) -> void:
@@ -142,6 +152,11 @@ func get_ammo() -> int:
 
 func get_magazine(data := weapon) -> int:
 	return roundi(data.magazine * _magazine_scale)
+
+
+## 0 = gerade geschossen, 1 = bereit für den nächsten Schuss.
+func get_cooldown_progress() -> float:
+	return 1.0 - clampf(_cooldown / _get_fire_interval(), 0.0, 1.0)
 
 
 ## Volle Magazine wachsen mit, angebrochene behalten ihren Stand.
@@ -200,10 +215,20 @@ func cycle(step: int) -> void:
 	if _owned.size() < 2:
 		return
 	var current := _owned.find(_switch_to if _switch_to else weapon)
-	_switch_to = _owned[wrapi(current + step, 0, _owned.size())]
+	_switch_weapon(_owned[wrapi(current + step, 0, _owned.size())])
+
+
+## Wählt die Waffe Nummer [param index] direkt. Die schon gewählte bleibt ohne Wartezeit bereit.
+func select_weapon(index: int) -> void:
+	if index < _owned.size() and _owned[index] != (_switch_to if _switch_to else weapon):
+		_switch_weapon(_owned[index])
+
+
+func _switch_weapon(target: WeaponData) -> void:
+	_switch_to = target
 	reload_progress = -1.0
-	if switch_progress < 0.0 or switch_progress > 0.5:
-		switch_progress = 0.0
+	switch_progress = 0.0
+	_switch_time = _switch_to.switch_time
 	_since_shot = minf(_since_shot, STANCE_TIME)
 	Sound.play_ui(&"weapon_switch", -6.0)
 
@@ -282,6 +307,10 @@ func _get_damage() -> float:
 	return damage * 2.0 if _is_overloaded() else damage
 
 
+func _get_fire_interval() -> float:
+	return weapon.fire_interval / fire_rate_scale * (pump_scale if weapon.id == &"shotgun" else 1.0)
+
+
 func _is_overloaded() -> bool:
 	return overload_interval > 0 and weapon.id == &"pulse_rifle" and _shots_fired % overload_interval == 0
 
@@ -307,7 +336,7 @@ func _try_fire() -> void:
 
 
 func _fire() -> void:
-	_cooldown = weapon.fire_interval / fire_rate_scale
+	_cooldown = _get_fire_interval()
 	_shots_fired += 1
 	_since_shot = 0.0
 	_ammo[weapon.id] -= 1
@@ -324,7 +353,10 @@ func _fire() -> void:
 			_fire_rail(muzzle, _spread(direction))
 		WeaponData.Mode.ARC:
 			_fire_arc(muzzle, direction)
-	Battle.current.effects.muzzle(muzzle, direction, weapon.color, 0.22 + weapon.kick * 0.35)
+	if weapon.is_fiery:
+		Battle.current.effects.fire_burst(muzzle, direction, weapon.color)
+	else:
+		Battle.current.effects.muzzle(muzzle, direction, weapon.color, 0.22 + weapon.kick * 0.35)
 	Battle.current.camera.add_shake(weapon.shake)
 	Battle.current.camera.add_recoil(weapon.kick * (0.5 if player.is_aiming else 0.3))
 	GameInput.rumble(weapon.rumble * 0.6, weapon.rumble, 0.05 + weapon.kick * 0.06)
@@ -336,8 +368,8 @@ func _fire() -> void:
 
 func _fire_projectiles(muzzle: Vector3, direction: Vector3) -> void:
 	var strength := 1.7 if _is_overloaded() else 1.0
-	var is_scatter := weapon.pellets > 1
-	for k in weapon.pellets + (extra_pellets if is_scatter else 0):
+	# Die Schrotladung aus der Werkstatt gehört zum Streuer.
+	for k in weapon.pellets + (extra_pellets if weapon.id == &"scattergun" else 0):
 		var velocity := _spread(direction) * weapon.projectile_speed
 		if weapon.projectile_gravity > 0.0:
 			velocity.y += 1.2
@@ -346,6 +378,7 @@ func _fire_projectiles(muzzle: Vector3, direction: Vector3) -> void:
 		shot.force = weapon.force
 		shot.gravity = weapon.projectile_gravity
 		shot.blast_radius = weapon.blast_radius * blast_scale
+		shot.weapon = weapon
 		shot.life = weapon.reach / weapon.projectile_speed * (1.0 if weapon.blast_radius == 0.0 else 2.0)
 
 
@@ -431,7 +464,7 @@ func _update_reload(delta: float) -> void:
 func _update_switch(delta: float) -> void:
 	if switch_progress < 0.0:
 		return
-	switch_progress += delta / (SWITCH_TIME * switch_scale)
+	switch_progress += delta / (_switch_time * switch_scale)
 	if _switch_to and switch_progress >= 0.5:
 		weapon = _switch_to
 		_switch_to = null

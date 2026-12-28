@@ -31,7 +31,7 @@ var _campaign: SaveData
 func _ready() -> void:
 	process_mode = PROCESS_MODE_PAUSABLE
 	set_process(false)
-	progress = SaveService.load_campaign()
+	progress = SaveService.load_continue()
 	best_times = SaveService.load_best_times()
 	boss_times = SaveService.load_boss_times()
 
@@ -98,7 +98,7 @@ func save_to_slot(slot: int) -> Error:
 ## True, wenn der Stand unter "Fortsetzen" zu diesem Platz gehört und mit ihm verschwindet.
 ## Bei älteren Ständen ohne diese Angabe gilt das für den letzten belegten Platz.
 func is_campaign_in_slot(slot: int) -> bool:
-	var campaign := SaveService.load_campaign()
+	var campaign := SaveService.load_continue()
 	if campaign == null:
 		return false
 	if campaign.slot >= 0:
@@ -295,5 +295,5 @@ func return_to_menu() -> void:
 	_end_boss_fight()
 	if is_unsaved:
 		is_unsaved = false
-		progress = SaveService.load_campaign()
+		progress = SaveService.load_continue()
 	SceneRouter.go_to(MAIN_MENU)

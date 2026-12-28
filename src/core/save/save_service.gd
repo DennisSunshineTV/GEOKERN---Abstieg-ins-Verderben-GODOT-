@@ -4,9 +4,10 @@ extends Node
 ## Geschrieben wird zuerst in eine temporäre Datei. Der vorherige Stand bleibt als
 ## Sicherung erhalten, damit ein Absturz beim Speichern nie den Fortschritt kostet.
 ##
-## "campaign" ist der laufende Durchgang und wird automatisch gespeichert. Daneben gibt es
-## [constant SLOT_COUNT] Plätze, die nur der Spieler selbst belegt: savegame01.json bis
-## savegame05.json. Diese Dateien kann er auf einen anderen PC in denselben Ordner kopieren.
+## "campaign" ist der laufende Durchgang und wird automatisch gespeichert, in einem eigenen
+## Ordner. Daneben gibt es [constant SLOT_COUNT] Plätze, die nur der Spieler selbst belegt:
+## savegame01.json bis savegame05.json. Diese Dateien kann er auf einen anderen PC in
+## denselben Ordner kopieren. "Fortsetzen" gibt es dort erst, wenn er einen Platz geladen hat.
 
 signal saved
 
@@ -20,10 +21,29 @@ var directory := "user://saves"
 
 func _ready() -> void:
 	rename_old_slots()
+	move_old_campaign()
 
 
+## True, wenn es unter "Fortsetzen" etwas gibt.
 func has_save() -> bool:
-	return load_campaign() != null
+	return load_continue() != null
+
+
+## Der Stand unter "Fortsetzen", null = keiner. Er gilt nur, solange sein Speicherplatz
+## belegt ist. Ein Stand ohne Speicherzeit stammt aus der Zeit vor den Plätzen und zählt nie.
+func load_continue() -> SaveData:
+	var campaign := load_campaign()
+	if campaign == null or campaign.saved_at == 0:
+		return null
+	if campaign.slot > 0:
+		return campaign if is_slot_used(campaign.slot) else null
+	return campaign if range(1, SLOT_COUNT + 1).any(is_slot_used) else null
+
+
+## Auch ein beschädigter Platz zählt als belegt, sonst nähme er "Fortsetzen" mit.
+func is_slot_used(slot: int) -> bool:
+	var title := get_slot_name(slot)
+	return FileAccess.file_exists(_main_path(title)) or FileAccess.file_exists(_backup_path(title))
 
 
 func load_campaign() -> SaveData:
@@ -74,6 +94,29 @@ func rename_old_slots() -> void:
 				var error := DirAccess.rename_absolute(paths[0], paths[1])
 				if error != OK:
 					_fail(error)
+
+
+## Ordner des laufenden Durchgangs. Er liegt neben [member directory], damit niemand
+## "Fortsetzen" zusammen mit den Speicherplätzen auf einen anderen PC kopiert.
+func get_autosave_directory() -> String:
+	return directory.get_base_dir().path_join("autosave")
+
+
+## Früher lag der laufende Durchgang bei den Speicherplätzen. Er zieht nur einmal um: Was
+## später dort auftaucht, kommt von einem anderen PC und zählt nicht.
+func move_old_campaign() -> void:
+	var folder := get_autosave_directory()
+	if DirAccess.dir_exists_absolute(folder):
+		return
+	var error := DirAccess.make_dir_recursive_absolute(folder)
+	for path: String in [_main_path(CAMPAIGN), _backup_path(CAMPAIGN)]:
+		var old := directory.path_join(path.get_file())
+		if error == OK and FileAccess.file_exists(old):
+			error = DirAccess.rename_absolute(old, path)
+	if error != OK:
+		# Gelingt nur, solange der Ordner leer ist. Dann versucht es der nächste Start noch einmal.
+		DirAccess.remove_absolute(folder)
+		_fail(error)
 
 
 func delete_campaign() -> Error:
@@ -149,10 +192,11 @@ func _load(title: String) -> SaveData:
 
 func _save(title: String, data: SaveData) -> Error:
 	data.saved_at = int(Time.get_unix_time_from_system())
-	var error := DirAccess.make_dir_recursive_absolute(directory)
+	var folder := _get_folder(title)
+	var error := DirAccess.make_dir_recursive_absolute(folder)
 	if error != OK:
 		return _fail(error)
-	var temporary := directory.path_join(title + ".tmp")
+	var temporary := folder.path_join(title + ".tmp")
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return _fail(FileAccess.get_open_error())
@@ -170,12 +214,16 @@ func _save(title: String, data: SaveData) -> Error:
 	return OK if error == OK else _fail(error)
 
 
+func _get_folder(title: String) -> String:
+	return get_autosave_directory() if title == CAMPAIGN else directory
+
+
 func _main_path(title: String) -> String:
-	return directory.path_join(title + ".json")
+	return _get_folder(title).path_join(title + ".json")
 
 
 func _backup_path(title: String) -> String:
-	return directory.path_join(title + ".backup.json")
+	return _get_folder(title).path_join(title + ".backup.json")
 
 
 func _read(path: String) -> SaveData:

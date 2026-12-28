@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://src/combat/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/combat/weapons/models/shotgun.scn" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+id = &"shotgun"
+display_name = "Shotgun"
+description = "Die Waffe für den Nahkampf, mit einem wuchtigen Feuerstoß je Schuss."
+unlock_level = 1
+sound = &"shot_shotgun"
+damage = 110.0
+fire_interval = 1.0
+hip_spread = 1.5
+aim_spread = 0.5
+force = 5.0
+reach = 15.0
+range_steps = 5
+projectile_speed = 85.0
+projectile_size = 0.02
+is_fiery = true
+color = Color(1, 0.2, 0.16, 1)
+magazine = 7
+reload_time = 1.8
+kick = 1.1
+shake = 0.22
+rumble = 0.65

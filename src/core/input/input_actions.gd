@@ -22,6 +22,8 @@ const FIRE := &"fire"
 const RELOAD := &"reload"
 const WEAPON_NEXT := &"weapon_next"
 const WEAPON_PREVIOUS := &"weapon_previous"
+## Zahlentasten 1 bis 6, in der Reihenfolge von [constant PlayerCombat.WEAPONS]. Nur Tastatur.
+const WEAPON_SLOTS: Array[StringName] = [&"weapon_1", &"weapon_2", &"weapon_3", &"weapon_4", &"weapon_5", &"weapon_6"]
 const ABILITY_PRIMARY := &"ability_primary"
 const ABILITY_SECONDARY := &"ability_secondary"
 

@@ -7,6 +7,7 @@ const BACKUP := "campaign.backup.json"
 func before_each() -> void:
 	for file in DirAccess.get_files_at(SaveService.directory):
 		DirAccess.remove_absolute(SaveService.directory.path_join(file))
+	SaveService.delete_campaign()
 
 
 func after_each() -> void:
@@ -253,6 +254,49 @@ func test_old_campaign_without_slot() -> void:
 	check(not GameSession.is_campaign_in_slot(1), "Eine eigene, nie abgelegte Kampagne bleibt")
 
 
+func test_continue_needs_its_slot() -> void:
+	var folder := SaveService.directory
+	# So sieht ein Rest aus der Zeit vor den Speicherplätzen aus.
+	_write(MAIN, JSON.stringify({"version": 3, "last_played_level": 4, "cores": 10}))
+	check(SaveService.load_campaign() != null, "Der Rest ist lesbar")
+	check(not SaveService.has_save(), "Ohne Speicherplatz gibt es kein Fortsetzen")
+	SaveService.save_slot(1, SaveData.new())
+	check(not SaveService.has_save(), "Eine Datei von einem anderen PC belebt den Rest nicht wieder")
+	GameSession.progress = SaveData.new()
+	GameSession.save_to_slot(2)
+	check(SaveService.has_save(), "Nach dem Speichern gibt es Fortsetzen")
+	var path := folder.path_join(SaveService.get_slot_name(2) + ".json")
+	FileAccess.open(path, FileAccess.WRITE).store_string("kaputt")
+	check(SaveService.has_save(), "Ein beschädigter Platz nimmt Fortsetzen nicht mit")
+	DirAccess.remove_absolute(path)
+	check(not SaveService.has_save(), "Ohne den eigenen Platz verschwindet Fortsetzen")
+	check(SaveService.load_campaign() != null, "Gelöscht wird dabei nichts")
+	GameSession.progress = null
+
+
+func test_old_campaign_moves_only_once() -> void:
+	var folder := SaveService.directory
+	var autosave := SaveService.get_autosave_directory()
+	GameSession.progress = SaveData.new()
+	for cores: int in [10, 20]:
+		GameSession.progress.cores = cores
+		GameSession.save_to_slot(1)
+	GameSession.progress = null
+	# So lagen die Dateien früher: alles in einem Ordner.
+	for file: String in [MAIN, BACKUP]:
+		DirAccess.rename_absolute(autosave.path_join(file), folder.path_join(file))
+	check_equal(DirAccess.remove_absolute(autosave), OK, "Den neuen Ordner gibt es noch nicht")
+	SaveService.move_old_campaign()
+	check(SaveService.has_save() and SaveService.load_continue().cores == 20, "Fortsetzen übersteht den Umzug")
+	check(FileAccess.file_exists(autosave.path_join(BACKUP)), "Die Sicherung zieht mit um")
+	check(not FileAccess.file_exists(folder.path_join(MAIN)), "Im alten Ordner bleiben nur die Speicherplätze")
+	# Ab jetzt kommt eine solche Datei von einem anderen PC.
+	DirAccess.rename_absolute(autosave.path_join(MAIN), folder.path_join(MAIN))
+	SaveService.delete_campaign()
+	SaveService.move_old_campaign()
+	check(not SaveService.has_save(), "Ein mitkopierter Durchgang bringt kein Fortsetzen")
+
+
 func test_slot_remembers_level_without_checkpoint() -> void:
 	GameSession.progress = SaveData.new()
 	GameSession.progress.last_played_level = 7
@@ -312,4 +356,6 @@ func test_invalid_content_is_rejected_or_clamped() -> void:
 
 
 func _write(file: String, content: String) -> void:
-	FileAccess.open(SaveService.directory.path_join(file), FileAccess.WRITE).store_string(content)
+	var folder := SaveService.get_autosave_directory() if file == MAIN else SaveService.directory
+	DirAccess.make_dir_recursive_absolute(folder)
+	FileAccess.open(folder.path_join(file), FileAccess.WRITE).store_string(content)

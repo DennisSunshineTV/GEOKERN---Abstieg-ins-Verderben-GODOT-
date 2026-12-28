@@ -4,11 +4,17 @@ extends SceneTree
 ##
 ## godot --path . --resolution 1280x720 --script res://tools/bake_previews.gd -- 1 2 3
 ## (braucht ein Fenster, ohne Nummern kommen alle gebauten Level an die Reihe)
-## Mit dem Zusatz "bosses" entstehen stattdessen die Bilder der Bosse für die Bossauswahl.
+## Mit dem Zusatz "bosses" entstehen stattdessen die Bilder der Bosse für die Bossauswahl,
+## mit "weapons" die freigestellten Bilder der Waffen für die Seite „Waffen“ ([WeaponCard]).
 
 const TARGET := "res://src/campaign/previews/level_%02d.jpg"
 const BOSS_TARGET := "res://src/campaign/previews/boss_%02d.jpg"
+const WEAPON_TARGET := "res://src/campaign/previews/weapon_%s.png"
 const SIZE := Vector2i(960, 540)
+## Doppelt so groß wie auf der Karte. Aufgenommen wird noch einmal doppelt so groß.
+const WEAPON_SIZE := Vector2i(600, 260)
+## Blick auf die linke Seite, etwas von vorn und von oben, in Grad.
+const WEAPON_VIEW := Vector2(-11.0, 24.0)
 const QUALITY := 0.86
 ## Standpunkt je Level: Meter auf dem Laufweg, Drehung in Grad, Höhe. Sonst START.
 const START := Vector3(4.0, 0.0, 0.4)
@@ -30,6 +36,11 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var session: Node = root.get_node(^"GameSession")
+	if "weapons" in OS.get_cmdline_user_args():
+		for weapon: Resource in load("res://src/player/player_combat.gd").WEAPONS:
+			await _photograph_weapon(weapon)
+		quit()
+		return
 	var numbers: Array[int] = []
 	var has_bosses := "bosses" in OS.get_cmdline_user_args()
 	for argument in OS.get_cmdline_user_args():
@@ -148,3 +159,68 @@ func _save(camera: Camera3D, target: String) -> void:
 	image.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_LANCZOS)
 	print("%s: %s" % [target, error_string(image.save_jpg(target, QUALITY))])
 	camera.free()
+
+
+## Die Waffe allein vor durchsichtigem Grund, Mündung links, wie im Fotostudio beleuchtet.
+func _photograph_weapon(weapon: Resource) -> void:
+	var studio := SubViewport.new()
+	studio.own_world_3d = true
+	studio.transparent_bg = true
+	studio.size = WEAPON_SIZE * 2
+	studio.msaa_3d = Viewport.MSAA_8X
+	studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(studio)
+	var model: Node3D = weapon.model.instantiate()
+	studio.add_child(model)
+	_light_studio(studio, weapon.color)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.basis = Basis.from_euler(Vector3(deg_to_rad(WEAPON_VIEW.x), deg_to_rad(-90.0 - WEAPON_VIEW.y), 0.0))
+	studio.add_child(camera)
+	# Genau so groß, dass die Waffe das Bild füllt.
+	var box := Rect2()
+	var has_box := false
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for corner in 8:
+			var point: Vector3 = mesh.global_transform * mesh.get_aabb().get_endpoint(corner) * camera.basis
+			box = box.expand(Vector2(point.x, point.y)) if has_box else Rect2(point.x, point.y, 0, 0)
+			has_box = true
+	var ratio := float(WEAPON_SIZE.x) / WEAPON_SIZE.y
+	camera.size = maxf(box.size.y, box.size.x / ratio) * 1.04
+	var middle := box.get_center()
+	camera.position = camera.basis * Vector3(middle.x, middle.y, 3.0)
+	for k in 12:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := studio.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	image.resize(WEAPON_SIZE.x, WEAPON_SIZE.y, Image.INTERPOLATE_LANCZOS)
+	var target := WEAPON_TARGET % weapon.id
+	print("%s: %s" % [target, error_string(image.save_png(target))])
+	studio.queue_free()
+
+
+## Warmes Hauptlicht von vorn oben, kühles Gegenlicht, dazu ein Streiflicht in Waffenfarbe.
+func _light_studio(studio: SubViewport, color: Color) -> void:
+	for setup: Array in [[Vector3(-38, -60, 0), Color(1.0, 0.94, 0.86), 2.4], [Vector3(-12, -150, 0), Color(0.6, 0.75, 1.0), 0.9], [Vector3(-50, 90, 0), color.lerp(Color.WHITE, 0.35), 1.8]]:
+		var lamp := DirectionalLight3D.new()
+		lamp.rotation_degrees = setup[0]
+		lamp.light_color = setup[1]
+		lamp.light_energy = setup[2]
+		studio.add_child(lamp)
+	var sky := ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color(0.75, 0.8, 0.88)
+	sky.sky_horizon_color = Color(0.42, 0.44, 0.48)
+	sky.ground_horizon_color = Color(0.2, 0.2, 0.22)
+	sky.ground_bottom_color = Color(0.06, 0.06, 0.07)
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_CLEAR_COLOR
+	environment.sky = Sky.new()
+	environment.sky.sky_material = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.ambient_light_energy = 0.8
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	studio.add_child(world)

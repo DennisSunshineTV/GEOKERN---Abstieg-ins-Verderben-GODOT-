@@ -10,6 +10,7 @@ func before_each() -> void:
 	get_window().mouse_passthrough = true
 	for file in DirAccess.get_files_at(SaveService.directory):
 		DirAccess.remove_absolute(SaveService.directory.path_join(file))
+	SaveService.delete_campaign()
 	GameSession.progress = null
 	GameSession.return_to_menu()
 	await _until(_is_in_scene.bind("MainMenu"), "Hauptmenü lädt")
@@ -67,6 +68,10 @@ func test_full_flow_with_gamepad() -> void:
 	check(info and info.get_line_count() <= 2, "Info der Werkstatt passt in zwei Zeilen")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("04_werkstatt")
+	await _press(JOY_BUTTON_RIGHT_SHOULDER)
+	check(get_tree().root.find_child("shotgun_pump", true, false) != null, "Auch die Shotgun lässt sich verbessern")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("04_werkstatt_waffen")
 	await _press(JOY_BUTTON_B)
 	check_equal(_focus_name(), "WorkshopButton", "Zurück aus der Werkstatt")
 	await _press(JOY_BUTTON_DPAD_DOWN)
@@ -233,6 +238,7 @@ func test_boss_fight() -> void:
 func test_new_campaign_keeps_old_save() -> void:
 	var old := SaveData.new()
 	old.cores = 55
+	SaveService.save_slot(1, old)
 	SaveService.save_campaign(old)
 	GameSession.start_new_campaign(SaveData.Difficulty.HARD)
 	await _until(_is_in_scene.bind("Level01"), "Neue Kampagne lädt")
@@ -317,6 +323,14 @@ func test_save_before_leaving() -> void:
 	level.director.hud.show_results(level.director)
 	await _frames(3)
 	var results: ResultsScreen = get_tree().root.find_children("*", "ResultsScreen", true, false)[0]
+	(results.find_child("Workshop", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	await get_tree().create_timer(0.4).timeout
+	var shop := results._page
+	check(shop.get_viewport_rect().encloses(shop.get_global_rect()), "Die Werkstatt passt ins Bild: %s" % shop.get_global_rect())
+	await _screenshot("09_werkstatt_auswertung")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "Workshop", "Zurück aus der Werkstatt")
 	(results.find_child("Quit", true, false) as Control).grab_focus()
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "Yes", "Auch die Auswertung fragt nach")
@@ -378,6 +392,7 @@ func test_save_file_from_another_pc() -> void:
 	GameSession.best_times = BestTimes.new()
 	var menu := get_tree().current_scene as MainMenu
 	menu._show_progress()
+	check(not (menu.get_node(^"%Continue") as Control).visible, "Noch kein Fortsetzen")
 	(menu.get_node(^"%LoadButton") as Control).grab_focus()
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "Slot1", "Auch ohne Spielstand öffnet sich die Seite")
@@ -391,15 +406,34 @@ func test_save_file_from_another_pc() -> void:
 	check_equal(_focus_name(), "Folder", "Rechts daneben: Ordner öffnen")
 	# Auf Platz 3 statt 1: Der Spieler darf die Datei umbenennen.
 	FileAccess.open(SaveService.directory.path_join("savegame03.json"), FileAccess.WRITE).store_string(content)
+	# Wer den ganzen Ordner kopiert, bringt von älteren Versionen auch den Durchgang mit.
+	FileAccess.open(SaveService.directory.path_join("campaign.json"), FileAccess.WRITE).store_string(content)
 	page.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
 	await get_tree().create_timer(0.4).timeout
 	await _screenshot("12_anderer_pc")
 	check(page._saves[2] != null and page._deletes[2].visible, "Die Datei erscheint ohne Neustart")
+	await _press(JOY_BUTTON_B)
+	check(not (menu.get_node(^"%Continue") as Control).visible, "Kopieren allein bringt kein Fortsetzen")
+	check(not SaveService.has_save(), "Auch nicht nach einem Neustart")
+	await _screenshot("12_anderer_pc_menue")
+	await _press(JOY_BUTTON_A)
+	page = menu._overlay as SaveMenu
 	(page._slots[2] as Control).grab_focus()
 	await _press(JOY_BUTTON_A)
 	await _until(_is_in_scene.bind("Level06"), "Es geht im gespeicherten Level weiter")
 	check_equal(GameSession.progress.slot, 3, "Der neue Platz gilt")
 	check_equal(GameSession.best_times.get_time(data.difficulty, 5), 100.0, "Die Bestzeiten kommen mit")
+	await _until(func() -> bool: return GameInput.gameplay_active, "Spielbereit")
+	await _press(JOY_BUTTON_START)
+	(get_tree().current_scene.find_child("Quit", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Zurück ins Hauptmenü")
+	menu = get_tree().current_scene as MainMenu
+	check_equal(_focus_name(), "Continue", "Nach dem Laden steht Fortsetzen da")
+	check(menu._continue._chapter.text.begins_with("Level 6 "), "Fortsetzen zeigt das geladene Level")
+	check(SaveService.has_save(), "Auch nach einem Neustart")
+	await get_tree().create_timer(1.6).timeout
+	await _screenshot("12_anderer_pc_fortsetzen")
 
 
 ## Der Platz des laufenden Durchgangs nimmt "Fortsetzen" mit, im Menü und im Level.
@@ -498,19 +532,22 @@ func test_story_from_main_menu() -> void:
 	await _screenshot("15_menue")
 	await _press(JOY_BUTTON_A)
 	var page := menu._overlay as StoryPage
-	for index in 3:
+	for index in 4:
 		check(page._pages[index].visible, "Seite %d ist offen" % index)
 		await get_tree().create_timer(0.4).timeout
 		await _screenshot("15_geschichte_%d" % index)
-		if index == 0:
+		if index in [0, 3]:
 			Input.action_press(&"ui_down")
 			var bar := page._scroll.get_v_scroll_bar()
 			await get_tree().create_timer(bar.max_value / StoryPage.SCROLL_SPEED).timeout
 			Input.action_release(&"ui_down")
 			check(page._scroll.scroll_vertical > 0 and absf(page._scroll.scroll_vertical + bar.page - bar.max_value) < 2.0, "Runter rollt bis zum Ende")
-			await _screenshot("15_geschichte_ende")
+			await _screenshot("15_geschichte_%d_ende" % index)
 		await _press(JOY_BUTTON_DPAD_RIGHT)
 	check_equal(_focus_name(), "Back", "Die Auswahl bleibt auf Zurück")
+	var weapons := page._pages[3].find_children("", "WeaponCard", true, false).map(func(card: WeaponCard) -> StringName: return card._weapon.id)
+	check_equal(weapons.size(), PlayerCombat.WEAPONS.size(), "Jede Waffe hat ihre Karte")
+	check_equal(weapons.slice(0, 3), [&"shotgun", &"pulse_rifle", &"scattergun"], "Die Shotgun steht ganz oben")
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "StoryButton", "Zurück zum Menüpunkt")
 
@@ -522,7 +559,8 @@ func test_story_from_main_menu() -> void:
 	var texts := page._pages[0].find_children("", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	check(Journey.PARTS[49] in texts, "Geschaffte Level sind erzählt")
 	check(not Journey.PARTS[50] in texts, "Das Ende bleibt geheim")
-	await _press(JOY_BUTTON_LEFT_SHOULDER)
+	for step in 2:
+		await _press(JOY_BUTTON_LEFT_SHOULDER)
 	check(page._pages[2].visible, "Alle Kapitel erreicht")
 	check_equal(page._scroll.scroll_vertical, 0, "Eine neue Seite beginnt oben")
 	check(not page._hint.visible, "Alle fünf Kapitel passen ohne Rollen ins Fenster")

@@ -30,6 +30,8 @@ const ENTRIES: Dictionary[StringName, Dictionary] = {
 
 	&"pulse_rifle": {"group": &"weapons", "title": "Impulsgewehr", "effect": "+15 % Schaden", "max": 4, "weapon": &"pulse_rifle"},
 	&"pulse_overload": {"group": &"weapons", "title": "Überspannung", "effect": "Öfter ein Schuss mit doppeltem Schaden", "max": 3, "weapon": &"pulse_rifle"},
+	&"shotgun": {"group": &"weapons", "title": "Shotgun", "effect": "+15 % Schaden", "max": 4, "weapon": &"shotgun"},
+	&"shotgun_pump": {"group": &"weapons", "title": "Schnellrepetierer", "effect": "Nächster Schuss 10 % früher", "max": 3, "weapon": &"shotgun"},
 	&"scattergun": {"group": &"weapons", "title": "Streuer", "effect": "+15 % Schaden", "max": 4, "weapon": &"scattergun"},
 	&"scatter_load": {"group": &"weapons", "title": "Schrotladung", "effect": "+1 Kugel je Schuss", "max": 3, "weapon": &"scattergun"},
 	&"lance": {"group": &"weapons", "title": "Lanze", "effect": "+15 % Schaden", "max": 4, "weapon": &"lance"},
@@ -134,6 +136,7 @@ static func _apply_weapons(combat: PlayerCombat, level: Callable) -> void:
 		combat.weapon_scales[weapon.id] = 1.0 + 0.15 * level.call(weapon.id)
 	var overload: int = level.call(&"pulse_overload")
 	combat.overload_interval = 10 - 2 * overload if overload > 0 else 0
+	combat.pump_scale = 1.0 - 0.1 * level.call(&"shotgun_pump")
 	combat.extra_pellets = level.call(&"scatter_load")
 	combat.lance_energy = 4.0 * level.call(&"lance_coil")
 	combat.blast_scale = 1.0 + 0.12 * level.call(&"plasma_chamber")

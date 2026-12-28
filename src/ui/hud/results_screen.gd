@@ -4,6 +4,8 @@ extends CanvasLayer
 
 var _director: LevelDirector
 var _menu := PanelContainer.new()
+## Hält Unterseiten in der Mitte, auch wenn sich ihre Größe erst nach einem Bild ergibt.
+var _center := CenterContainer.new()
 ## Offene Unterseite und der Menüpunkt, der sie geöffnet hat.
 var _page: Control
 var _source: MenuEntry
@@ -24,6 +26,9 @@ func _ready() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	add_child(_menu)
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_center)
 	_menu.custom_minimum_size.x = 720
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 14)
@@ -86,10 +91,7 @@ func _open_page(page: Control, source: MenuEntry) -> void:
 	_menu.hide()
 	_page = page
 	_source = source
-	add_child(page)
-	page.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	page.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	page.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_center.add_child(page)
 	page.connect(&"closed", _close_page)
 	page.call(&"focus_first")
 

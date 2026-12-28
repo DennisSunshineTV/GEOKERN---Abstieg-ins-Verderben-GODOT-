@@ -15,6 +15,13 @@ static var _shapes: Dictionary[StringName, Array] = {
 		[Vector2(90, 23), Vector2(99, 22), Vector2(104, 37), Vector2(95, 38)],
 		[Vector2(103, 9), Vector2(132, 11), Vector2(132, 28), Vector2(124, 28), Vector2(107, 20)],
 	],
+	&"shotgun": [
+		_box(0, 9, 76, 4), _box(2, 6, 3, 3), _box(8, 15, 66, 4),
+		[Vector2(28, 14), Vector2(62, 14), Vector2(62, 24), Vector2(31, 24)],
+		[Vector2(74, 6), Vector2(100, 6), Vector2(105, 13), Vector2(101, 23), Vector2(74, 23)],
+		[Vector2(91, 23), Vector2(100, 21), Vector2(108, 36), Vector2(98, 38)],
+		[Vector2(103, 10), Vector2(132, 15), Vector2(132, 32), Vector2(125, 32), Vector2(103, 19)],
+	],
 	&"scattergun": [
 		_box(0, 9, 62, 5), _box(0, 16, 62, 5), _box(20, 14, 30, 13),
 		[Vector2(62, 7), Vector2(92, 7), Vector2(98, 14), Vector2(96, 24), Vector2(62, 24)],

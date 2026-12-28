@@ -29,7 +29,9 @@ func test_device_detection() -> void:
 
 
 func test_every_action_exists_with_keyboard_and_gamepad() -> void:
-	for action: StringName in (InputActions as GDScript).get_script_constant_map().values():
+	for action: Variant in (InputActions as GDScript).get_script_constant_map().values():
+		if action is Array:
+			continue
 		check(InputMap.has_action(action), "Aktion fehlt: %s" % action)
 		if not InputMap.has_action(action) or action == InputActions.DEBUG_OVERLAY:
 			continue

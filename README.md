@@ -21,7 +21,7 @@ Entwickelt mit **Godot 4.8** und GDScript. Alle Meshes, Materialien, Effekte, Kl
 | Rennen | L-Stick drücken | L-Stick drücken | Umschalt |
 | Nachladen | X | Quadrat | R |
 | Interagieren | X | Quadrat | E |
-| Waffe wechseln | Y oder Steuerkreuz links/rechts | Dreieck oder Steuerkreuz links/rechts | Q, 1 oder Mausrad |
+| Waffe wechseln | Y oder Steuerkreuz links/rechts | Dreieck oder Steuerkreuz links/rechts | 1 bis 6 (1 = Impulsgewehr, 2 = Shotgun), Q oder Mausrad |
 | Zielen / Schießen | LT / RT | L2 / R2 | rechte / linke Maustaste |
 | Spezialfähigkeiten | LB / RB | L1 / R1 | F / G |
 | Einsatzziele | Ansicht | Create | Tab |
@@ -38,16 +38,16 @@ Die fünf Speicherplätze sind einzelne Dateien: `savegame01.json` bis `savegame
 1. Im Pausenmenü auf einen Platz speichern.
 2. Unter „Spielstand laden“ **Ordner öffnen** wählen und die Datei kopieren, etwa auf einen USB-Stick.
 3. Auf dem anderen PC das Spiel starten, dort ebenfalls **Ordner öffnen** wählen und die Datei hineinlegen.
-4. Zurück im Spiel steht der Stand auf seinem Platz und lässt sich laden.
+4. Zurück im Spiel steht der Stand auf seinem Platz und lässt sich laden. Danach gibt es im Hauptmenü auch „Fortsetzen“.
 
 ## Inhalt
 
 - 50 Level in fünf Kapiteln, alle spielbar, mit durchgehender Geschichte
 - Jedes Level endet mit einem eigenen Boss: ein großer in jedem fünften Level, sonst ein kleinerer
 - Finale in Level 50: 60 Sekunden, um die Maschine GEOKERN zu retten
-- Fünf Waffen, die nach und nach dazukommen, dazu Druckwelle und Energieschild
+- Sechs Waffen, die nach und nach dazukommen, dazu Druckwelle und Energieschild
 - Acht Gegnerarten und sieben Arten von Kampfaufträgen
-- 37 Verbesserungen in fünf Reitern der Werkstatt, bezahlt mit Energiekernen
+- 38 Verbesserungen in fünf Reitern der Werkstatt, bezahlt mit Energiekernen
 - Drei Datenkerne je Level fürs Archiv
 - Drei Schwierigkeitsgrade, automatisches Speichern
 

@@ -7,6 +7,8 @@ extends Node3D
 
 const Bone := TavenRig.Bone
 const HAND_LENGTH := 0.075
+## So weit gleitet der Vorderschaft beim Durchladen nach hinten.
+const PUMP_TRAVEL := 0.055
 
 var combat: PlayerCombat
 var model: TavenModel
@@ -17,6 +19,9 @@ var _muzzle: Marker3D
 var _support: Marker3D
 var _magazine: Node3D
 var _magazine_rest := Vector3.ZERO
+## Vorderschaft, den die linke Hand nach jedem Schuss durchzieht. Hat nur die Shotgun.
+var _pump: Node3D
+var _pump_rest := Vector3.ZERO
 var _drawn := 0.0
 var _raise := 0.0
 var _pitch := 0.0
@@ -118,7 +123,7 @@ func apply() -> void:
 		var hand := frame.basis * Basis(Vector3.RIGHT, 1.25)
 		model.solve_arm(Bone.UPPER_ARM_R, Transform3D(hand,
 				frame.origin + hand.y * HAND_LENGTH), chest.basis * Vector3(0.75, -1.0, 0.45), grip)
-		var hold := frame * _support.position
+		var hold := frame * (_support.position + _slide_pump())
 		var reach := 1.0 - smoothstep(0.1, 0.3, _cast)
 		if combat.reload_progress >= 0.0:
 			hold = _get_reload_hand(frame, chest)
@@ -142,6 +147,21 @@ func _show_weapon() -> void:
 	_support = _current.get_node(^"%Support")
 	_magazine = _current.get_node(^"%Magazine")
 	_magazine_rest = _magazine.position
+	if _pump:
+		_pump.position = _pump_rest
+	_pump = _current.get_node_or_null(^"%Pump")
+	if _pump:
+		_pump_rest = _pump.position
+
+
+## Durchladen in der Pause nach dem Schuss. Liefert den Weg für die linke Hand.
+func _slide_pump() -> Vector3:
+	if _pump == null:
+		return Vector3.ZERO
+	var t := combat.get_cooldown_progress()
+	var slide := Vector3(0, 0, PUMP_TRAVEL * smoothstep(0.32, 0.46, t) * (1.0 - smoothstep(0.56, 0.7, t)))
+	_pump.position = _pump_rest + slide
+	return slide
 
 
 ## Waffe zum Nachladen schräg halten.

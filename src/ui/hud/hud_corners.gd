@@ -5,8 +5,6 @@ extends HudDrawing
 ## Schrift mit Umriss ist teuer. Deshalb zeichnet sich die Fläche nur neu, wenn sich ein
 ## Wert sichtbar geändert hat.
 
-## So lange steht der Name nach einem Waffenwechsel da.
-const NAME_TIME := 2.6
 ## Abstand der Anzeige oben rechts zur Bildschirmecke (Grundlinie der ersten Zeile).
 const CORNER := Vector2(-22, 32)
 ## Abstand der Kerne oder der Uhr zu dem, was darüber steht.
@@ -16,12 +14,12 @@ const OBJECTIVE_SIZE := 22
 const OBJECTIVE_LINE := 28.0
 const OBJECTIVE_LEFT := MARGIN + 42.0
 const COMPASS_GAP := 16.0
+## Name der Waffe unter ihrem Symbol.
+const NAME_SIZE := 18
 
 var _trail := 1.0
 var _core_pulse := 0.0
 var _shown_cores := 0.0
-var _shown_weapon: WeaponData
-var _name_time := 0.0
 var _objective := ""
 ## Von 1 auf 0, nachdem sich das Ziel geändert hat.
 var _news := 0.0
@@ -48,10 +46,6 @@ func _process(delta: float) -> void:
 	if cores > _shown_cores:
 		_core_pulse = 1.0
 	_shown_cores = cores if cores < _shown_cores else move_toward(_shown_cores, cores, delta * maxf(30.0, (cores - _shown_cores) * 4.0))
-	_name_time = maxf(_name_time - delta, 0.0)
-	if player.combat.weapon != _shown_weapon:
-		_shown_weapon = player.combat.weapon
-		_name_time = NAME_TIME
 	_news = maxf(_news - delta * 0.8, 0.0)
 	var objective := director.get_objective()
 	if objective != _objective:
@@ -76,7 +70,7 @@ func _get_state() -> Array:
 	var is_low := health.get_ratio() <= 0.28
 	return [size, vitals, has_boss(), GameInput.device,
 		ceili(health.health), health.max_health, roundi(_trail * 300.0), roundi(health.get_shield_ratio() * 300.0), roundi(_time * 30.0) if is_low else 0,
-		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0), roundi(minf(_name_time * 2.0, 1.0) * 20.0),
+		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0),
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
 		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
@@ -128,10 +122,9 @@ func _draw_weapon() -> void:
 		return
 	var right := size.x - MARGIN - 178.0
 	var base := size.y - MARGIN
-	draw_line(Vector2(right + 22, base - 92), Vector2(right + 22, base + 14), _fade(Color(TEXT, 0.28)), 1.5)
-	WeaponIcons.draw(self, combat.weapon.id, Vector2(right - WeaponIcons.SIZE.x, base - 96), _fade(TEXT))
-	if _name_time > 0.0:
-		_text_right(Vector2(right, base - 114), combat.weapon.display_name, 22, Color(TEXT, minf(_name_time * 2.0, 1.0)), _bold)
+	draw_line(Vector2(right + 22, base - 104), Vector2(right + 22, base + 14), _fade(Color(TEXT, 0.28)), 1.5)
+	WeaponIcons.draw(self, combat.weapon.id, Vector2(right - WeaponIcons.SIZE.x, base - 108), _fade(TEXT))
+	_text_right(Vector2(right, base - 47), combat.weapon.display_name, NAME_SIZE, Color(TEXT, 0.85))
 	var ammo := combat.get_ammo()
 	var magazine := combat.get_magazine()
 	var is_loading := combat.reload_progress >= 0.0

@@ -14,6 +14,7 @@ func before_each() -> void:
 	Settings.set_value(Settings.ADMIN_MODE, false)
 	for file in DirAccess.get_files_at(SaveService.directory):
 		DirAccess.remove_absolute(SaveService.directory.path_join(file))
+	SaveService.delete_campaign()
 
 
 func after_each() -> void:

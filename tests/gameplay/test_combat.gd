@@ -5,6 +5,14 @@ const SANDBOX := preload("res://src/levels/sandbox/sandbox.tscn")
 const CRAWLER := preload("res://src/enemies/types/crawler.gd")
 const STEEL_WARDEN := preload("res://src/bosses/types/boss_01_steel_warden.gd")
 
+## Merkt sich jeden Treffer.
+class Dummy extends StaticBody3D:
+	var hits: Array[float] = []
+
+	func take_hit(hit: Hit) -> bool:
+		hits.append(hit.damage)
+		return true
+
 var _level: Level
 var _player: Player
 
@@ -167,6 +175,154 @@ func test_bigger_magazine_and_battery_fill_up() -> void:
 	check_close(_player.combat.energy, 130.0, "Mehr Energie")
 
 
+## Sieben Schuss mit langer Pause dazwischen, danach muss nachgeladen werden.
+func test_shotgun_fires_slowly_and_holds_seven() -> void:
+	var combat := _player.combat
+	combat.setup(1)
+	combat.cycle(1)
+	await _wait(60)
+	check_equal(combat.weapon.id, &"shotgun", "Schon in Level 1 dabei")
+	check_equal(combat.get_ammo(), 7, "Sieben Schuss")
+	var shots: Array[int] = []
+	combat.fired.connect(func(_weapon: WeaponData) -> void: shots.append(Engine.get_physics_frames()))
+	Input.action_press(InputActions.FIRE)
+	for k in 120 * 10:
+		await get_tree().physics_frame
+		if combat.reload_progress >= 0.0:
+			break
+	Input.action_release(InputActions.FIRE)
+	check_equal(shots.size(), 7, "Nach sieben Schuss wird nachgeladen")
+	for k in range(1, shots.size()):
+		check(shots[k] - shots[k - 1] >= 118, "Pause vor Schuss %d: %d Takte" % [k + 1, shots[k] - shots[k - 1]])
+	await _wait(120 * 2)
+	check_equal(combat.get_ammo(), 7, "Nachladen füllt das Magazin")
+
+
+## Eine einzelne Kugel, aus der Nähe sehr stark, weiter weg ohne jede Wirkung.
+func test_shotgun_is_strong_at_close_range() -> void:
+	var combat := _player.combat
+	combat.setup(1)
+	combat.select_weapon(0)
+	var dummy := Dummy.new()
+	dummy.collision_layer = Projectiles.ENEMIES
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(4, 4, 0.5)
+	dummy.add_child(shape)
+	# In diese Richtung ist auf dem Testgelände genug Platz.
+	_level.camera._yaw = deg_to_rad(135.0)
+	_level.camera._pitch = 0.0
+	await _wait(60)
+	var ahead := -Battle.current.camera.global_basis.z
+	ahead = Vector3(ahead.x, 0, ahead.z).normalized()
+	_level.add_child(dummy)
+	dummy.global_position = _player.global_position + ahead * 2.5 + Vector3.UP * 1.2
+	dummy.look_at(dummy.global_position + ahead)
+	await _wait(60)
+	var count := [0]
+	combat.fired.connect(func(_weapon: WeaponData) -> void: count[0] = Battle.current.projectiles.get_count())
+	Input.action_press(InputActions.FIRE)
+	await combat.fired
+	Input.action_release(InputActions.FIRE)
+	check(not Battle.current.effects._flames.is_empty(), "Aus dem Lauf kommt Feuer")
+	await _wait(30)
+	check_equal(count[0], 1, "Nur eine Kugel je Schuss")
+	check_equal(dummy.hits.size(), 1, "Ein Treffer")
+	check(not dummy.hits.is_empty() and is_equal_approx(dummy.hits[0], combat.weapon.damage), "Voller Schaden aus der Nähe: %s" % [dummy.hits])
+	# Etwas weiter weg kommt weniger an.
+	dummy.hits.clear()
+	dummy.global_position += ahead * 5.5
+	await _wait(150)
+	Input.action_press(InputActions.FIRE)
+	await combat.fired
+	Input.action_release(InputActions.FIRE)
+	await _wait(60)
+	check(not dummy.hits.is_empty() and is_equal_approx(dummy.hits[0], 66.0), "Auf rund 7 m nur noch 66: %s" % [dummy.hits])
+	# Noch weiter: Das Impulsgewehr trifft dasselbe Ziel, die Shotgun nicht.
+	dummy.hits.clear()
+	dummy.global_position += ahead * 10.0
+	for index: int in [0, 1]:
+		combat.select_weapon(index)
+		await _wait(150)
+		Input.action_press(InputActions.FIRE)
+		await combat.fired
+		Input.action_release(InputActions.FIRE)
+		await _wait(60)
+		if index == 0:
+			check(dummy.hits.is_empty(), "Auf 18 m macht die Shotgun keinen Schaden: %s" % [dummy.hits])
+		else:
+			check(not dummy.hits.is_empty(), "Das Impulsgewehr reicht so weit")
+	var shot := Projectiles.Shot.new()
+	shot.damage = 110.0
+	shot.weapon = PlayerCombat.START_WEAPON
+	check_close(shot.get_damage(Vector3(0, 0, 50)), 110.0, "Andere Waffen treffen überall gleich")
+	shot.weapon = PlayerCombat.WEAPONS[0]
+	for step: Array in [[1.0, 110.0], [4.0, 88.0], [7.0, 66.0], [10.0, 44.0], [13.0, 22.0], [15.1, 0.0], [35.0, 0.0]]:
+		check_close(shot.get_damage(Vector3(0, 0, step[0])), step[1], "Schaden auf %d m" % step[0])
+
+
+func test_shotgun_upgrades() -> void:
+	var combat := _player.combat
+	combat.setup(1)
+	combat.select_weapon(0)
+	await _wait(60)
+	var progress := SaveData.new()
+	Upgrades.apply(_player, progress)
+	check_close(combat._get_damage(), 110.0, "Ohne Verbesserung")
+	check_close(combat._get_fire_interval(), 1.0, "Eine Sekunde Pause")
+	progress.upgrades[&"shotgun"] = 4
+	progress.upgrades[&"shotgun_pump"] = 3
+	Upgrades.apply(_player, progress)
+	check_close(combat._get_damage(), 176.0, "Vier Stufen Schaden")
+	check_close(combat._get_fire_interval(), 0.7, "Drei Stufen Schnellrepetierer")
+	combat.select_weapon(1)
+	await _wait(150)
+	check_close(combat._get_damage(), 11.0, "Das Impulsgewehr bleibt davon unberührt")
+	check_close(combat._get_fire_interval(), 0.115, "Auch seine Feuerrate")
+
+
+func test_number_keys_pick_the_weapon() -> void:
+	var combat := _player.combat
+	check_equal(InputActions.WEAPON_SLOTS.size(), PlayerCombat.WEAPONS.size(), "Jede Waffe hat eine Zahl")
+	combat.setup(1)
+	check_equal(combat.weapon.id, &"pulse_rifle", "Das Level beginnt mit dem Impulsgewehr")
+	for step: Array in [[KEY_1, &"shotgun"], [KEY_2, &"pulse_rifle"], [KEY_3, &"pulse_rifle"], [KEY_1, &"shotgun"]]:
+		await _press_key(step[0])
+		await _wait(130)
+		check_equal(combat.weapon.id, step[1], "Taste %s" % OS.get_keycode_string(step[0]))
+	await _press_key(KEY_1)
+	check(combat.switch_progress < 0.0, "Die gewählte Waffe bleibt ohne Wartezeit bereit")
+	combat.setup(50)
+	for index in PlayerCombat.WEAPONS.size():
+		await _press_key(KEY_1 + index)
+		await _wait(130)
+		check_equal(combat.weapon.id, PlayerCombat.WEAPONS[index].id, "Alle Waffen: Taste %d" % (index + 1))
+
+
+## Auch wer schnell hin und her wechselt, wartet eine Sekunde.
+func test_rifle_waits_a_second_after_switching() -> void:
+	var combat := _player.combat
+	combat.setup(1)
+	var shots: Array[int] = []
+	combat.fired.connect(func(_weapon: WeaponData) -> void: shots.append(Engine.get_physics_frames()))
+	for is_hasty: bool in [false, true]:
+		combat.cycle(1)
+		await _wait(8 if is_hasty else 60)
+		shots.clear()
+		Input.action_press(InputActions.FIRE)
+		combat.cycle(1)
+		var start := Engine.get_physics_frames()
+		for k in 120 * 3:
+			await get_tree().physics_frame
+			if not shots.is_empty():
+				break
+		Input.action_release(InputActions.FIRE)
+		check_equal(combat.weapon.id, &"pulse_rifle", "Wieder das Impulsgewehr")
+		var waited := shots[0] - start if not shots.is_empty() else -1
+		check(waited >= 118 and waited <= 150, "Erster Schuss nach einer Sekunde: %d Takte" % waited)
+		await _wait(60)
+
+
 func test_boss_can_start_in_a_later_phase() -> void:
 	var boss: Boss = STEEL_WARDEN.new()
 	boss.arena = _player.global_position
@@ -238,6 +394,15 @@ func _collect_values() -> Array:
 
 func _hit(team: Hit.Team, damage: float) -> Hit:
 	return Hit.create(team, damage, _player.global_position + Vector3(0, 1, -2), Vector3.BACK)
+
+
+func _press_key(key: int) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = key as Key
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _wait(5)
 
 
 func _wait(frames: int) -> void:

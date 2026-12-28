@@ -8,6 +8,8 @@ extends Node3D
 const CAPACITY := 320
 const WORLD := 1
 const ENEMIES := 4
+## Länge des glühenden Fadens, der im Feuerstoß vorausfliegt, in Metern.
+const STREAK := 1.1
 
 class Shot:
 	var team := Hit.Team.ENEMY
@@ -26,6 +28,13 @@ class Shot:
 	var life := 4.0
 	## Verbleibende Sekunden bis zum Aufprall auf die Welt. Nur für gerade Flüge.
 	var free_time := INF
+	## Ort des Abschusses. Mit [member weapon] sinkt der Schaden mit der Entfernung, siehe
+	## [member WeaponData.range_steps].
+	var origin := Vector3.ZERO
+	var weapon: WeaponData
+
+	func get_damage(at: Vector3) -> float:
+		return damage * weapon.get_damage_share(origin.distance_to(at)) if weapon else damage
 
 var _shots: Array[Shot] = []
 var _pool: Array[Shot] = []
@@ -64,6 +73,8 @@ func fire(team: Hit.Team, from: Vector3, velocity: Vector3, damage: float, size:
 	shot.blast_radius = 0.0
 	shot.life = 4.0
 	shot.free_time = -1.0
+	shot.origin = from
+	shot.weapon = null
 	_shots.append(shot)
 	return shot
 
@@ -103,6 +114,9 @@ func _process(_delta: float) -> void:
 		var speed := shot.velocity.length()
 		var direction := shot.velocity / maxf(speed, 0.001)
 		var stretch := maxf(clampf(speed * 0.011, 1.0, 9.0) * shot.size, shot.size)
+		if shot.weapon and shot.weapon.is_fiery:
+			# Beim Abschuss noch kurz, sonst ragt er nach hinten aus dem Lauf.
+			stretch = clampf(shot.origin.distance_to(shot.position) * 0.5, 0.05, STREAK)
 		var side := direction.cross(Vector3.UP if absf(direction.y) < 0.95 else Vector3.RIGHT).normalized()
 		var frame := Basis(side * shot.size, direction * stretch, side.cross(direction) * shot.size)
 		_batch.add(Transform3D(frame, shot.previous.lerp(shot.position, fraction)), shot.color)
@@ -146,6 +160,9 @@ func _advance(shot: Shot, delta: float, space: PhysicsDirectSpaceState3D, player
 				_impact(shot, found.position, null)
 				return false
 	shot.position += step
+	if shot.weapon and shot.weapon.is_fiery:
+		Battle.current.effects.fire_trail(shot.position, shot.velocity.normalized(), shot.color,
+				shot.origin.distance_to(shot.position), shot.weapon.reach)
 	if not is_curved:
 		shot.free_time -= delta
 		if shot.free_time <= 0.0:
@@ -191,6 +208,10 @@ func _impact(shot: Shot, at: Vector3, collider: Object) -> void:
 	if shot.blast_radius > 0.0:
 		Battle.current.explode(shot.team, at, shot.blast_radius, shot.damage, shot.color)
 		return
-	if collider and collider.has_method(&"take_hit"):
-		collider.take_hit(Hit.create(shot.team, shot.damage, at, direction, shot.force))
+	var damage := shot.get_damage(at)
+	# Außer Reichweite gibt es auch kein Trefferzeichen.
+	if damage > 0.0 and collider and collider.has_method(&"take_hit"):
+		collider.take_hit(Hit.create(shot.team, damage, at, direction, shot.force))
 	Battle.current.effects.impact(at, -direction, shot.color)
+	if damage > 0.0 and shot.weapon and shot.weapon.is_fiery:
+		Battle.current.effects.fire_hit(at, -direction, shot.color)
