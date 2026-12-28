@@ -3,6 +3,9 @@ extends Button
 ## „Fortsetzen“ als Einsatzkarte: Bild, Name und Kapitel des nächsten Levels.
 
 const SIZE := Vector2(580, 176)
+const BORDER := 4
+## Linker Rand von Text und Fortschritt.
+const INSET := 26.0
 
 var _picture := PreviewImage.new()
 var _frame := Panel.new()
@@ -20,19 +23,22 @@ func _init() -> void:
 	add_child(_picture)
 	_picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_picture.add_shade(Vector2(0.12, 0.0), Vector2(0.95, 0.0), 0.94)
-	_add_label(_over, &"SectionLabel", Vector2(26, 20))
-	_add_label(_title, &"HeadingLabel", Vector2(26, 48))
-	_add_label(_chapter, &"HintLabel", Vector2(26, 110))
+	_add_label(_over, &"SectionLabel", Vector2(INSET, 20))
+	_add_label(_title, &"HeadingLabel", Vector2(INSET, 48))
+	_add_label(_chapter, &"HintLabel", Vector2(INSET, 110))
 	_bar.show_percentage = false
 	_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_bar)
 	_bar.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	_bar.offset_top = -5.0
+	# Innerhalb des Rahmens, sonst verschwindet der Balken, wenn die Karte gewählt ist.
+	_bar.offset_left = INSET
+	_bar.offset_right = -INSET
+	_bar.offset_top = -22.0
+	_bar.offset_bottom = -16.0
 	_bar.max_value = SaveData.LEVEL_COUNT
 	var outline := StyleBoxFlat.new()
 	outline.draw_center = false
-	outline.set_border_width_all(3)
-	outline.border_width_left = 9
+	outline.set_border_width_all(BORDER)
 	outline.border_color = UiPalette.AMBER
 	outline.shadow_color = Color(UiPalette.AMBER, 0.2)
 	outline.shadow_size = 16

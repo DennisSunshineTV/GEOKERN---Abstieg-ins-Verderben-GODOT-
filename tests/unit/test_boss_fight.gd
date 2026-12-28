@@ -30,6 +30,8 @@ func test_names_match_bosses() -> void:
 		check(source.contains("display_name = \"%s\"" % BossNames.get_title(number)), "Name von Boss %d" % number)
 		check(source.contains("epithet = \"%s\"" % BossNames.get_epithet(number)), "Beiname von Boss %d" % number)
 		check(ResourceLoader.exists(BossNames.PICTURE % number), "Bild von Boss %d" % number)
+		check(BossNames.get_description(number).length() > 100, "Beschreibung von Boss %d" % number)
+		check(BossNames.get_weakness(number).length() > 5, "Schwachstelle von Boss %d" % number)
 
 
 func test_unlocks_per_difficulty() -> void:

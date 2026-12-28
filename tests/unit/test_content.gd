@@ -12,6 +12,12 @@ func test_every_level_has_story() -> void:
 			check(Story.SPEAKERS.has(line[0]), "Level %d: unbekannte Stimme %s" % [number, line[0]])
 
 
+func test_story_is_told_for_every_level() -> void:
+	check_equal(Journey.PARTS.size(), 50, "Teile der Geschichte")
+	for number in range(1, 51):
+		check(Journey.PARTS.get(number, "").length() > 150, "Level %d: Teil der Geschichte" % number)
+
+
 func test_every_level_has_a_complete_layout() -> void:
 	for number in _list_built():
 		var base := "res://src/levels/level_%02d/level_%02d" % [number, number]

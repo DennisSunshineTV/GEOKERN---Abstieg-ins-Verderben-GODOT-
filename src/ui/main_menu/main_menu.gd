@@ -6,8 +6,6 @@ extends Control
 const PAGE_TIME := 0.22
 const ENTRY_DELAY := 0.035
 const LOGO_TIME := 1.1
-## Abdunklung der Unterseiten je Kameraeinstellung. In der Werkstatt bleibt Taven sichtbar.
-const DIM: Dictionary[StringName, float] = {&"mission": 1.0, &"workshop": 0.3}
 const DIFFICULTIES: Dictionary[StringName, Array] = {
 	&"Easy": [SaveData.Difficulty.EASY, "Gegner und Schaden im Gleichgewicht, Heilung liegt reichlich bereit. Für alle, denen die Geschichte wichtig ist."],
 	&"Normal": [SaveData.Difficulty.NORMAL, "Treffer schmerzen anderthalbmal so stark, Gegner und Bosse halten mehr aus, Heilung ist knapper. So ist GEOKERN gedacht."],
@@ -50,8 +48,8 @@ func _ready() -> void:
 	_chapters_button.pressed.connect(_open_page.bind(_chapter_page, _chapters_button))
 	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
 	%LoadButton.pressed.connect(func() -> void: _open_overlay(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
-	%WorkshopButton.pressed.connect(func() -> void: _open_overlay(WorkshopMenu.new(), %WorkshopButton))
-	%ArchiveButton.pressed.connect(func() -> void: _open_overlay(ArchiveMenu.new(), %ArchiveButton))
+	%StoryButton.pressed.connect(func() -> void: _open_overlay(StoryPage.new(), %StoryButton))
+	%ProgressButton.pressed.connect(func() -> void: _open_overlay(ProgressMenu.new(), %ProgressButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
 	%AdminMode.pressed.connect(func() -> void:
 		Settings.set_value(Settings.ADMIN_MODE, not Settings.get_bool(Settings.ADMIN_MODE))
@@ -84,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_progress() -> void:
 	var progress := GameSession.progress
 	%LoadButton.visible = SaveService.has_slots()
-	for node: Control in [_continue, _chapters_button, %WorkshopButton, %ArchiveButton, %Status]:
+	for node: Control in [_continue, _chapters_button, %ProgressButton, %Status]:
 		node.visible = progress != null
 	%SaveNote.text = SAVE_NOTE_NEW if progress == null else SAVE_NOTE_OLD
 	if progress == null:
@@ -97,6 +95,8 @@ func _show_progress() -> void:
 	%LevelsDone.show_value(str(progress.best_times.size()), str(SaveData.LEVEL_COUNT))
 	%DataCores.show_value(str(progress.count_data_cores()), str(SaveData.LEVEL_COUNT * LevelData.DATA_CORES))
 	%Cores.show_value(str(progress.cores))
+	var levels := campaign.get_all_levels()
+	%Shards.show_value(str(progress.count_shards_in(levels)), str(CampaignData.count_shards(levels)))
 	%Difficulty.show_value(progress.get_difficulty_name())
 	%Difficulty.color_value(UiPalette.DIFFICULTY[progress.difficulty])
 
@@ -105,15 +105,6 @@ func _show_progress() -> void:
 func _show_admin_mode() -> void:
 	(%AdminMode as MenuEntry).detail = "AN" if Settings.get_bool(Settings.ADMIN_MODE) else "AUS"
 	_chapters_button.visible = GameSession.progress != null or GameSession.is_admin()
-	%Shards.visible = GameSession.is_admin()
-	if GameSession.is_admin() and GameSession.progress:
-		var found := 0
-		var total := 0
-		for chapter in GameSession.CAMPAIGN.chapters:
-			for level in chapter.levels:
-				found += GameSession.progress.count_shards(level.number)
-				total += level.count_shards()
-		%Shards.show_value(str(found), str(total))
 
 
 func _open_page(page: Control, source: Button) -> void:
@@ -121,7 +112,7 @@ func _open_page(page: Control, source: Button) -> void:
 	_show_page(page)
 
 
-## Speicherplätze, Werkstatt und Archiv liegen über der Hauptseite.
+## Speicherplätze, Geschichte und Fortschritt liegen über der Hauptseite.
 func _open_overlay(overlay: Control, source: Button) -> void:
 	_source = source
 	_main_page.hide()
@@ -132,7 +123,7 @@ func _open_overlay(overlay: Control, source: Button) -> void:
 	_overlay.grow_vertical = GROW_DIRECTION_BOTH
 	_overlay.connect(&"closed", _close_overlay)
 	_overlay.call(&"focus_first")
-	_set_scene(false, &"workshop" if overlay is WorkshopMenu else &"mission")
+	_set_scene(false, &"mission")
 	_animate_page(_overlay)
 
 
@@ -172,7 +163,7 @@ func _set_scene(has_logo: bool, view: StringName) -> void:
 	%CancelHint.visible = view != &"main"
 	var tween := create_tween().set_parallel()
 	tween.tween_property(%Brand, ^"modulate:a", 1.0 if has_logo else 0.0, PAGE_TIME)
-	tween.tween_property(%Dim, ^"modulate:a", 0.0 if has_logo else DIM[view], PAGE_TIME)
+	tween.tween_property(%Dim, ^"modulate:a", 0.0 if has_logo else 1.0, PAGE_TIME)
 	tween.tween_property(%Status, ^"modulate:a", 1.0 if view == &"main" else 0.0, PAGE_TIME)
 
 

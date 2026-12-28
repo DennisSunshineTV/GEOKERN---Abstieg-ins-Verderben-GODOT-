@@ -81,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _dialog:
-			_dialog.answered.emit(false)
+			_dialog.answered.emit(ConfirmDialog.Answer.NO)
 		else:
 			closed.emit()
 
@@ -101,14 +101,16 @@ func _press_load(index: int) -> void:
 		Sound.play_ui(&"ui_denied", -6.0)
 	elif GameSession.progress:
 		_ask("SPIELSTAND LADEN", "Möchtest du einen anderen Spielstand laden? "
-				+ "Nicht gespeicherter Fortschritt geht dabei verloren.\n\nFortfahren?", _slots[index], _load.bind(index))
+				+ "Nicht gespeicherter Fortschritt geht dabei verloren.\n\nFortfahren?", _slots[index], _load.bind(index),
+				"JA & ZURÜCK INS HAUPTMENÜ", _load.bind(index, true))
 	else:
 		# Ohne laufenden Durchgang geht nichts verloren.
 		_load(index)
 
 
-func _load(index: int) -> void:
-	if not GameSession.load_from_slot(index + 1):
+func _load(index: int, to_menu := false) -> void:
+	var is_loaded := GameSession.load_slot_to_menu(index + 1) if to_menu else GameSession.load_from_slot(index + 1)
+	if not is_loaded:
 		_slots[index].show_message("Dieser Spielstand lässt sich nicht laden.")
 		Sound.play_ui(&"ui_denied", -6.0)
 
@@ -136,17 +138,19 @@ func _delete(index: int) -> void:
 
 
 ## Rückfrage mit Ja und Nein. Danach ist wieder [param source] gewählt, bei Ja läuft
-## [param action].
-func _ask(title: String, text: String, source: Control, action: Callable) -> void:
-	_dialog = ConfirmDialog.new(title, text)
+## [param action]. Eine dritte Antwort [param extra] löst [param extra_action] aus.
+func _ask(title: String, text: String, source: Control, action: Callable, extra := "", extra_action := Callable()) -> void:
+	_dialog = ConfirmDialog.new(title, text, extra)
 	add_child(_dialog)
-	_dialog.answered.connect(func(is_yes: bool) -> void:
+	_dialog.answered.connect(func(answer: ConfirmDialog.Answer) -> void:
 		_dialog.hide()
 		_dialog.queue_free()
 		_dialog = null
 		source.grab_focus()
-		if is_yes:
-			action.call())
+		if answer == ConfirmDialog.Answer.YES:
+			action.call()
+		elif answer == ConfirmDialog.Answer.EXTRA:
+			extra_action.call())
 
 
 ## Wer weitergeht, sieht statt der Meldung wieder die Angaben zum Spielstand.

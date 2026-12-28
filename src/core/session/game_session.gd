@@ -127,19 +127,42 @@ func delete_slot(slot: int) -> Error:
 	return error
 
 
-## Ersetzt den laufenden Durchgang. Liefert false, wenn der Platz leer oder unlesbar ist.
+## Ersetzt den laufenden Durchgang und spielt sofort weiter. Liefert false, wenn der Platz
+## leer oder unlesbar ist.
 func load_from_slot(slot: int) -> bool:
-	var data := SaveService.load_slot(slot)
-	if data == null:
+	if not _take_slot(slot):
 		return false
-	_end_boss_fight()
-	progress = data
-	progress.slot = slot
-	is_unsaved = false
 	if progress.checkpoint_index < 0 and progress.checkpoint_level > 0:
 		play_level(progress.checkpoint_level)
 	else:
 		continue_campaign()
+	return true
+
+
+## Wie [method load_from_slot], führt aber ins Hauptmenü. Der geladene Stand liegt dort unter
+## "Fortsetzen".
+func load_slot_to_menu(slot: int) -> bool:
+	if not _take_slot(slot):
+		return false
+	# Ohne Rücksetzpunkt geht es am Anfang des Levels weiter.
+	if progress.checkpoint_level > 0 and progress.checkpoint_index < 0:
+		progress.last_played_level = progress.checkpoint_level
+		progress.clear_checkpoint()
+	save()
+	return_to_menu()
+	return true
+
+
+func _take_slot(slot: int) -> bool:
+	var data := SaveService.load_slot(slot)
+	if data == null:
+		return false
+	# Die Spielzeit des bisherigen Durchgangs zählt nicht für den geladenen.
+	set_process(false)
+	_end_boss_fight()
+	progress = data
+	progress.slot = slot
+	is_unsaved = false
 	return true
 
 

@@ -118,6 +118,13 @@ func count_shards(level: int) -> int:
 	return shards[level].size() if shards.has(level) else 0
 
 
+func count_shards_in(levels: Array[LevelData]) -> int:
+	var count := 0
+	for level in levels:
+		count += count_shards(level.number)
+	return count
+
+
 func to_dictionary() -> Dictionary:
 	var splinters := {}
 	for number in shards:

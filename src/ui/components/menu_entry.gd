@@ -12,6 +12,9 @@ const SHIFT := 14.0
 		detail = value
 		_detail.text = value
 
+## Breite einer Spalte am rechten Rand, in der [member detail] mittig steht. 0 = rechtsbündig.
+var detail_width := 0.0
+
 ## Schriftfarbe ohne Auswahl.
 var tint := UiPalette.PAPER
 
@@ -111,4 +114,6 @@ func _apply() -> void:
 	var text_color := idle if disabled else idle.lerp(UiPalette.INK, _reveal)
 	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_disabled_color"]:
 		add_theme_color_override(state, text_color)
+	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if detail_width > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT
+	_detail.offset_left = size.x + _detail.offset_right - detail_width if detail_width > 0.0 else 0.0
 	_detail.add_theme_color_override(&"font_color", UiPalette.FAINT if disabled else UiPalette.MUTED.lerp(UiPalette.INK, _reveal))

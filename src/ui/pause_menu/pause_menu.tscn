@@ -50,7 +50,7 @@ script = ExtResource("3")
 [node name="ProgressButton" type="Button" parent="Center/Menu/Items"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "KAPITELFORTSCHRITT"
+text = "FORTSCHRITT"
 script = ExtResource("3")
 
 [node name="SettingsButton" type="Button" parent="Center/Menu/Items"]

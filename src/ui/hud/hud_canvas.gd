@@ -30,6 +30,8 @@ func _ready() -> void:
 	_corners.director = director
 	_corners.show_behind_parent = true
 	add_child(_corners)
+	# Auch im Pausenmenü sofort, dort läuft _process nicht.
+	Settings.changed.connect(queue_redraw.unbind(1))
 	var player := director.level.player
 	player.combat.hit_landed.connect(func(critical: bool, lethal: bool) -> void:
 		_hit_age = 0.0
@@ -155,15 +157,7 @@ func _draw_marker() -> void:
 		at.y = size.y - 170.0
 	var area := Rect2(Vector2(90, 150), size - Vector2(180, 330))
 	at = at.clamp(area.position, area.end)
-	_diamond(at, 26.0 * grow, Color(UiPalette.INK, 0.72))
-	_diamond_line(at, 19.0 * grow, AMBER, 4.5 * grow)
-	_diamond(at, 7.0 * grow, AMBER)
-	var text := "%d m" % roundi(gap)
-	var font_size := roundi(26 * grow)
-	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var base := at + Vector2(-width * 0.5, 30.0 * grow + font_size * 0.85)
-	draw_rect(Rect2(base - Vector2(9, font_size * 0.88), Vector2(width + 18, font_size * 1.16)), _fade(Color(UiPalette.INK, 0.72)))
-	_text(base, text, font_size, TEXT, _bold)
+	_draw_target(at, "%d m" % roundi(gap), grow)
 
 
 func _needs_help() -> bool:

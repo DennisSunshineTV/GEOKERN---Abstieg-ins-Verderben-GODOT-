@@ -52,6 +52,7 @@ func _ready() -> void:
 	_root.add_child(_canvas)
 	_compass.director = director
 	_root.add_child(_compass)
+	Settings.changed.connect(_on_setting_changed)
 	_veil.color = Color(0, 0, 0, 0)
 	for k in 2:
 		var band := ColorRect.new()
@@ -347,8 +348,7 @@ func _process(delta: float) -> void:
 	_bands[0].size = Vector2(_root.size.x, height)
 	_bands[1].position = Vector2(0, _root.size.y - height)
 	_bands[1].size = Vector2(_root.size.x, height + 1.0)
-	var has_compass := _canvas.show_vitals and not _canvas.has_boss()
-	_compass.visibility = move_toward(_compass.visibility, 1.0 if has_compass else 0.0, delta * 4.0)
+	_compass.visibility = move_toward(_compass.visibility, _get_compass_goal(), delta * 4.0)
 	_update_radio(delta)
 	_toast_time -= delta
 	_toast.modulate.a = clampf(minf(_toast_time * 2.5, (3.0 - _toast_time) * 5.0), 0.0, 1.0)
@@ -361,6 +361,16 @@ func _process(delta: float) -> void:
 		if _data_time <= 0.0:
 			_data_box.queue_free()
 			_data_box = null
+
+
+func _get_compass_goal() -> float:
+	return 1.0 if _canvas.show_vitals and not _canvas.has_boss() and Settings.get_bool(Settings.SHOW_COMPASS) else 0.0
+
+
+## Im Pausenmenü steht die Zeit still, die Umstellung soll man trotzdem sofort sehen.
+func _on_setting_changed(key: StringName) -> void:
+	if key == Settings.SHOW_COMPASS:
+		_compass.visibility = _get_compass_goal()
 
 
 func _update_radio(delta: float) -> void:

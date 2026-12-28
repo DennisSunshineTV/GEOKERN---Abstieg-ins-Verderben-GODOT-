@@ -11,7 +11,11 @@ const NAMES: Dictionary[int, String] = {0: "N", 45: "NO", 90: "O", 135: "SO", 18
 const ENEMY_REACH := 45.0
 
 var director: LevelDirector
-var visibility := 1.0
+var visibility := 1.0:
+	set(value):
+		visibility = value
+		visible = value > 0.01
+		modulate.a = value
 
 var _font: Font
 var _bold: Font
@@ -26,9 +30,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	visible = visibility > 0.01
 	if visible:
-		modulate.a = visibility
 		# Nur neu zeichnen, wenn sich etwas sichtbar verschiebt. Im Kampf laufen die Gegner.
 		var player := director.level.player.global_position
 		var state := Vector4(roundf(director.level.camera.global_rotation.y * 500.0), roundf(player.x * 4.0), roundf(player.z * 4.0), director.encounters.find(director.active))

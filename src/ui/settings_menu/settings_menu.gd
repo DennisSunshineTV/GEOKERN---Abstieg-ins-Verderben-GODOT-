@@ -3,9 +3,13 @@ extends PanelContainer
 ## Einstellungen, oben nach Kategorien sortiert. Wird im Hauptmenü und im Pausenmenü verwendet.
 
 signal closed
+## Eine andere Kategorie ist offen.
+signal category_changed
 
 const ROW_GAP := 6
+const HUD := "HUD"
 
+var _titles: PackedStringArray
 var _tabs := TabStrip.new()
 ## Je Kategorie eine Liste, nur die gewählte ist sichtbar.
 var _pages: Array[VBoxContainer] = []
@@ -40,11 +44,18 @@ func _ready() -> void:
 			SettingRow.toggle(Settings.CAMERA_ASSIST, "Mitdrehen (Gamepad)"),
 			SettingRow.slider(Settings.CAMERA_SHAKE, "Erschütterung"),
 		],
+		HUD: [
+			SettingRow.toggle(Settings.SHOW_LEVEL, "Kapitel und Level anzeigen"),
+			SettingRow.toggle(Settings.SHOW_SHARDS, "Kernsplitter anzeigen"),
+			SettingRow.toggle(Settings.SHOW_COMPASS, "Kompass anzeigen"),
+			SettingRow.choice(Settings.MARKER_SIZE, "Größe der Zielmarke", [0, 1, 2], ["Klein", "Mittel", "Groß"]),
+			MarkerPreview.new(),
+		],
 	}
 	for rows: Array in categories.values():
 		var page := VBoxContainer.new()
 		page.add_theme_constant_override(&"separation", ROW_GAP)
-		for row: SettingRow in rows:
+		for row: Control in rows:
 			page.add_child(row)
 		_add_page(page)
 	_controls.below = _back
@@ -56,7 +67,8 @@ func _ready() -> void:
 	_add_page(_controls)
 	%Layout.add_child(_tabs)
 	%Layout.move_child(_tabs, _content.get_index())
-	_tabs.setup(PackedStringArray(categories.keys() + ["Steuerung"]))
+	_titles = PackedStringArray(categories.keys() + ["Steuerung"])
+	_tabs.setup(_titles)
 	_tabs.selected.connect(_show_page)
 	_tabs.select(0, true)
 	_reset.pressed.connect(Settings.reset_to_defaults)
@@ -68,6 +80,11 @@ func focus_first() -> void:
 	(_pages[_tabs.current].get_child(0) as Control).grab_focus()
 
 
+## Ist die Kategorie HUD zu sehen? Dann soll man auch das HUD dahinter erkennen.
+func is_showing_hud() -> bool:
+	return visible and _titles[_tabs.current] == HUD
+
+
 func _add_page(page: VBoxContainer) -> void:
 	page.hide()
 	_content.add_child(page)
@@ -77,5 +94,6 @@ func _add_page(page: VBoxContainer) -> void:
 func _show_page(index: int) -> void:
 	for other in _pages.size():
 		_pages[other].visible = other == index
+	category_changed.emit()
 	if is_visible_in_tree():
 		focus_first()

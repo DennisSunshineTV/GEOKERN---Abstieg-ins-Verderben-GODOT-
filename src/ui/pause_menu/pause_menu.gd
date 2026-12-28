@@ -2,6 +2,11 @@ class_name PauseMenu
 extends CanvasLayer
 ## Pausiert das Spiel. Öffnet sich auch bei Fokusverlust und getrenntem Gamepad.
 
+## Deckkraft der Abdunkelung. Bei den HUD-Einstellungen bleibt das HUD dahinter gut sichtbar.
+const DIM := 0.7
+const DIM_HUD := 0.2
+
+@onready var _dim: ColorRect = $Dim
 @onready var _menu: Control = %Menu
 @onready var _resume: Button = %Resume
 @onready var _settings_button: Button = %SettingsButton
@@ -25,6 +30,8 @@ func _ready() -> void:
 	(%Quit as MenuEntry).connect_confirmed(GameSession.return_to_menu,
 			func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
 	_settings.closed.connect(_close_settings)
+	_settings.category_changed.connect(_update_dim)
+	_settings.visibility_changed.connect(_update_dim)
 	# Im Testgelände gibt es keinen Durchgang, den man speichern könnte.
 	var is_campaign := GameSession.progress != null and GameSession.current_level > 0
 	for button: Button in [_workshop_button, %ProgressButton, %SaveButton]:
@@ -80,6 +87,10 @@ func close() -> void:
 	hide()
 	GameInput.gameplay_active = true
 	get_tree().paused = false
+
+
+func _update_dim() -> void:
+	_dim.color.a = DIM_HUD if _settings.is_showing_hud() else DIM
 
 
 func _open_settings() -> void:

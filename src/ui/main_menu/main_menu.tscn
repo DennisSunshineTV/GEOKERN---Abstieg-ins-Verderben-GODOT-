@@ -167,11 +167,11 @@ mark = Color(1, 0.61, 0.23, 1)
 
 [node name="Shards" type="VBoxContainer" parent="Status/Facts"]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 script = ExtResource("10")
 title = "KERNSPLITTER"
-mark = Color(1, 0.61, 0.23, 1)
+mark = Color(1, 0.83, 0.2, 1)
+is_shard = true
 
 [node name="Difficulty" type="VBoxContainer" parent="Status/Facts"]
 unique_name_in_owner = true
@@ -230,6 +230,13 @@ theme_type_variation = &"MenuEntryTight"
 text = "SPIELSTAND LADEN"
 script = ExtResource("6")
 
+[node name="StoryButton" type="Button" parent="Pages/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuEntryTight"
+text = "GESCHICHTE"
+script = ExtResource("6")
+
 [node name="Chapters" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -237,18 +244,11 @@ theme_type_variation = &"MenuEntryTight"
 text = "KAPITEL"
 script = ExtResource("6")
 
-[node name="WorkshopButton" type="Button" parent="Pages/MainPage"]
+[node name="ProgressButton" type="Button" parent="Pages/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MenuEntryTight"
-text = "WERKSTATT"
-script = ExtResource("6")
-
-[node name="ArchiveButton" type="Button" parent="Pages/MainPage"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MenuEntryTight"
-text = "ARCHIV"
+text = "FORTSCHRITT"
 script = ExtResource("6")
 
 [node name="SettingsButton" type="Button" parent="Pages/MainPage"]

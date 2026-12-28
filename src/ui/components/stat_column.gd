@@ -9,6 +9,8 @@ const MARK_RADIUS := 11.0
 @export var title := ""
 ## Raute vor der Zahl, in der Farbe des Sammelstücks im Level. Durchsichtig = keine Raute.
 @export var mark := Color.TRANSPARENT
+## Schmaler Kristall der Kernsplitter statt der breiten Raute.
+@export var is_shard := false
 
 var _row := HBoxContainer.new()
 var _value := Label.new()
@@ -60,5 +62,6 @@ func _draw() -> void:
 
 
 func _draw_diamond(center: Vector2, radius: float, color: Color) -> void:
-	draw_colored_polygon([center + Vector2(0, -radius), center + Vector2(radius * 0.86, 0),
-			center + Vector2(0, radius), center + Vector2(-radius * 0.86, 0)], color)
+	var half := radius * (UiPalette.SHARD_WIDTH if is_shard else 0.86)
+	draw_colored_polygon([center + Vector2(0, -radius), center + Vector2(half, 0),
+			center + Vector2(0, radius), center + Vector2(-half, 0)], color)

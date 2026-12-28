@@ -24,7 +24,6 @@ const DERRICK_HEIGHT := 61.0
 const VIEWS: Dictionary[StringName, Array] = {
 	&"main": [Vector3(0.08, 1.46, -0.98), Vector3(0.03, 1.535, -3.0), 31.5, 4.5],
 	&"mission": [Vector3(-0.45, 1.8, -3.5), Vector3(-0.8, 2.25, -6.5), 42.0, 5.0],
-	&"workshop": [Vector3(0.0, 1.32, -0.7), Vector3(-0.40, 1.30, -3.05), 34.0, 5.0],
 }
 const VIEW_SPEED := 3.6
 
@@ -91,7 +90,7 @@ func _process(delta: float) -> void:
 	_move_camera(delta)
 
 
-## Wechselt die Kameraeinstellung: main, mission oder workshop.
+## Wechselt die Kameraeinstellung: main oder mission.
 func show_view(view: StringName) -> void:
 	_goal = VIEWS[view]
 

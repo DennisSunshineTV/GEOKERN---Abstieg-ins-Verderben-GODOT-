@@ -9,8 +9,13 @@ extends HudDrawing
 const NAME_TIME := 2.6
 ## Abstand der Anzeige oben rechts zur Bildschirmecke (Grundlinie der ersten Zeile).
 const CORNER := Vector2(-22, 32)
-## Herzschlag neben den Lebenspunkten
-const PULSE: PackedVector2Array = [Vector2(0, 0), Vector2(8, 0), Vector2(12, -9), Vector2(18, 11), Vector2(24, -17), Vector2(29, 6), Vector2(33, 0), Vector2(41, 0)]
+## Abstand der Kerne oder der Uhr zu dem, was darüber steht.
+const BELOW_PLACE := 40.0
+## Aufgabe oben links. Zu lange Texte brechen um, statt in den Kompass zu laufen.
+const OBJECTIVE_SIZE := 22
+const OBJECTIVE_LINE := 28.0
+const OBJECTIVE_LEFT := MARGIN + 42.0
+const COMPASS_GAP := 16.0
 
 var _trail := 1.0
 var _core_pulse := 0.0
@@ -27,6 +32,11 @@ var _state: Array = []
 func _ready() -> void:
 	super()
 	_shown_cores = _get_cores()
+	var pulse := HudPulse.new()
+	pulse.director = director
+	add_child(pulse)
+	# Auch im Pausenmenü sofort, dort läuft _process nicht.
+	Settings.changed.connect(_refresh.unbind(1))
 
 
 func _process(delta: float) -> void:
@@ -47,6 +57,10 @@ func _process(delta: float) -> void:
 	if objective != _objective:
 		_objective = objective
 		_news = 1.0
+	_refresh()
+
+
+func _refresh() -> void:
 	var state := _get_state()
 	if state != _state:
 		_state = state
@@ -65,7 +79,8 @@ func _get_state() -> Array:
 		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0), roundi(minf(_name_time * 2.0, 1.0) * 20.0),
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
-		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time)]
+		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
+		Settings.get_bool(Settings.SHOW_LEVEL), Settings.get_bool(Settings.SHOW_SHARDS)]
 
 
 func _draw() -> void:
@@ -75,11 +90,11 @@ func _draw() -> void:
 	_draw_vitals()
 	_draw_weapon()
 	_draw_abilities()
-	_draw_place()
+	var top := _draw_place() + BELOW_PLACE
 	if director.is_boss_only:
-		_draw_fight_time()
+		_draw_fight_time(top)
 	else:
-		_draw_cores()
+		_draw_cores(top)
 	_draw_objective()
 
 
@@ -97,16 +112,13 @@ func _draw_vitals() -> void:
 	var at := Vector2(MARGIN, size.y - MARGIN)
 	var width := 300.0 + (health.max_health - 100.0) * 1.1
 	var ratio := health.get_ratio()
-	var color := TEXT if ratio > 0.5 else (AMBER if ratio > 0.28 else RED)
-	if ratio <= 0.28:
-		color = color.lerp(Color.WHITE, 0.25 + 0.25 * sin(_time * 9.0))
+	var color := get_health_color(_time)
 	_bar(at, Vector2(width, 7), 1.0, TRACK)
 	_bar(at, Vector2(width, 7), _trail, Color(RED, 0.6))
 	_bar(at, Vector2(width, 7), ratio, color)
 	if health.max_shield > 0.0:
 		_bar(at + Vector2(0, 12), Vector2(width, 4), 1.0, TRACK)
 		_bar(at + Vector2(0, 12), Vector2(width, 4), health.get_shield_ratio(), STEEL)
-	draw_polyline(Transform2D(0.0, at + Vector2(2, -27)) * PULSE, _fade(color), 2.6, true)
 	_text(at + Vector2(56, -12), str(ceili(health.health)), 42, color, _bold)
 
 
@@ -184,23 +196,39 @@ func _draw_ability(base: Vector2, charge: float, action: StringName, is_shield: 
 	_key(base - Vector2(0, 21), GameInput.get_action_label(action), 1.0 if ready else 0.45)
 
 
-## Ganz oben rechts: Kapitel und Schwierigkeitsgrad in seiner Farbe, darunter kleiner das Level.
-func _draw_place() -> void:
+## Ganz oben rechts: Kapitel und Schwierigkeitsgrad in seiner Farbe, darunter kleiner das
+## Level und seine Kernsplitter. Beides lässt sich in den Einstellungen ausblenden, der Rest
+## rückt dann nach oben. Liefert die Unterkante.
+func _draw_place() -> float:
 	var campaign := GameSession.CAMPAIGN
 	var index := campaign.get_chapter_index(director.number)
-	if index < 0:
-		return
+	var has_level := index >= 0 and Settings.get_bool(Settings.SHOW_LEVEL)
+	var has_shards := index >= 0 and not director.is_boss_only and Settings.get_bool(Settings.SHOW_SHARDS)
+	var bottom := 74.0 if has_level else 0.0
+	if has_shards:
+		bottom += 32.0 if has_level else 46.0
+	if bottom <= 0.0:
+		return 0.0
+	var dark := _fade(Color(UiPalette.INK, 0.66))
+	var clear := Color(dark, 0.0)
+	_gradient(Rect2(size.x - 400.0, 0, 400.0, bottom), clear, dark, dark, clear)
+	if has_level:
+		_draw_level(index)
+	if has_shards:
+		var at := Vector2(size.x + CORNER.x, bottom - 16.0)
+		_text_right(at, _get_shards(), 20, TEXT)
+		_shard(at + Vector2(-_font.get_string_size(_get_shards(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x - 18, -7), 12.0)
+	return bottom
+
+
+func _draw_level(index: int) -> void:
+	var campaign := GameSession.CAMPAIGN
 	var levels := campaign.chapters[index].levels
 	var chapter := "Kapitel %d" % (index + 1)
 	var level := "Level %d von %d" % [levels.find(campaign.get_level(director.number)) + 1, levels.size()]
 	var at := Vector2(size.x, 0) + CORNER
-	var width := _bold.get_string_size(chapter, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var grade := GameSession.progress.get_difficulty_name() if GameSession.progress else ""
 	var grade_width := _bold.get_string_size(grade, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 16.0 if grade else 0.0
-	var dark := _fade(Color(UiPalette.INK, 0.66))
-	var clear := Color(dark, 0.0)
-	var left := at.x - width - grade_width - 180.0
-	_gradient(Rect2(left, 0, size.x - left, at.y + 42), clear, dark, dark, clear)
 	_text_right(at - Vector2(grade_width, 0), chapter, 24, TEXT, _bold)
 	_text_right(at + Vector2(0, 28), level, 19, TEXT)
 	if GameSession.progress:
@@ -208,16 +236,16 @@ func _draw_place() -> void:
 
 
 ## Im einzelnen Bosskampf läuft dort, wo sonst die Kerne stehen, die Uhr.
-func _draw_fight_time() -> void:
-	var at := Vector2(size.x, 80) + CORNER
+func _draw_fight_time(top: float) -> void:
+	var at := Vector2(size.x + CORNER.x, top)
 	var seconds := int(director.fight_time)
 	_text_right(at, "%d:%02d" % [seconds / 60, seconds % 60], 30, TEXT, _bold)
 	var best := GameSession.boss_times.get_time(GameSession.progress.difficulty, director.number)
 	_text_right(at + Vector2(0, 28), "Bestzeit " + BestTimes.format(best), 19, MUTED)
 
 
-func _draw_cores() -> void:
-	var at := Vector2(size.x, 80) + CORNER
+func _draw_cores(top: float) -> void:
+	var at := Vector2(size.x + CORNER.x, top)
 	var text := str(roundi(_shown_cores))
 	var grow := 30 + int(_core_pulse * 6.0)
 	_text_right(at, text, grow, TEXT, _bold)
@@ -230,29 +258,51 @@ func _draw_cores() -> void:
 			_diamond(spot, 9.0, DATA)
 		else:
 			_diamond_line(spot, 8.0, Color(DATA, 0.65), 1.8)
-	if not _get_shards().is_empty():
-		_text_right(at + Vector2(0, 68), _get_shards(), 20, MUTED)
 
 
 func _draw_objective() -> void:
 	if _objective.is_empty() or has_boss():
 		return
 	var at := Vector2(MARGIN, MARGIN + 14.0)
-	var width := _bold.get_string_size(_objective, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var end := get_objective_end(size.x)
+	var lines := split_text(_objective, _bold, OBJECTIVE_SIZE, end - OBJECTIVE_LEFT)
 	var dark := _fade(Color(UiPalette.INK, 0.66).lerp(Color(AMBER, 0.55), _news * _news * 0.6))
 	var clear := Color(dark, 0.0)
 	var place := GameSession.CAMPAIGN.get_level(director.number).get_display_name()
-	var place_width := _bold.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x
-	_gradient(Rect2(0, at.y - 33, MARGIN + maxf(width, place_width) + 160.0, 79), dark, clear, clear, dark)
-	var icon := at + Vector2(13, -10)
+	var below := at.y + (lines.size() - 1) * OBJECTIVE_LINE
+	var width := _bold.get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	for line in lines:
+		width = maxf(width, _bold.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, OBJECTIVE_SIZE).x)
+	_gradient(Rect2(0, at.y - 31, minf(OBJECTIVE_LEFT + width + 120.0, end + COMPASS_GAP), below - at.y + 69), dark, clear, clear, dark)
+	var icon := at + Vector2(13, -8)
 	_diamond_line(icon, 14.0 + _news * 5.0, AMBER, 3.0)
 	_diamond(icon, 5.0, AMBER)
-	_text(at + Vector2(42, 0), _objective, 26, TEXT, _bold)
-	_text(at + Vector2(42, 33), place, 23, TEXT, _bold)
+	for k in lines.size():
+		_text(Vector2(OBJECTIVE_LEFT, at.y + k * OBJECTIVE_LINE), lines[k], OBJECTIVE_SIZE, TEXT, _bold)
+	_text(Vector2(OBJECTIVE_LEFT, below + 25), place, 17, TEXT, _bold)
 	var progress := director.get_progress()
 	if progress >= 0.0:
-		_bar(at + Vector2(42, 50), Vector2(300, 5), 1.0, TRACK)
-		_bar(at + Vector2(42, 50), Vector2(300, 5), progress, AMBER)
+		_bar(Vector2(OBJECTIVE_LEFT, below + 42), Vector2(300, 5), 1.0, TRACK)
+		_bar(Vector2(OBJECTIVE_LEFT, below + 42), Vector2(300, 5), progress, AMBER)
+
+
+## Bis hierhin darf die Aufgabe reichen, rechts davon beginnt der Kompass.
+static func get_objective_end(screen_width: float) -> float:
+	return (screen_width - HudCompass.WIDTH) * 0.5 - COMPASS_GAP
+
+
+## Teilt [param text] an Leerzeichen in Zeilen, die höchstens [param width] breit sind.
+static func split_text(text: String, font: Font, font_size: int, width: float) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" "):
+		var longer := word if line.is_empty() else line + " " + word
+		if not line.is_empty() and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			lines.append(line)
+			longer = word
+		line = longer
+	lines.append(line)
+	return lines
 
 
 ## Tastenkappe wie in den Menüs, mittig um [param center].
@@ -266,11 +316,10 @@ func _key(center: Vector2, text: String, strength: float) -> void:
 	draw_string(_bold, box.position + Vector2(0, 19), text, HORIZONTAL_ALIGNMENT_CENTER, width, 17, _fade(UiPalette.INK))
 
 
-## Nur im Admin-Modus: eingesammelte und vorhandene Kernsplitter dieses Levels.
+## Eingesammelte und vorhandene Kernsplitter dieses Levels.
 func _get_shards() -> String:
-	if not GameSession.is_admin() or GameSession.progress == null:
-		return ""
-	return "Kernsplitter %d von %d" % [GameSession.progress.count_shards(director.number), director.layout.cores.size()]
+	var found := GameSession.progress.count_shards(director.number) if GameSession.progress else 0
+	return "%d von %d" % [found, director.layout.cores.size()]
 
 
 func _get_cores() -> int:

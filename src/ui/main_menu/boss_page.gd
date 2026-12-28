@@ -8,6 +8,11 @@ const TITLES: Dictionary[SaveData.Difficulty, String] = {
 	SaveData.Difficulty.EASY: "Leicht", SaveData.Difficulty.NORMAL: "Mittel", SaveData.Difficulty.HARD: "Schwer",
 }
 const UNKNOWN := "???"
+## Unter dem Bild geht die Fläche dunkel weiter, damit der Text den Boss nicht verdeckt.
+const EXTRA_HEIGHT := 104.0
+const GRADE_HEIGHT := 50.0
+const TIME_WIDTH := 150.0
+const TEXT_SIZE := 22
 
 var _chapter := 0
 ## Zuletzt gewählte Zeile, bleibt beim Blättern erhalten.
@@ -19,6 +24,9 @@ var _picture := PreviewImage.new()
 var _over := Label.new()
 var _title := Label.new()
 var _epithet := Label.new()
+var _description := Label.new()
+var _weakness := RichTextLabel.new()
+var _time_heading := Label.new()
 var _grades: Dictionary[SaveData.Difficulty, MenuEntry] = {}
 
 
@@ -91,26 +99,57 @@ func _add_panel() -> void:
 	# Zweimal: Hinter den drei Zeilen fast schwarz, oben bleibt der Boss frei.
 	_picture.add_shade(Vector2(0.0, 1.0), Vector2(0.0, 0.1), 0.97)
 	_picture.add_shade(Vector2(0.0, 0.85), Vector2(0.0, 0.25), 0.8)
+	var ground := ColorRect.new()
+	ground.color = UiPalette.INK
+	ground.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(ground)
+	ground.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	ground.offset_left = _picture.offset_left
+	ground.offset_top = _picture.offset_bottom
+	ground.offset_bottom = _picture.offset_bottom + EXTRA_HEIGHT
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_END
 	box.add_theme_constant_override(&"separation", 4)
 	box.mouse_filter = MOUSE_FILTER_IGNORE
-	_picture.add_child(box)
-	box.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	box.offset_left = 36.0
+	add_child(box)
+	box.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
+	box.offset_left = _picture.offset_left + 36.0
 	box.offset_right = -36.0
-	box.offset_bottom = -28.0
+	box.offset_top = _picture.offset_top
+	box.offset_bottom = ground.offset_bottom - 22.0
 	_over.theme_type_variation = &"SectionLabel"
 	box.add_child(_over)
 	_title.theme_type_variation = &"HeadingLabel"
-	_title.add_theme_font_size_override(&"font_size", 64)
+	_title.add_theme_font_size_override(&"font_size", 58)
 	box.add_child(_title)
+	_epithet.add_theme_color_override(&"font_color", UiPalette.AMBER)
 	box.add_child(_epithet)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 14.0
-	box.add_child(gap)
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_description.add_theme_font_size_override(&"font_size", TEXT_SIZE)
+	box.add_child(_description)
+	_weakness.bbcode_enabled = true
+	_weakness.fit_content = true
+	_weakness.scroll_active = false
+	_weakness.mouse_filter = MOUSE_FILTER_IGNORE
+	_weakness.add_theme_font_size_override(&"normal_font_size", TEXT_SIZE)
+	_weakness.add_theme_color_override(&"default_color", UiPalette.PAPER)
+	_add_gap(box, 4.0)
+	box.add_child(_weakness)
+	_add_gap(box, 4.0)
+	# Einmal als Überschrift, darunter stehen die Zeiten in einer Spalte.
+	_time_heading.theme_type_variation = &"StatTitle"
+	_time_heading.text = "BESTZEIT"
+	_time_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time_heading.custom_minimum_size.x = TIME_WIDTH
+	var line := MarginContainer.new()
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	line.size_flags_horizontal = SIZE_SHRINK_END
+	line.add_theme_constant_override(&"margin_right", int(get_theme_stylebox(&"normal", &"MenuEntrySlim").content_margin_right))
+	line.add_child(_time_heading)
+	box.add_child(line)
 	for difficulty in TITLES:
 		var entry := _create_entry(0.0)
+		entry.custom_minimum_size.y = GRADE_HEIGHT
 		entry.name = TITLES[difficulty]
 		entry.text = TITLES[difficulty].to_upper()
 		entry.tint = UiPalette.DIFFICULTY[difficulty]
@@ -121,6 +160,13 @@ func _add_panel() -> void:
 	_link(_grades[SaveData.Difficulty.HARD], SIDE_BOTTOM, _grades[SaveData.Difficulty.EASY])
 	for entry: MenuEntry in _grades.values():
 		_link(entry, SIDE_RIGHT, entry)
+
+
+static func _add_gap(box: Control, height: float) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = height
+	gap.mouse_filter = MOUSE_FILTER_IGNORE
+	box.add_child(gap)
 
 
 func _create_entry(width: float) -> MenuEntry:
@@ -161,14 +207,21 @@ func _select_row(index: int) -> void:
 			level.number, level.title.to_upper()]
 	_title.text = BossNames.get_title(level.number) if is_known else UNKNOWN
 	_epithet.text = BossNames.get_epithet(level.number) if is_known else "Besiege ihn zuerst in der Kampagne."
+	_description.visible = is_known
+	_weakness.visible = is_known
+	_time_heading.visible = is_known
+	if is_known:
+		_description.text = BossNames.get_description(level.number)
+		_weakness.text = "[color=#%s]Schwachstelle:[/color]  %s" % [UiPalette.AMBER.to_html(false), BossNames.get_weakness(level.number)]
 	for difficulty in _grades:
 		var entry := _grades[difficulty]
 		entry.disabled = not GameSession.is_boss_unlocked(level.number, difficulty)
 		entry.focus_mode = FOCUS_ALL
+		entry.detail_width = 0.0 if entry.disabled else TIME_WIDTH
 		if entry.disabled:
 			entry.detail = "Gesperrt: Level %d auf %s schaffen" % [level.number, TITLES[difficulty]]
 		else:
-			entry.detail = "Bestzeit   " + BestTimes.format(GameSession.boss_times.get_time(difficulty, level.number))
+			entry.detail = BestTimes.format(GameSession.boss_times.get_time(difficulty, level.number))
 		entry.refresh()
 		_link(entry, SIDE_LEFT, _entries[index])
 	_link(_entries[index], SIDE_RIGHT, _grades[_get_first_grade(level.number)])

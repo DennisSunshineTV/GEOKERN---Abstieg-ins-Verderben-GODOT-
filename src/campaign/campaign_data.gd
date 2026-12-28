@@ -28,6 +28,14 @@ func get_all_levels() -> Array[LevelData]:
 	return result
 
 
+## So viele Kernsplitter liegen in diesen Leveln zusammen.
+static func count_shards(levels: Array[LevelData]) -> int:
+	var count := 0
+	for level in levels:
+		count += level.count_shards()
+	return count
+
+
 static func is_main_boss(level_number: int) -> bool:
 	return level_number % MAIN_BOSS_STEP == 0
 

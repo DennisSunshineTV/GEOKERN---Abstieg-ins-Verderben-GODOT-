@@ -46,7 +46,7 @@ func test_full_flow_with_gamepad() -> void:
 	await _press(JOY_BUTTON_START)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
-	check_equal(_focus_name(), "ProgressButton", "Kapitelfortschritt erreichbar")
+	check_equal(_focus_name(), "ProgressButton", "Fortschritt erreichbar")
 	await _press(JOY_BUTTON_A)
 	await _screenshot("04_fortschritt")
 	await _press(JOY_BUTTON_B)
@@ -79,12 +79,14 @@ func test_full_flow_with_gamepad() -> void:
 	check_equal(_focus_name(), "LoadButton", "Danach folgt Laden")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("06_menue")
+	check(get_tree().current_scene.find_child("WorkshopButton", true, false) == null, "Die Werkstatt gibt es nur im Spiel")
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "Slot1", "Speicherplätze sind offen")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("06_laden")
 	await _press(JOY_BUTTON_B)
 	check_equal(_focus_name(), "LoadButton", "Zurück aus den Speicherplätzen")
+	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	check_equal(_focus_name(), "Chapters", "Kapitel")
 	await _press(JOY_BUTTON_A)
@@ -114,6 +116,7 @@ func test_admin_mode_shows_all_levels() -> void:
 	check_equal(_count_levels(menu), 2, "Level 11 und 12 in Kapitel II")
 	check_equal(menu._chapter_page._briefing._time_values[SaveData.Difficulty.HARD].text, "–", "Ohne Bestzeit steht ein Strich")
 	var shards := menu._chapter_page._briefing._values[2]
+	check((menu.get_node(^"%Shards") as Control).visible, "Gesamtzahl der Kernsplitter auch ohne Admin-Modus")
 	check(shards.is_visible_in_tree() and shards.text.begins_with("0 / ") and not shards.text.ends_with(" 0"), "Kernsplitter auch ohne Admin-Modus")
 	check_equal(menu._chapter_page._total.text, "1 von 5 Kapiteln   ·   11 von 50 Leveln   ·   0,00 %", "Gesamtfortschritt")
 	await _screenshot("08_kapitel_normal")
@@ -345,6 +348,120 @@ func test_load_from_main_menu() -> void:
 	check_equal(GameSession.progress.cores - GameSession.progress.count_shards(1), 33, "Der geladene Stand gilt")
 
 
+func test_load_and_return_to_menu() -> void:
+	var data := SaveData.new()
+	data.cores = 33
+	data.set_checkpoint(2, 1)
+	SaveService.save_slot(2, data)
+	GameSession.progress = SaveData.new()
+	GameSession.play_level(1)
+	await _until(_is_in_scene.bind("Level01"), "Level lädt")
+	await _until(func() -> bool: return GameInput.gameplay_active, "Spielbereit")
+	await _press(JOY_BUTTON_START)
+	(get_tree().current_scene.find_child("LoadButton", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Slot2", "Der belegte Platz ist vorgewählt")
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "No", "Nein ist vorgewählt")
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check_equal(_focus_name(), "Yes", "Links steht Ja")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Extra", "Darunter geht es ins Hauptmenü")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("14_laden_hauptmenue")
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Hauptmenü lädt")
+	check(not get_tree().paused, "Das Hauptmenü läuft")
+	check_equal(GameSession.progress.cores, 33, "Der geladene Stand gilt")
+	check_equal(SaveService.load_campaign().cores, 33, "Er liegt auch unter Fortsetzen")
+	check_equal(_focus_name(), "Continue", "Fortsetzen ist gewählt")
+	check((get_tree().current_scene as MainMenu)._continue._chapter.text.begins_with("Level 2 "), "Fortsetzen zeigt das geladene Level")
+	await get_tree().create_timer(1.6).timeout
+	await _screenshot("14_menue")
+
+
+func test_story_from_main_menu() -> void:
+	SaveService.save_slot(1, SaveData.new())
+	var menu := get_tree().current_scene as MainMenu
+	menu._show_progress()
+	(menu.get_node(^"%LoadButton") as Control).grab_focus()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "StoryButton", "Geschichte steht unter Spielstand laden")
+	await get_tree().create_timer(1.6).timeout
+	await _screenshot("15_menue")
+	await _press(JOY_BUTTON_A)
+	var page := menu._overlay as StoryPage
+	for index in 3:
+		check(page._pages[index].visible, "Seite %d ist offen" % index)
+		await get_tree().create_timer(0.4).timeout
+		await _screenshot("15_geschichte_%d" % index)
+		if index == 0:
+			Input.action_press(&"ui_down")
+			var bar := page._scroll.get_v_scroll_bar()
+			await get_tree().create_timer(bar.max_value / StoryPage.SCROLL_SPEED).timeout
+			Input.action_release(&"ui_down")
+			check(page._scroll.scroll_vertical > 0 and absf(page._scroll.scroll_vertical + bar.page - bar.max_value) < 2.0, "Runter rollt bis zum Ende")
+			await _screenshot("15_geschichte_ende")
+		await _press(JOY_BUTTON_DPAD_RIGHT)
+	check_equal(_focus_name(), "Back", "Die Auswahl bleibt auf Zurück")
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "StoryButton", "Zurück zum Menüpunkt")
+
+	GameSession.progress = SaveData.new()
+	for number in 49:
+		GameSession.progress.complete_level(number + 1, 100.0)
+	await _press(JOY_BUTTON_A)
+	page = menu._overlay as StoryPage
+	var texts := page._pages[0].find_children("", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	check(Journey.PARTS[49] in texts, "Geschaffte Level sind erzählt")
+	check(not Journey.PARTS[50] in texts, "Das Ende bleibt geheim")
+	await _press(JOY_BUTTON_LEFT_SHOULDER)
+	check(page._pages[2].visible, "Alle Kapitel erreicht")
+	check_equal(page._scroll.scroll_vertical, 0, "Eine neue Seite beginnt oben")
+	check(not page._hint.visible, "Alle fünf Kapitel passen ohne Rollen ins Fenster")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("15_geschichte_alle")
+	await _press(JOY_BUTTON_B)
+	GameSession.progress = null
+
+
+func test_progress_from_main_menu() -> void:
+	GameSession.progress = SaveData.new()
+	GameSession.progress.complete_level(1, 100.0)
+	var menu := get_tree().current_scene as MainMenu
+	menu._show_progress()
+	check(menu.get_node_or_null(^"%ArchiveButton") == null, "Das Archiv steht nicht mehr im Hauptmenü")
+	(menu.get_node(^"%Chapters") as Control).grab_focus()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "ProgressButton", "Fortschritt steht unter Kapitel")
+	await get_tree().create_timer(0.4).timeout
+	await _screenshot("13_menue")
+	await _press(JOY_BUTTON_A)
+	check(menu._overlay is ProgressMenu, "Fortschritt ist offen")
+	await get_tree().create_timer(0.6).timeout
+	await _screenshot("13_fortschritt")
+	var page := menu._overlay as ProgressMenu
+	check_equal(get_viewport().gui_get_focus_owner(), page._chapters[0], "Das aktuelle Kapitel ist gewählt")
+	check(page._chapters[0].is_open and page._lists[0].get_child_count() == 10, "Seine zehn Level stehen darunter")
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(get_viewport().gui_get_focus_owner(), page._lists[0].get_child(0), "Runter führt zum ersten Level")
+	for k in 10:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(get_viewport().gui_get_focus_owner(), page._chapters[1], "Nach den Leveln kommt Kapitel 2")
+	await _press(JOY_BUTTON_A)
+	check(page._chapters[1].is_open and not page._chapters[0].is_open and not page._lists[0].visible, "Kapitel 2 geht auf, Kapitel 1 zu")
+	await get_tree().create_timer(0.3).timeout
+	await _screenshot("13_kapitel_2")
+	await _press(JOY_BUTTON_A)
+	check(not page._lists[1].visible, "Noch einmal klappt es zu")
+	for k in 4:
+		await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Back", "Ganz unten steht Zurück")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "ProgressButton", "Zurück zum Menüpunkt")
+	GameSession.progress = null
+
+
 func _count_chapters(menu: MainMenu) -> int:
 	return menu._chapter_page._tabs._tabs.filter(func(tab: Button) -> bool: return tab.visible).size()
 
@@ -397,7 +514,22 @@ func _check_settings() -> void:
 	await _press(JOY_BUTTON_DPAD_RIGHT)
 	check_equal(Settings.get_int(Settings.QUALITY), before + 1, "Zurück zu Grafik, erste Zeile gewählt")
 	await _press(JOY_BUTTON_DPAD_LEFT)
-	await _press(JOY_BUTTON_LEFT_SHOULDER)
+	for k in 3:
+		await _press(JOY_BUTTON_RIGHT_SHOULDER)
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check(not Settings.get_bool(Settings.SHOW_LEVEL), "HUD: Kapitel und Level ausblenden")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check(not Settings.get_bool(Settings.SHOW_SHARDS), "HUD: Kernsplitter ausblenden")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await _press(JOY_BUTTON_DPAD_LEFT)
+	check(not Settings.get_bool(Settings.SHOW_COMPASS), "HUD: Kompass ausblenden")
+	await get_tree().create_timer(0.3).timeout
+	await _screenshot("05_einstellungen_hud")
+	await _press(JOY_BUTTON_DPAD_RIGHT)
+	await _press(JOY_BUTTON_RIGHT_SHOULDER)
 	check(get_viewport().gui_get_focus_owner() is TabStrip, "Steuerung: Unterreiter sind gewählt")
 	await _press(JOY_BUTTON_DPAD_RIGHT)
 	await _screenshot("05_tastatur")

@@ -57,6 +57,110 @@ const ENTRIES: Dictionary[int, Array] = {
 	50: ["ASTRAVORN", "Der letzte Wächter von GEOKERN"],
 }
 
+## Für die Bossauswahl: wer das ist und wie der Kampf läuft, dazu der wunde Punkt.
+const DETAILS: Dictionary[int, Array] = {
+	1: ["Der erste Wächter, den Helion je aufgestellt hat. Er erkannte jeden Mitarbeiter am Gang und sollte das Tor in die Tiefe schützen. Heute hält er es verschlossen und geht auf jeden los, der näher kommt.",
+			"Seine Brust. Weich den Schlägen mit einer Rolle aus und schieß danach."],
+	2: ["Eine Grabmaschine mit riesigem Schaufelrad. Er grub schneller als geplant und wartete irgendwann nicht mehr auf Befehle. Der Vorstand nannte das Effizienz. Jetzt rammt er alles, was ihm im Weg steht.",
+			"Der Motor im Heck. Fährt er sich fest, liegt der Motor frei."],
+	3: ["Er sollte die Vermissten im Schacht suchen. Er fand sie alle, kam aber immer allein zurück. Er jagt nach Geräuschen, klettert blitzschnell nach oben und stürzt sich von anderer Stelle herab.",
+			"Das Auge an seinem Kopf."],
+	4: ["Dieser Bagger öffnete tief unter der Erde eine Höhle, die älter ist als die Alpen. Er ist träge, doch seine Pranke erreicht die halbe Arena. Dazu schleudert er Felsbrocken.",
+			"Die Vorderseite seines Oberwagens, vor allem, wenn er nach einem Angriff verschnauft."],
+	5: ["Über Nacht war er plötzlich größer, und niemand wollte ihn umgebaut haben. Er zerlegte die Strecke hinter dem letzten Personenzug. Heute reißt er ganze Güterwagen vom Gleis und wirft sie nach dir.",
+			"Seine vier Antriebe. Nach schweren Angriffen überhitzen sie, nur dann nimmt er vollen Schaden."],
+	6: ["Er schneidet Stimmen aus dem Funk in Stücke und setzt sie neu zusammen. Im Kampf versteckt er sich zwischen Trugbildern, die aussehen wie er, bei einem Treffer aber zerplatzen.",
+			"Nur der echte wirft einen Schatten und trägt den hellen Kern. Ein Treffer überlastet ihn."],
+	7: ["Einmal war sie ein gewöhnlicher Kran. Dann bekam sie sieben Arme dazu, und niemand weiß, von wem. Seitdem räumt sie im Depot auf, auch nachts, und Besucher sortiert sie gleich mit ein.",
+			"Das leuchtende Gelenk. Nach jedem zweiten zerstörten Arm sackt sie ab und die Kanzel liegt frei."],
+	8: ["Sie bewacht den Sicherheitsring. Der sollte Fremde draußen halten, doch irgendwann kam auch niemand mehr hinaus. Solange ihr Panzer geschlossen ist, prallt jeder Schuss daran ab.",
+			"Der Kern. Zum Feuern ihrer schweren Waffen muss sie den Panzer öffnen."],
+	9: ["Schon Ilva Brandt sah, wie neben dem Zug etwas mit vielen Beinen mitlief. Er krallt sich seitlich an den fahrenden Tiefenexpress, feuert und springt von einer Seite auf die andere.",
+			"Solange seine Scheren im Stahl stecken, ist er verwundbar."],
+	10: ["Seit sechs Jahren hält er das Krustentor zu. Ilva Brandt dachte, er sperrt alle ein. Dann sah sie die Risse: Er stützt die Decke. Wer hindurchwill, muss trotzdem an ihm vorbei.",
+			"Die Kühlmodule an seinen Flanken. Sie klappen auf, wenn er den Stab in den Boden schlägt."],
+	11: ["Er bewacht die Kernkammer der verlorenen Station. Auf die Frage, wovor, antwortete ASTRAVORN nur: „Vor euch.“ Drei Würfel speisen den Schild, der ihn schützt.",
+			"Zerstöre zuerst die drei Würfel. Vorher kommt kein Schuss durch."],
+	12: ["Helion hat ihn nicht gebaut. Er stand schon hier, lange bevor der erste Mensch so tief kam. Er lässt Kristalle in Reihen aus dem Boden brechen und Splitter auf dich herabregnen.",
+			"Seine Brust."],
+	13: ["Sie lauert am Rand der Flutkammer, taucht auf, beißt zu und speit Wasser unter hohem Druck. Blasen verraten, wo sie als Nächstes erscheint.",
+			"Der Kopf. Nach einem Biss liegt er kurz am Boden."],
+	14: ["Ursprünglich war er als Rettungsmaschine gedacht. Dann hat ASTRAVORN die Pläne „verbessert“. Er ist langsam, aber gewaltig, und sein Reaktor ist zugleich seine Waffe.",
+			"Der Reaktor in seiner Mitte."],
+	15: ["Er bewacht alles, was Helion je über den Erdkern aufgeschrieben hat. Ilva Brandt ließ er lesen, solange sie nichts mitnahm. Datensäulen speisen seinen Schild und schicken Kampfdrohnen.",
+			"Schalte alle Datensäulen ab, dann bricht er zusammen."],
+	16: ["Neben ihm läuft eine Projektion, die jede seiner Bewegungen nachmacht. Zwei Körper stürmen auf dich zu, aber nur einer davon ist echt.",
+			"Nur der echte wirft einen Schatten, wirbelt Staub auf und lässt den Boden beben."],
+	17: ["Früher hat er Kabel geprüft. Das tut er noch immer, nur lässt er sie danach nicht mehr los. Er klettert auf die Energieleitungen und ist dort unter Strom unverwundbar.",
+			"Zerstöre den Mast unter ihm, dann stürzt er ab."],
+	18: ["Dieser Bohrer hört auf keinen Namen mehr. Nachts gräbt er Gänge, die auf keiner Karte stehen. Er verschwindet im Fels und bricht an anderer Stelle wieder hervor.",
+			"Die Antriebe an seinen Seiten, sobald der Bohrer feststeckt."],
+	19: ["Sie steht mitten in der Kühlreserve und friert die Halle Stück für Stück ein. Der Platz wird immer knapper, und ihre Zangen schlagen hart zu.",
+			"Das Gelenk. Es liegt frei, wenn eine Zange im Eis steckt."],
+	20: ["Ilva Brandt bat sie selbst, niemanden mehr durch die Mantelpforte zu lassen. Sie kämpft abwechselnd mit Feuer und mit Energie, und ihr Schild hält alles ab, was von vorn kommt.",
+			"Zum Abkühlen öffnet sie die Schutzplatten. Dann ist sie verwundbar."],
+	21: ["Ein Raubtier aus Stahl, das im Erdmantel die Leitungen bewacht. Er umkreist dich, springt dich an und zieht brennende Spuren durch die Arena. Auch sein Schweif schleudert Glut.",
+			"Sein Rücken."],
+	22: ["Er schöpft Magma wie Wasser aus einem Brunnen und bringt es Tag und Nacht zur Schmiede. Er läuft auf den Fäusten, schleudert Lava und spaltet den Boden.",
+			"Die drei Kessel auf seinem Rücken."],
+	23: ["Er ist nicht bewaffnet, er ist die Werkstatt selbst: rechts eine Hammerpresse, links eine Greifzange. Wo sein Hammer einschlägt, breitet sich ein Ring aus Feuer aus.",
+			"Der Ofen in seiner Brust."],
+	24: ["Er hat Flügel, obwohl er sie nicht braucht. Ilva Brandt glaubte, ASTRAVORN fand sie einfach schön. Er stürzt sich aus der Luft herab und verschanzt sich hinter drei kreisenden Schilden.",
+			"Nach einem Sturzflug hängt er kurz tief und offen in der Luft."],
+	25: ["In der Aschewolke ist er unsichtbar und unverwundbar. Er schleicht um dich herum und stößt hervor, wenn du es am wenigsten erwartest.",
+			"Schieß einen Lüfter frei. Ohne Asche stehen die Filter auf seinem Rücken offen."],
+	26: ["Er flickt die Rohre schneller, als sie brechen. Seit er Angst hat, fertig zu werden, bricht er sie auch selbst. Von der Ringleitung über der Halle webt er heißen Dampf.",
+			"Die Kniegelenke. Sind genug zerschossen, bricht er zusammen und sein Kessel liegt offen."],
+	27: ["ASTRAVORN hat hier etwas gebaut, das jeden Angriff zurückgibt. Solange seine Panzerung spiegelt, fliegen deine eigenen Schüsse auf dich zurück.",
+			"Erst die Gelenke. Muss er abkühlen, öffnen sich Brust und Rücken."],
+	28: ["Sein Stampfkolben lässt Teile des Bodens in die Hitze absinken. Glühende Flächen verraten, welche es als Nächstes trifft. Dort darfst du nicht stehen bleiben.",
+			"Das Auge. Es steht offen, wenn der Kolben nach dem Stoß feststeckt."],
+	29: ["Er saugt die Wärme aus den Türmen der Halle. Je heißer er wird, desto härter schlägt er zu, und desto weiter fahren seine Kühlrippen aus.",
+			"Die Kühlrippen. Fällt ein Turm, während er daraus trinkt, überhitzt er sofort."],
+	30: ["Sie bewacht die Druckschwelle. Aus dem Boden fahren Druckwände, die den Platz immer enger machen, und ihre Klammern greifen langsam nach dir.",
+			"Die Antriebe. Ihre Hauben stehen offen, solange die Klammern greifen."],
+	31: ["Rollende Artillerie. Er feuert zwei schwere Granaten zugleich und setzt den Boden in Brand. Von vorn ist er dick gepanzert, hinten hat jemand gespart.",
+			"Das Heck. Dort ist er offen."],
+	32: ["Er krümmt den Raum, bis oben und unten nichts mehr bedeuten. Er zieht dich zu sich heran, entlädt sich und schleudert seine Klingen wie Geschosse.",
+			"Der Kern in seiner Mitte. Zieht er dich an, lauf und roll dich weg."],
+	33: ["ASTRAVORN baut Mauern, obwohl hier unten längst niemand mehr ist. Diese kann laufen. Vier Wabenschilde drehen sich zu dir und fangen deine Schüsse ab.",
+			"Der Rumpf: von der Seite, mit einer Druckwelle oder nachdem er aufgestampft hat."],
+	34: ["Er hält die Kabine des letzten Aufzugs, vorsichtig wie ein Kind einen Vogel. Mit dir ist er weniger sanft: Er steht hinter dem Rand der Arena und schlägt mit riesigen Händen zu.",
+			"Brust und Kopf. Nach einem Schlag bleibt auch seine Hand kurz angreifbar liegen."],
+	35: ["Der alte Kran räumt Platten von links nach rechts und wieder zurück. Niemand hat ihm gesagt, dass die Arbeit getan ist. Jetzt schiebt er sie auf dich zu.",
+			"Der Antriebskern, wenn der Rückstoß ihn herumdreht. Auf den Platten treffen dich keine Druckwellen."],
+	36: ["Er presst Druckwellen durch die Arena: erst nach außen, dann nach innen und zuletzt durch den ganzen Raum. Je heller er leuchtet, desto mehr Druck hat sich in ihm gestaut.",
+			"Nach jedem großen Stoß lässt er Druck ab. Dann stehen seine Panzerklappen offen."],
+	37: ["Im Polarknoten zieht er alles Metall an sich. Die Trümmer kreisen als Schutzschicht um seinen Kern und halten deine Schüsse auf.",
+			"Der Kern. Pole die Feldgeneratoren um, dann reißt es ihm die Trümmer weg."],
+	38: ["Ilva Brandt sang hier unten, damit es nicht so still ist. Etwas hörte zu und machte die Lampe aus. Lautlos und im Dunkeln fast unsichtbar umkreist die Linse ihre Beute.",
+			"Das große Auge. Schalte die Lichtsender ein und lock sie ins Licht."],
+	39: ["Er bewacht Sektor Null, ein Tor, das auf keinem Plan steht. Vor sich trägt er einen Turmschild, und drei Drohnen schützen ihn mit Schildplatten.",
+			"Der Kern im Rücken. Sind alle drei Drohnen zerstört, geht er in die Knie."],
+	40: ["Er kreist um die fahrende Kapsel, stößt quer über das Deck und krallt sich an ihre vier Schutzsysteme. Lässt du ihn gewähren, fällt eines nach dem anderen aus.",
+			"Der Reaktor in seinem Rücken. Er ist offen, solange er sich festkrallt."],
+	41: ["Ein Duellant vor der Kernschleuse. Er gleitet blitzschnell heran und schlägt zu, während sechs Wabensegmente um ihn kreisen und Treffer abfangen.",
+			"Die Brust. Schieß durch die Lücken in seinem Schild."],
+	42: ["Eine Kugel aus Plasma in einem Panzer aus Stahl. Geschlossen ist er fast unverwundbar, und seine Blitze schlagen mit jedem Mal näher bei dir ein.",
+			"Die Plasmakugel. Sie liegt frei, solange der Panzer offen steht."],
+	43: ["Drei Kugeln, die sich im Kampf abwechseln. Meist leuchtet nur eine und greift an, doch manchmal feuern alle drei zugleich.",
+			"Nur die leuchtende Kugel ist verwundbar."],
+	44: ["Die ausgestreckte Hand von ASTRAVORN. Am Kernstrahl lädt er sich auf, und wenn ihn niemand stört, entlädt er sich über die ganze Arena.",
+			"Der Kern auf seinem Rücken. Genug Treffer beim Aufladen überlasten ihn."],
+	45: ["Eine Bergungsmaschine, deren Freigabe Ilva Brandt einst selbst unterschrieb. Er reißt ganze Stücke aus dem Boden und wirft sie nach dir. Blinkt eine Platte, lauf.",
+			"Der Motor, während er etwas anhebt. Triff ihn schwer, dann fällt die Last auf ihn selbst."],
+	46: ["Er springt von Ventil zu Ventil und heizt ein Viertel der Arena nach dem anderen auf. Seine glühende Panzerung hält fast alles aus, nur keine Kälte.",
+			"Öffne die Ventile selbst. Kaltes Kühlmittel macht seine Panzerung spröde."],
+	47: ["Er trinkt direkt aus dem Reaktor. Aus vier Spulen saugt er Energie und gibt sie in einem gewaltigen Schlag wieder ab. Bis dahin schützt ihn ein Feld.",
+			"Nach jeder Entladung bricht das Feld kurz zusammen."],
+	48: ["Sie schreibt den Raum um. Ihre Schutzprogramme stellen virtuelle Schranken auf und verändern die Arena mitten im Kampf.",
+			"Der schwebende Programmkern. Zerstörst du ihn, ist sie ein paar Sekunden lahmgelegt."],
+	49: ["Das Tor zum Reaktor kennt nur zwei Zustände: zu und offen. Davor steht dieses Panzerrad, und um seinen Kern dreht sich ein Ring aus Panzerplatten.",
+			"Zerschieß die Platten einzeln. Erst ohne den Ring liegt der Kern frei."],
+	50: ["Ilva Brandt gab der Steuerung von GEOKERN einen Namen, damit sie freundlicher wirkt. Ihre einzige Regel: Niemand rührt den Kern an. Im Kampf fahren Geschütze aus, und der Boden bricht weg.",
+			"Zuerst der Kern, sobald er sich öffnet, dann die Energiemodule an den Seiten, zuletzt wieder der Kern."],
+}
+
 
 static func get_title(level: int) -> String:
 	return ENTRIES[level][0]
@@ -64,6 +168,14 @@ static func get_title(level: int) -> String:
 
 static func get_epithet(level: int) -> String:
 	return ENTRIES[level][1]
+
+
+static func get_description(level: int) -> String:
+	return DETAILS[level][0]
+
+
+static func get_weakness(level: int) -> String:
+	return DETAILS[level][1]
 
 
 ## Bild des Bosses aus tools/bake_previews.gd, ersatzweise das seines Levels.

@@ -11,6 +11,8 @@ const FORWARD := InputActions.ABILITY_SECONDARY
 const HEIGHT := 60.0
 const INSET := 16.0
 const MOVE_TIME := 0.2
+## So weit muss der Stick zurück zur Mitte, bevor er wieder zählt.
+const STICK_REST := 0.3
 
 ## Links und rechts blättern ebenfalls. Nur sinnvoll neben senkrechten Listen.
 var uses_arrows := false
@@ -20,11 +22,17 @@ var current := -1
 var _tabs: Array[Button] = []
 var _line := Rect2()
 var _motion: Tween
+var _is_stick_held := false
 
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", 4)
+
+
+func _process(_delta: float) -> void:
+	if _is_stick_held and maxf(Input.get_action_raw_strength(&"ui_left"), Input.get_action_raw_strength(&"ui_right")) < STICK_REST:
+		_is_stick_held = false
 
 
 func setup(titles: PackedStringArray, font_size := 23) -> void:
@@ -79,22 +87,18 @@ func select(index: int, is_silent := false) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not is_nested:
 		return
-	# Ohne Umlauf: Ein gehaltener Stick meldet sich mehrmals.
 	if event.is_action(&"ui_left") or event.is_action(&"ui_right"):
 		accept_event()
-		if event.is_action_pressed(&"ui_left"):
-			select(maxi(current - 1, 0))
-		elif event.is_action_pressed(&"ui_right"):
-			select(mini(current + 1, _tabs.size() - 1))
+		select(clampi(current + _get_arrow_step(event), 0, _tabs.size() - 1))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_nested or not is_visible_in_tree() or _tabs.is_empty():
 		return
-	var step := 0
-	if event.is_action_pressed(BACK) or uses_arrows and event.is_action_pressed(&"ui_left"):
+	var step := _get_arrow_step(event) if uses_arrows else 0
+	if event.is_action_pressed(BACK):
 		step = -1
-	elif event.is_action_pressed(FORWARD) or uses_arrows and event.is_action_pressed(&"ui_right"):
+	elif event.is_action_pressed(FORWARD):
 		step = 1
 	if step != 0:
 		get_viewport().set_input_as_handled()
@@ -102,6 +106,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		while not _tabs[next].visible and next != current:
 			next = wrapi(next + step, 0, _tabs.size())
 		select(next)
+
+
+## -1 für links, 1 für rechts. Ein Stick meldet sich bei einem Ausschlag viele Male, davon
+## zählt nur der erste, bis er wieder in der Mitte war.
+func _get_arrow_step(event: InputEvent) -> int:
+	var step := int(event.is_action_pressed(&"ui_right")) - int(event.is_action_pressed(&"ui_left"))
+	if step == 0 or event is not InputEventJoypadMotion:
+		return step
+	if _is_stick_held or not Input.is_action_just_pressed_by_event(&"ui_right" if step > 0 else &"ui_left", event):
+		return 0
+	_is_stick_held = true
+	return step
 
 
 func _draw() -> void:
