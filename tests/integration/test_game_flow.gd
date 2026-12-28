@@ -34,6 +34,7 @@ func test_full_flow_with_gamepad() -> void:
 	await _frames(20)
 	await _screenshot("03_level_01")
 
+	await _skip_intro()
 	await _check_camera_movement()
 
 	await _press(JOY_BUTTON_START)
@@ -86,6 +87,7 @@ func test_full_flow_with_gamepad() -> void:
 	await _screenshot("06_laden")
 	await _press(JOY_BUTTON_B)
 	check_equal(_focus_name(), "LoadButton", "Zurück aus den Speicherplätzen")
+	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	await _press(JOY_BUTTON_DPAD_DOWN)
 	check_equal(_focus_name(), "Chapters", "Kapitel")
@@ -425,6 +427,27 @@ func test_story_from_main_menu() -> void:
 	GameSession.progress = null
 
 
+func test_credits_from_main_menu() -> void:
+	var menu := get_tree().current_scene as MainMenu
+	(menu.get_node(^"%StoryButton") as Control).grab_focus()
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "CreditsButton", "Credits stehen unter Geschichte")
+	await _press(JOY_BUTTON_A)
+	var page := menu._overlay as CreditsPage
+	for index in 3:
+		check(page._pages[index].visible, "Seite %d ist offen" % index)
+		await get_tree().create_timer(0.4).timeout
+		await _screenshot("16_credits_%d" % index)
+		if index < 2:
+			await _press(JOY_BUTTON_DPAD_RIGHT)
+	var texts := "\n".join(page.find_children("", "Label", true, false).map(func(label: Label) -> String: return label.text))
+	check(texts.contains(Credits.DEVELOPER), "Der Entwickler steht darin")
+	check(texts.contains(Engine.get_license_text().strip_edges()), "Die Lizenz von Godot steht darin")
+	check(texts.contains("Open Sans"), "Die Schrift steht darin")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "CreditsButton", "Zurück zum Menüpunkt")
+
+
 func test_progress_from_main_menu() -> void:
 	GameSession.progress = SaveData.new()
 	GameSession.progress.complete_level(1, 100.0)
@@ -480,15 +503,29 @@ func test_lost_gamepad_pauses_level() -> void:
 	get_tree().paused = false
 
 
+## Während der Kamerafahrt am Levelanfang ist die Steuerung gesperrt. A überspringt sie.
+func _skip_intro() -> void:
+	var level := get_tree().current_scene as Level
+	await _until(func() -> bool: return level.director.cinematic.is_playing, "Die Kamerafahrt beginnt")
+	check(not level.player.is_controllable, "Während der Kamerafahrt ist die Steuerung gesperrt")
+	await get_tree().create_timer(0.4).timeout
+	await _press(JOY_BUTTON_A)
+	await _until(func() -> bool: return not level.director.cinematic.is_playing, "A überspringt die Kamerafahrt")
+	check(level.player.is_controllable, "Danach lässt sich die Figur steuern")
+	await _frames(5)
+
+
 func _check_camera_movement() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var player := (get_tree().current_scene as Level).player
 	var start := player.position
 	var yaw := camera.rotation.y
+	# Nacheinander, sonst läuft die Figur eine Kurve.
 	_axis(JOY_AXIS_LEFT_Y, -1.0)
+	await get_tree().create_timer(0.5).timeout
+	_axis(JOY_AXIS_LEFT_Y, 0.0)
 	_axis(JOY_AXIS_RIGHT_X, 1.0)
 	await get_tree().create_timer(0.4).timeout
-	_axis(JOY_AXIS_LEFT_Y, 0.0)
 	_axis(JOY_AXIS_RIGHT_X, 0.0)
 	check(player.position.z < start.z - 0.5, "Linker Stick bewegt nach vorn")
 	check(camera.rotation.y < yaw - 0.3, "Rechter Stick dreht nach rechts")

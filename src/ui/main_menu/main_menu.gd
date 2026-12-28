@@ -49,6 +49,7 @@ func _ready() -> void:
 	%SettingsButton.pressed.connect(_open_page.bind(_settings_page, %SettingsButton))
 	%LoadButton.pressed.connect(func() -> void: _open_overlay(SaveMenu.new(SaveMenu.Mode.LOAD), %LoadButton))
 	%StoryButton.pressed.connect(func() -> void: _open_overlay(StoryPage.new(), %StoryButton))
+	%CreditsButton.pressed.connect(func() -> void: _open_overlay(CreditsPage.new(), %CreditsButton))
 	%ProgressButton.pressed.connect(func() -> void: _open_overlay(ProgressMenu.new(), %ProgressButton))
 	%Sandbox.pressed.connect(GameSession.play_sandbox)
 	%AdminMode.pressed.connect(func() -> void:
@@ -112,7 +113,7 @@ func _open_page(page: Control, source: Button) -> void:
 	_show_page(page)
 
 
-## Speicherplätze, Geschichte und Fortschritt liegen über der Hauptseite.
+## Speicherplätze, Geschichte, Credits und Fortschritt liegen über der Hauptseite.
 func _open_overlay(overlay: Control, source: Button) -> void:
 	_source = source
 	_main_page.hide()

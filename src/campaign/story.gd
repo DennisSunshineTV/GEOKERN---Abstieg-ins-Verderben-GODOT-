@@ -92,8 +92,8 @@ DennisSunshineTV
 
 
 Programm, Welt, Modelle, Animation,
-Effekte, Klang und Musik
-vollständig in Godot erzeugt
+Effekte, Klang, Musik und Texte
+mit KI und Godot erstellt
 
 
 Taven Rhyl   ·   Dr. Mira Voss   ·   KORA
