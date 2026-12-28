@@ -64,7 +64,7 @@ func test_full_flow_with_gamepad() -> void:
 	check_equal(_focus_name(), "armor", "Werkstatt zeigt Verbesserungen")
 	var info := get_tree().root.find_child("Info", true, false) as RichTextLabel
 	check(info and info.is_visible_in_tree() and info.get_parsed_text().contains(WorkshopMenu.INFO), "Werkstatt erklärt die Kernsplitter")
-	check(info and info.get_line_count() == 1, "Info der Werkstatt passt in eine Zeile")
+	check(info and info.get_line_count() <= 2, "Info der Werkstatt passt in zwei Zeilen")
 	await get_tree().create_timer(0.6).timeout
 	await _screenshot("04_werkstatt")
 	await _press(JOY_BUTTON_B)
@@ -249,6 +249,13 @@ func test_new_campaign_keeps_old_save() -> void:
 	await get_tree().create_timer(0.3).timeout
 	await _screenshot("09_rueckfrage")
 	check(_is_in_scene("Level01"), "Verlassen fragt nach")
+	check_equal(_focus_name(), "Yes", "Ja, speichern ist vorgewählt")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "Quit", "Zurück führt ins Pausenmenü")
+	check(get_tree().paused, "Das Pausenmenü bleibt offen")
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "No", "Darunter: Nein, nicht speichern")
 	await _press(JOY_BUTTON_A)
 	await _until(_is_in_scene.bind("MainMenu"), "Zurück ins Hauptmenü")
 	check_equal(GameSession.progress.cores, 55, "Der alte Stand ist wieder da")
@@ -266,6 +273,62 @@ func test_new_campaign_keeps_old_save() -> void:
 	level.director.hud.show_results(level.director)
 	await get_tree().create_timer(0.8).timeout
 	await _screenshot("09_auswertung")
+
+
+## Von der Frage vor dem Hauptmenü zu den Speicherplätzen, im Pausenmenü und in der Auswertung.
+func test_save_before_leaving() -> void:
+	var old := SaveData.new()
+	old.cores = 55
+	SaveService.save_slot(1, old)
+	SaveService.save_campaign(old)
+	GameSession.start_new_campaign(SaveData.Difficulty.HARD)
+	await _until(_is_in_scene.bind("Level01"), "Neue Kampagne lädt")
+	await _until(func() -> bool: return GameInput.gameplay_active, "Spielbereit")
+	GameSession.progress.cores = 21
+	await _press(JOY_BUTTON_START)
+	(get_tree().current_scene.find_child("Quit", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Slot1", "Ja führt zu den Speicherplätzen")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "Yes", "Zurück führt wieder zur Frage")
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	check_equal(_focus_name(), "Slot2", "Ein freier Platz")
+	await get_tree().create_timer(0.3).timeout
+	await _screenshot("09_speichern_vor_hauptmenue")
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Nach dem Speichern geht es ins Hauptmenü")
+	check_equal(SaveService.load_slot(2).cores, 21, "Der Stand liegt auf dem Platz")
+	check_equal(SaveService.load_slot(1).cores, 55, "Der andere Platz bleibt")
+	check_equal(GameSession.progress.cores, 21, "Fortsetzen führt zur neuen Kampagne")
+
+	GameSession.continue_campaign()
+	await _until(_is_in_scene.bind("Level01"), "Gespeicherte Kampagne lädt")
+	await _until(func() -> bool: return GameInput.gameplay_active, "Spielbereit")
+	await _press(JOY_BUTTON_START)
+	(get_tree().current_scene.find_child("Quit", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Gespeichert geht es ohne Frage ins Hauptmenü")
+
+	GameSession.start_new_campaign(SaveData.Difficulty.EASY)
+	await _until(_is_in_scene.bind("Level01"), "Dritte Kampagne lädt")
+	var level := get_tree().current_scene as Level
+	level.director.hud.show_results(level.director)
+	await _frames(3)
+	var results: ResultsScreen = get_tree().root.find_children("*", "ResultsScreen", true, false)[0]
+	(results.find_child("Quit", true, false) as Control).grab_focus()
+	await _press(JOY_BUTTON_A)
+	check_equal(_focus_name(), "Yes", "Auch die Auswertung fragt nach")
+	await get_tree().create_timer(0.6).timeout
+	await _screenshot("09_rueckfrage_auswertung")
+	await _press(JOY_BUTTON_B)
+	check_equal(_focus_name(), "Quit", "Zurück zur Auswertung")
+	await _press(JOY_BUTTON_A)
+	await _press(JOY_BUTTON_DPAD_DOWN)
+	await _press(JOY_BUTTON_A)
+	await _until(_is_in_scene.bind("MainMenu"), "Nein führt ohne Speichern ins Hauptmenü")
+	check_equal(GameSession.progress.cores, 21, "Der gespeicherte Stand gilt wieder")
 
 
 func test_delete_slot() -> void:

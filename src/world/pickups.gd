@@ -1,6 +1,7 @@
 class_name Pickups
 extends Node3D
-## Alle Sammelstücke eines Levels in drei Draw Calls.
+## Alle Sammelstücke eines Levels, je Art ein Draw Call. [constant Kind.CORE] sind die gelben
+## Kernsplitter, die im Level liegen, und die orangen Energiekerne aus Kisten und Gegnern.
 
 signal collected(kind: Kind, index: int)
 
@@ -16,6 +17,9 @@ const COLORS: Dictionary[Kind, Color] = {
 	Kind.HEALTH: Color(0.15, 0.95, 0.9),
 	Kind.DATA: Color(0.68, 0.38, 1.0),
 }
+## Energiekerne aus Kisten und Gegnern. Wirkt im Spiel so orange wie ihr Zeichen im HUD, weil
+## Leuchtendes heller und gelber erscheint.
+const LOOT_COLOR := Color(1.0, 0.22, 0.0)
 const CAPACITY := 220
 ## Lebenspunkte je Heilpaket, ohne Feldmedizin.
 const HEALING := 20.0
@@ -38,11 +42,16 @@ class Item:
 	var age := 0.0
 	var floor_height := 0.0
 
+	## Beute hat im Gegensatz zu den Splittern im Level keine Nummer.
+	func is_loot() -> bool:
+		return kind == Kind.CORE and index < 0
+
 var _items: Array[Item] = []
 ## Nur diese werden bewegt und eingesammelt. Die übrigen schweben weit weg.
 var _awake: Array[Item] = []
 var _next_sweep := 0.0
 var _batches: Dictionary[Kind, InstanceBatch] = {}
+var _loot_batch: InstanceBatch
 var _time := 0.0
 var _combo := 0
 var _last_core := -10.0
@@ -52,11 +61,18 @@ func _ready() -> void:
 	for kind in MODELS:
 		var scene := MODELS[kind].instantiate()
 		var source: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
-		var batch := InstanceBatch.new(source.mesh, source.material_override, CAPACITY if kind == Kind.CORE else 24)
-		batch.layers = 2
+		_batches[kind] = _add_batch(source, CAPACITY if kind == Kind.CORE else 24)
+		if kind == Kind.CORE:
+			_loot_batch = _add_batch(source, CAPACITY)
+			_loot_batch.set_instance_shader_parameter(&"glow_tint", LOOT_COLOR)
 		scene.free()
-		add_child(batch)
-		_batches[kind] = batch
+
+
+func _add_batch(source: MeshInstance3D, capacity: int) -> InstanceBatch:
+	var batch := InstanceBatch.new(source.mesh, source.material_override, capacity)
+	batch.layers = 2
+	add_child(batch)
+	return batch
 
 
 func add(kind: Kind, at: Vector3, index := -1) -> void:
@@ -143,6 +159,7 @@ func _process(_delta: float) -> void:
 		return
 	for kind in _batches:
 		_batches[kind].begin()
+	_loot_batch.begin()
 	var from := eye.global_position
 	for item in _items:
 		var gap := item.position.distance_squared_to(from)
@@ -156,13 +173,15 @@ func _process(_delta: float) -> void:
 		# Direkt vor der Kamera würde das Stück das Bild füllen.
 		size *= smoothstep(0.6, 2.6, sqrt(gap))
 		var bob := Vector3.UP * sin(_time * 2.6 + item.position.z) * 0.08
-		_batches[item.kind].add(Transform3D(spin.scaled(Vector3.ONE * size), item.position + bob), Color.WHITE)
+		var batch := _loot_batch if item.is_loot() else _batches[item.kind]
+		batch.add(Transform3D(spin.scaled(Vector3.ONE * size), item.position + bob), Color.WHITE)
 	for kind in _batches:
 		_batches[kind].finish()
+	_loot_batch.finish()
 
 
 func _collect(item: Item) -> void:
-	Battle.current.effects.pickup(item.position, COLORS[item.kind])
+	Battle.current.effects.pickup(item.position, LOOT_COLOR if item.is_loot() else COLORS[item.kind])
 	match item.kind:
 		Kind.CORE:
 			_combo = _combo + 1 if _time - _last_core < COMBO_TIME else 0

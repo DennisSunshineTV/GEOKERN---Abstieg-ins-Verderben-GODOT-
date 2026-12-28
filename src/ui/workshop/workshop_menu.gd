@@ -10,7 +10,7 @@ const COLUMNS := 2
 const ROWS := 5
 const GAP := 8
 ## Steht ganz unten im Fenster.
-const INFO := "Alle eingesammelten Kernsplitter werden über den getragenen Anzug verarbeitet und werden zu Energiekerne."
+const INFO := "Alle eingesammelten Kernsplitter werden über deinen getragenen Anzug verarbeitet und automatisch zu Energiekerne umgewandelt."
 const INFO_SIZE := 20
 
 var _cores := Label.new()

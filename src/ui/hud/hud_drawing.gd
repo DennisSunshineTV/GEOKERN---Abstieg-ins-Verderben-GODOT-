@@ -9,6 +9,8 @@ const AMBER := UiPalette.AMBER
 const RED := Color(1.0, 0.33, 0.2)
 ## Schild und Energie
 const STEEL := Color(0.62, 0.80, 0.86)
+## Höhe einer Ziffer im Verhältnis zur Schriftgröße.
+const DIGIT_HEIGHT := 0.714
 const DATA := Color(0.76, 0.62, 0.95)
 const TRACK := Color(1.0, 0.97, 0.92, 0.20)
 const MARGIN := 56.0
@@ -81,9 +83,10 @@ func _draw_target(at: Vector2, text: String, grow := 1.0) -> void:
 	_diamond(at, 7.0 * mark, AMBER)
 	var font_size := roundi(26.0 * grow * (1.0 + step) * 0.5)
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var base := at + Vector2(-width * 0.5, 26.0 * mark + 4.0 + font_size * 0.85)
-	draw_rect(Rect2(base - Vector2(9, font_size * 0.88), Vector2(width + 18, font_size * 1.16)), _fade(Color(UiPalette.INK, 0.72)))
-	_text(base, text, font_size, TEXT, _bold)
+	var box := Rect2(at.x - width * 0.5 - 9.0, at.y + 26.0 * mark + 4.0, width + 18.0, font_size * 1.16)
+	draw_rect(box, _fade(Color(UiPalette.INK, 0.72)))
+	# Nach der Höhe der Ziffern ausgerichtet, sonst säße die Schrift zu hoch.
+	_text(Vector2(box.position.x + 9.0, box.get_center().y + font_size * DIGIT_HEIGHT * 0.5), text, font_size, TEXT, _bold)
 
 
 func _diamond_line(at: Vector2, radius: float, color: Color, width: float) -> void:

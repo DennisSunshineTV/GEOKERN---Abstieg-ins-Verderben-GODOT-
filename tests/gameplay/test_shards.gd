@@ -17,6 +17,13 @@ func test_only_placed_shards_count() -> void:
 	level.director._on_collected(Pickups.Kind.CORE, -1)
 	check_equal(GameSession.progress.cores, cores + 1, "Beute füllt das Guthaben")
 	check_equal(GameSession.progress.count_shards(1), found, "Beute zählt nicht als Splitter")
+	var pickups := level.director.pickups
+	check(pickups._items.all(func(item: Pickups.Item) -> bool: return not item.is_loot()), "Liegende Splitter bleiben gelb")
+	var before := pickups._items.size()
+	level.director._on_crate_broken(level.find_children("*", "Crate", true, false)[0] as Crate)
+	var loot := pickups._items.filter(func(item: Pickups.Item) -> bool: return item.is_loot())
+	check(loot.size() >= 3 and pickups._items.size() >= before + 3, "Kerne aus Kisten sind orange Beute")
+	check_equal(pickups._loot_batch.get_instance_shader_parameter(&"glow_tint"), Pickups.LOOT_COLOR, "Farbe der Beute")
 	level.queue_free()
 	GameSession.current_level = 0
 	GameSession.progress = null

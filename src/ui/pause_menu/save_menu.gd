@@ -4,6 +4,8 @@ extends PanelContainer
 ## kann, das fragt vorher mit Ja und Nein nach.
 
 signal closed
+## Der Stand liegt sicher auf einem Platz.
+signal saved
 
 enum Mode { SAVE, LOAD }
 
@@ -141,6 +143,8 @@ func _save(index: int) -> void:
 	_show_slot(index)
 	_slots[index].show_message("Gespeichert" if error == OK else "Speichern fehlgeschlagen")
 	Sound.play_ui(&"checkpoint" if error == OK else &"ui_denied", -6.0)
+	if error == OK:
+		saved.emit()
 
 
 func _ask_to_delete(index: int) -> void:

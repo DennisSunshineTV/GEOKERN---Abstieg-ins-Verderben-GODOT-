@@ -62,18 +62,6 @@ func _ready() -> void:
 	_apply()
 
 
-## Führt [param action] beim Drücken aus. Liefert [param needs_question] true, erscheint
-## erst [param question] als Text, und nur ein zweiter Druck führt sie aus.
-func connect_confirmed(action: Callable, needs_question: Callable, question: String) -> void:
-	var title := text
-	pressed.connect(func() -> void:
-		if text == title and needs_question.call():
-			text = question
-		else:
-			action.call())
-	focus_exited.connect(func() -> void: text = title)
-
-
 ## Nach einer Änderung von [member BaseButton.disabled] aufrufen.
 func refresh() -> void:
 	if is_node_ready():

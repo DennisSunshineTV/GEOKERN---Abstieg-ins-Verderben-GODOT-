@@ -13,7 +13,7 @@ const DIM_HUD := 0.2
 @onready var _settings: SettingsMenu = %SettingsMenu
 @onready var _workshop_button: Button = %WorkshopButton
 
-## Offene Unterseite: Fortschritt, Werkstatt oder Speicherplätze.
+## Offene Unterseite: Fortschritt, Werkstatt, Speicherplätze oder die Frage vor dem Verlassen.
 var _page: Control
 ## Menüpunkt, der sie geöffnet hat. Dorthin kehrt die Auswahl zurück.
 var _source: Button
@@ -27,8 +27,7 @@ func _ready() -> void:
 	if GameSession.is_boss_fight:
 		%Restart.text = "KAMPF NEU STARTEN"
 		%Quit.text = "ZUR BOSSAUSWAHL"
-	(%Quit as MenuEntry).connect_confirmed(GameSession.return_to_menu,
-			func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
+	%Quit.pressed.connect(_leave)
 	_settings.closed.connect(_close_settings)
 	_settings.category_changed.connect(_update_dim)
 	_settings.visibility_changed.connect(_update_dim)
@@ -97,6 +96,13 @@ func _open_settings() -> void:
 	_menu.hide()
 	_settings.show()
 	_settings.focus_first()
+
+
+func _leave() -> void:
+	if LeaveMenu.is_needed():
+		_open_page(LeaveMenu.new(), %Quit)
+	else:
+		GameSession.return_to_menu()
 
 
 ## [param page] braucht das Signal closed und die Methode focus_first().

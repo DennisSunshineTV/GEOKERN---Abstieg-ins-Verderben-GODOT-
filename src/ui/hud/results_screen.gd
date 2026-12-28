@@ -70,8 +70,13 @@ func _fill(box: VBoxContainer) -> Control:
 	save.pressed.connect(func() -> void: _open_page(SaveMenu.new(SaveMenu.Mode.SAVE), save))
 	box.add_child(save)
 	var quit := MenuEntry.new()
+	quit.name = "Quit"
 	quit.text = "HAUPTMENÜ"
-	quit.connect_confirmed(GameSession.return_to_menu, func() -> bool: return GameSession.is_unsaved, "OHNE SPEICHERN?")
+	quit.pressed.connect(func() -> void:
+		if LeaveMenu.is_needed():
+			_open_page(LeaveMenu.new(), quit)
+		else:
+			GameSession.return_to_menu())
 	box.add_child(quit)
 	return _next if next > 0 else _shop
 
