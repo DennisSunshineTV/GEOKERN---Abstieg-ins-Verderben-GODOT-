@@ -8,4 +8,6 @@
 
 # Export-Ergebnisse und Testausgaben
 /build/
+*.exe
+*.pck
 /tests/output/
