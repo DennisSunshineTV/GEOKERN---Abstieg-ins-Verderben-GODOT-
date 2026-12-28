@@ -14,6 +14,8 @@ var combat: PlayerCombat
 var model: TavenModel
 
 var _models: Dictionary[StringName, Node3D] = {}
+var _meshes: Array[MeshInstance3D] = []
+var _visibility := 1.0
 var _current: Node3D
 var _muzzle: Marker3D
 var _support: Marker3D
@@ -44,6 +46,7 @@ func _ready() -> void:
 		node.visible = false
 		add_child(node)
 		_models[data.id] = node
+		_meshes.append_array(node.find_children("*", "MeshInstance3D", true, false))
 	combat.weapon_changed.connect(_show_weapon)
 	combat.fired.connect(func(data: WeaponData) -> void: _kick.velocity += data.kick * 16.0)
 	combat.ability_used.connect(func(_id: StringName) -> void: _cast = 1.0)
@@ -117,6 +120,7 @@ func apply() -> void:
 		frame = back.interpolate_with(low.interpolate_with(raised, raise), ready)
 	transform = frame
 	_current.visible = true
+	_fade_with_figure()
 
 	var grip := smoothstep(0.35, 0.95, _drawn)
 	if grip > 0.0:
@@ -135,6 +139,16 @@ func apply() -> void:
 		var out := chest.basis.orthonormalized() * Basis(Vector3.RIGHT, 1.5)
 		model.solve_arm(Bone.UPPER_ARM_L, Transform3D(out, chest * Vector3(-0.14, 0.16, -0.46)),
 				chest.basis * Vector3(-1.0, -0.6, 0.2), amount)
+
+
+## Blendet die Waffe zusammen mit Taven aus. Sonst steht sie riesig im Bild, wenn eine Wand
+## im Rücken die Kamera ganz nah heranholt.
+func _fade_with_figure() -> void:
+	if is_equal_approx(_visibility, model.visibility):
+		return
+	_visibility = model.visibility
+	for mesh in _meshes:
+		mesh.set_instance_shader_parameter(&"visibility", _visibility)
 
 
 func _show_weapon() -> void:

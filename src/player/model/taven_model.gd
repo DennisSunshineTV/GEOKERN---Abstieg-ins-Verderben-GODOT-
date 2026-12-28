@@ -23,6 +23,9 @@ const CONTACT_POINTS: Array[Array] = [
 ]
 
 
+## Wie viel von der Figur zu sehen ist (siehe [method set_visibility]). Die Waffe richtet sich danach.
+var visibility := 1.0
+
 var _modules: MeshInstance3D
 var _head: MeshInstance3D
 
@@ -62,6 +65,7 @@ func _add_body(mesh: Mesh) -> MeshInstance3D:
 
 ## 1 = ganz sichtbar, 0 = ausgeblendet. Der Schatten bleibt immer erhalten.
 func set_visibility(amount: float) -> void:
+	visibility = amount
 	MATERIAL.set_shader_parameter(&"visibility", amount)
 	for index in HEAD.get_surface_count():
 		(HEAD.surface_get_material(index) as ShaderMaterial).set_shader_parameter(&"visibility", amount)

@@ -55,6 +55,22 @@ func test_aiming_against_wall_stays_clear() -> void:
 	await _check_view(60, "beim Zielen an der Wand")
 
 
+## Steht Taven mit dem Rücken an der Wand, verschwindet die Waffe mit ihm aus dem Bild.
+func test_weapon_fades_with_figure() -> void:
+	var rig := _player.combat.rig
+	var meshes := rig.find_children("*", "MeshInstance3D", true, false)
+	check(meshes.size() >= PlayerCombat.WEAPONS.size(), "Alle Waffen haben sichtbare Teile")
+	for gap: float in [0.45, 3.0]:
+		_place(Vector3(0, 0, 25.0 - gap))
+		Input.action_press(InputActions.AIM)
+		await _frames(60)
+		var shown := _player.model.visibility
+		check(shown < 0.1 if gap < 1.0 else shown > 0.99, "%.2f m vor der Wand: Taven zu %.2f sichtbar" % [gap, shown])
+		for mesh: MeshInstance3D in meshes:
+			var amount: Variant = mesh.get_instance_shader_parameter(&"visibility")
+			check(absf((1.0 if amount == null else amount) - shown) < 0.05, "%s ist so sichtbar wie Taven" % mesh.name)
+
+
 func test_distance_recovers_smoothly() -> void:
 	_place(Vector3(3, 0, 14.2))
 	await _frames(40)

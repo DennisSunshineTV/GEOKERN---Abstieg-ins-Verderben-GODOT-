@@ -42,7 +42,7 @@ extends Camera3D
 @export var shake_roll := 0.035
 
 ## Näher als der erste Wert ist die Figur ganz ausgeblendet, ab dem zweiten ganz sichtbar.
-const FADE_RANGE := Vector2(0.55, 1.25)
+const FADE_RANGE := Vector2(0.65, 1.25)
 const PULL_IN_RATE := 9.0
 const EASE_OUT_RATE := 3.0
 ## So viele Sekunden Laufweg voraus wird geprüft, ob neben der Figur Platz ist.

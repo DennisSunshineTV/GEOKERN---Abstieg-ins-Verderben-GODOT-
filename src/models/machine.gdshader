@@ -23,6 +23,8 @@ instance uniform float charge : hint_range(0.0, 4.0) = 0.0;
 instance uniform vec4 glow_tint : source_color = vec4(0.0);
 // Erscheinen und Verschwinden: 0 = vollständig, 1 = unsichtbar.
 instance uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
+// Unter 1 löst sich das Teil in ein Punktraster auf, wenn die Kamera sehr nah ist (wie bei Taven).
+instance uniform float visibility : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 local_position;
 varying vec3 local_normal;
@@ -37,6 +39,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (visibility < 0.99 && !IN_SHADOW_PASS) {
+		float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if (dither >= visibility) {
+			discard;
+		}
+	}
 	vec2 p = local_normal.y > max(local_normal.x, local_normal.z) ? local_position.xz
 			: (local_normal.x > local_normal.z ? local_position.zy : local_position.xy);
 	vec2 spot = p;
