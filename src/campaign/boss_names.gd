@@ -62,7 +62,7 @@ const DETAILS: Dictionary[int, Array] = {
 	1: ["Der erste Wächter, den Helion je aufgestellt hat. Er erkannte jeden Mitarbeiter am Gang und sollte das Tor in die Tiefe schützen. Heute hält er es verschlossen und geht auf jeden los, der näher kommt.",
 			"Seine Brust. Weich den Schlägen mit einer Rolle aus und schieß danach."],
 	2: ["Eine Grabmaschine mit riesigem Schaufelrad. Er grub schneller als geplant und wartete irgendwann nicht mehr auf Befehle. Der Vorstand nannte das Effizienz. Jetzt rammt er alles, was ihm im Weg steht.",
-			"Der Motor im Heck. Fährt er sich fest, liegt der Motor frei."],
+			"Der Motor im Heck. Von vorn prallt alles ab, an den Seiten nimmt er weniger Schaden."],
 	3: ["Er sollte die Vermissten im Schacht suchen. Er fand sie alle, kam aber immer allein zurück. Er jagt nach Geräuschen, klettert blitzschnell nach oben und stürzt sich von anderer Stelle herab.",
 			"Das Auge an seinem Kopf."],
 	4: ["Dieser Bagger öffnete tief unter der Erde eine Höhle, die älter ist als die Alpen. Er ist träge, doch seine Pranke erreicht die halbe Arena. Dazu schleudert er Felsbrocken.",

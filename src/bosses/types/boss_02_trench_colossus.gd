@@ -1,5 +1,18 @@
 extends Boss
-## Level 2: Grabenkoloss. Rammt mit dem Schaufelrad, verwundbar am Motor im Heck.
+## Level 2: Grabenkoloss. Rammt mit dem Schaufelrad, verwundbar am Motor im Heck. Von vorn
+## prallt alles ab, von den Seiten wirken Treffer schwächer.
+
+## Wirkung von Treffern, die von links oder rechts kommen. Von hinten zählen sie voll.
+const SIDE_DAMAGE := 0.5
+## Kosinus der Grenze zwischen vorn, Seite und hinten: je 45 Grad um die Längsachse.
+const SECTOR := 0.707
+
+## Das Schaufelrad lässt nichts durch, egal von wo der Schuss kommt.
+class WheelZone extends HitZone:
+	func take_hit(hit: Hit) -> bool:
+		if hit.team == Hit.Team.PLAYER:
+			target.call(&"_deflect", hit)
+		return false
 
 var _boom_pitch := -0.15
 var _boom_goal := -0.15
@@ -20,9 +33,32 @@ func _setup() -> void:
 	body_radius = 3.0
 	aim_height = 3.6
 	add_weak_point("Upper", 0.95, Vector3(0, 1.1, 2.6), 2.0)
-	add_zone("Wheel", Vector3(1.4, 3.6, 3.6), Vector3.ZERO, 0.8)
+	var wheel := WheelZone.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.4, 3.6, 3.6)
+	wheel.setup(self, shape)
+	model.part("Wheel").add_child(wheel)
 	add_zone("Upper", Vector3(3.6, 2.0, 4.0), Vector3(0, 1.1, 0.5), 0.6)
 	add_zone("Body", Vector3(5.6, 2.2, 5.4), Vector3(0, 1.5, 0.4), 0.35)
+
+
+func take_hit(hit: Hit) -> bool:
+	if _is_fighting and _dying < 0.0 and hit.team == Hit.Team.PLAYER:
+		var origin := -hit.direction * Vector3(1, 0, 1)
+		# Kommt ein Treffer senkrecht von oben, zählt der Standort der Figur.
+		var side := get_forward().dot(origin.normalized() if origin.length() > 0.1 else get_player_direction())
+		if side > SECTOR:
+			_deflect(hit)
+			return false
+		if side > -SECTOR:
+			hit.damage *= SIDE_DAMAGE
+	return super(hit)
+
+
+## Abpraller: Funken und Klang, aber kein Schaden.
+func _deflect(hit: Hit) -> void:
+	Sound.play(&"shield_hit", hit.position, -7.0, 0.12)
+	Battle.current.effects.sparks(hit.position, -hit.direction, glow, 0.6)
 
 
 func get_aim_position() -> Vector3:

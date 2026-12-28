@@ -91,7 +91,7 @@ const LEVELS: Dictionary[int, Dictionary] = {
 		"objective": "Steige durch das Tiefentor hinab",
 		"intro": [["MIRA", "Hinter dem Tor liegt die Förderanlage. Von dort kam das letzte Signal."], ["TAVEN", "Was für ein Signal?"], ["MIRA", "Nur ein Wort. „Tiefer.“"], ["TAVEN", "Wie einladend."]],
 		"fights": [["KORA", "Bewaffnete Einheiten. Das sind keine Bergleute."], ["TAVEN", "Soldaten aus Blech. Wer bezahlt denn so was?"], ["KORA", "Ein Terminal ist noch aktiv. Ich kann die Schleusen von hier öffnen."], ["MIRA", "Die Fördertürme laufen wieder. Da unten arbeitet jemand."]],
-		"boss": ["KORA", "Erschütterungen. Der Grabenkoloss bewegt sich. Sein Motor sitzt im Heck."],
+		"boss": ["KORA", "Erschütterungen. Der Grabenkoloss bewegt sich. Von vorn prallt alles ab, sein Motor sitzt im Heck."],
 		"win": ["TAVEN", "Parkverbot. Sagt man das hier noch?"],
 		"data": [["Tag 31 – Ilva Brandt", "Der Koloss gräbt schneller als geplant. Er wartet nicht mehr auf Befehle. Der Vorstand nennt das Effizienz."], ["Tag 38 – Ilva Brandt", "Ein Bohrkopf kam leer zurück. Kein Gestein, keine Schäden. Nur eine Zeichnung im Metall, wie ein Auge mit Strahlen."], ["Tag 40 – Ilva Brandt", "Ich habe ASTRAVORN gefragt, woher das Zeichen stammt. Antwort: „Es war schon da.“"]],
 	},
