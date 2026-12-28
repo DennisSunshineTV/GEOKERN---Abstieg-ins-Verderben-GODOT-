@@ -20,7 +20,17 @@ func test_level_ends_with_its_boss() -> void:
 	_director.boss._die()
 	check_equal(_director.stage, LevelDirector.Stage.VICTORY, "Danach ist das Level geschafft")
 	# Bis kurz vor Schluss lässt sich die Figur steuern: 2,8 + 4,2 Sekunden und die Zeit zum Umsehen.
-	await _wait(roundi((7.0 + LevelDirector.ROAM_TIME - 0.3) * Engine.physics_ticks_per_second))
+	check(_director.get_roam_left() < 0.0, "Die Leiste läuft noch nicht")
+	await _wait(roundi(7.5 * Engine.physics_ticks_per_second))
+	var left := _director.get_roam_left()
+	check(left > 9.0 and left < 9.9, "Von 10 Sekunden sind noch %.1f übrig" % left)
+	var health := _level.player.health.health
+	_level.player.take_hit(Hit.create(Hit.Team.HAZARD, 50.0, _level.player.global_position, Vector3.UP))
+	check_close(_level.player.health.health, health, "Fallen verderben den Sieg nicht mehr")
+	_level.respawn_player()
+	check(_level.player.global_position.distance_to(_level.path.arena) < _level.path.arena_radius, "Nach einem Sturz geht es in der Arena weiter")
+	await _wait(roundi((LevelDirector.ROAM_TIME - 0.8) * Engine.physics_ticks_per_second))
+	check(_director.get_roam_left() < 0.6, "Die Leiste ist fast abgelaufen: %.1f s" % _director.get_roam_left())
 	check(not _director.cinematic.is_playing and _level.player.is_controllable, "Nach dem Boss bleibt Zeit zum Umherlaufen")
 	var time := GameSession.level_time
 	await _director.level_finished

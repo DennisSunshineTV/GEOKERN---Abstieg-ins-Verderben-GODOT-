@@ -8,6 +8,9 @@ class Wound:
 	var age := 0.0
 	var strength := 0.5
 
+## Leiste nach dem Boss.
+const ROAM_BAR := Vector2(290, 10)
+
 ## Blendet Leben, Waffe und Fadenkreuz weich aus.
 var show_vitals := true
 
@@ -83,6 +86,7 @@ func _draw() -> void:
 		_draw_crosshair()
 		_draw_wounds()
 		_draw_boss()
+		_draw_roam()
 
 
 # --- Teile --------------------------------------------------------------------
@@ -183,6 +187,19 @@ func _draw_boss() -> void:
 	var title := boss.display_name.to_upper()
 	var title_width := _display.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 	_text(Vector2((size.x - title_width) * 0.5, at.y - 15), title, 34, TEXT, _display)
+
+
+## Unten rechts nach dem Boss: Die Leiste läuft von rechts nach links ab, dann endet das Level.
+func _draw_roam() -> void:
+	var left := director.get_roam_left()
+	if left < 0.0:
+		return
+	var at := size - ROAM_BAR - Vector2(MARGIN, MARGIN + 134.0)
+	var alpha := clampf((LevelDirector.ROAM_TIME - left) * 4.0, 0.0, 1.0)
+	_text_right(at + Vector2(ROAM_BAR.x, -11.0), "Level endet in %d s" % ceili(left), 21, Color(TEXT, alpha), _bold)
+	draw_rect(Rect2(at, ROAM_BAR).grow(3.0), _fade(Color(UiPalette.INK, 0.6 * alpha)))
+	_bar(at, ROAM_BAR, 1.0, Color(TRACK, TRACK.a * alpha))
+	_bar(at, ROAM_BAR, left / LevelDirector.ROAM_TIME, Color(AMBER, alpha))
 
 
 func _draw_vignette() -> void:

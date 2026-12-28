@@ -69,6 +69,37 @@ func fly(points: PackedVector3Array, look: Callable, seconds: float) -> void:
 		_place(points[-1], look.call(1.0))
 
 
+## Wie [method fly], blickt aber erst auf [param ahead] und dreht sich dann ruhig zu
+## [param goal]. [param turn] sind Anfang und Ende der Drehung als Anteil der Zeit.
+## Ein wandernder Blickpunkt liefe dicht an der Kamera vorbei und risse sie herum.
+## Von [param anchors] aus, je einem Punkt im Freien, bleibt die Kamera vor Wänden und Decken.
+func fly_and_turn(points: PackedVector3Array, anchors: PackedVector3Array, ahead: Vector3, goal: Vector3,
+		seconds: float, turn: Vector2) -> void:
+	var time := 0.0
+	var swing := INF
+	while time < seconds and not _is_skipped:
+		var t := smoothstep(0.0, 1.0, time / seconds)
+		var at := _sample(points, t)
+		var anchor := _sample(anchors, t)
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(anchor, at, 1))
+		if not hit.is_empty():
+			at = hit.position + (anchor - at).normalized() * 0.4
+		var from := _get_angles(ahead - at)
+		var to := _get_angles(goal - at)
+		# Einmal gewählt bleibt die Seite, über die sich die Kamera dreht.
+		var gap := angle_difference(from.y, to.y)
+		swing = gap if is_inf(swing) else swing + angle_difference(swing, gap)
+		var share := smoothstep(turn.x, turn.y, time / seconds)
+		_camera.global_transform = Transform3D(Basis.from_euler(
+				Vector3(lerpf(from.x, to.x, share), from.y + swing * share, 0.0)), at)
+		await get_tree().process_frame
+		time += get_process_delta_time()
+
+
+static func _get_angles(direction: Vector3) -> Vector2:
+	return Vector2(atan2(direction.y, Vector2(direction.x, direction.z).length()), atan2(-direction.x, -direction.z))
+
+
 ## Weicher Übergang zur Kamera der Figur.
 func blend_back(seconds := 0.9) -> void:
 	var from := _camera.global_transform

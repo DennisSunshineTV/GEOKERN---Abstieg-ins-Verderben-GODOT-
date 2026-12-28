@@ -40,6 +40,8 @@ var action := Action.NONE
 var is_controllable := true
 ## Am Boden nach einer Niederlage.
 var is_down := false
+## Nach dem Sieg über den Boss kann der Figur nichts mehr passieren.
+var is_protected := false
 ## Von Verbesserungen und dem Schwierigkeitsgrad gesetzt.
 var damage_taken_scale := 1.0
 ## Hilfe nach mehreren Niederlagen im selben Level, siehe [LevelDirector].
@@ -143,7 +145,7 @@ func teleport(target: Transform3D) -> void:
 
 ## Nimmt einen Treffer entgegen. Liefert false, wenn die Figur ihm entgeht.
 func take_hit(hit: Hit) -> bool:
-	if is_down or not is_controllable or _hurt_pause > 0.0:
+	if is_down or is_protected or not is_controllable or _hurt_pause > 0.0:
 		return false
 	if state == State.DODGE and get_dodge_progress() > DODGE_SAFE.x and get_dodge_progress() < DODGE_SAFE.y:
 		return false

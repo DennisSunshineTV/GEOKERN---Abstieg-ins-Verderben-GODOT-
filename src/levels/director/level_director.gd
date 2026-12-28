@@ -7,8 +7,15 @@ signal level_finished
 
 enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY, FINALE }
 
-## So viele Sekunden länger kann man nach dem Boss noch umherlaufen, bevor die Auswertung kommt.
-const ROAM_TIME := 3.0
+## So viele Sekunden kann man nach dem Boss noch umherlaufen und Kerne einsammeln, bevor das
+## Level endet. Solange läuft unten rechts eine Leiste ab.
+const ROAM_TIME := 10.0
+## Startfahrt: Dauer, Abschnitt der Drehung zur Figur (Anteil davon) und Drehung hinter sie.
+const INTRO_TIME := 6.5
+const INTRO_TURN := Vector2(0.2, 0.56)
+const INTRO_BACK := 1.6
+## Abstand der Wegpunkte, denen die Startfahrt folgt, in Metern.
+const INTRO_STEP := 2.5
 
 const FALL_DAMAGE := 20.0
 const GATE_WIDTH := 26.0
@@ -76,6 +83,7 @@ var _has_seen_boss := false
 var _lines_used := 0
 var _is_resetting := false
 var _is_warned := false
+var _roam: SceneTreeTimer
 ## Angesparter Bruchteil des nächsten Heilpakets, siehe [method _drop_healing].
 var _healing_change := 0.5
 ## Angesparter Bruchteil des Kernsammlers.
@@ -151,6 +159,11 @@ func get_objective() -> String:
 		if encounter.state != Encounter.State.DONE:
 			return encounter.step.get("way", _story.objective)
 	return Missions.LAST_WAY.get(number, _story.objective)
+
+
+## Verbleibende Sekunden zum Umherlaufen nach dem Boss, sonst -1.
+func get_roam_left() -> float:
+	return _roam.time_left if _roam and _roam.time_left > 0.0 else -1.0
 
 
 func get_progress() -> float:
@@ -287,6 +300,8 @@ func _win(at: Vector3, pause: float) -> void:
 	stage = Stage.VICTORY
 	Sound.play_music(&"", chapter)
 	level.player.health.heal(1000.0)
+	# Beim Einsammeln soll keine Falle den Sieg verderben.
+	level.player.is_protected = true
 	if is_boss_only:
 		is_record = GameSession.complete_boss_fight(fight_time)
 	await get_tree().create_timer(pause, false).timeout
@@ -297,7 +312,8 @@ func _win(at: Vector3, pause: float) -> void:
 		await get_tree().create_timer(4.2, false).timeout
 		# Zeit zum Umsehen und Einsammeln. Sie verschlechtert die Bestzeit nicht.
 		GameSession.stop_clock()
-		await get_tree().create_timer(ROAM_TIME, false).timeout
+		_roam = get_tree().create_timer(ROAM_TIME, false)
+		await _roam.timeout
 	await _play_victory()
 	if not is_boss_only:
 		GameSession.complete_level()
@@ -425,18 +441,36 @@ func _play_intro() -> void:
 	if GameSession.CAMPAIGN.chapters[chapter].levels[0].number == number:
 		await _play_chapter_card()
 	hud.show_title("%s" % GameSession.CAMPAIGN.chapters[chapter].title, GameSession.CAMPAIGN.get_level(number).get_display_name())
-	# Rückwärts den Weg entlang bis hinter die Figur.
+	# Den Weg entlang auf die Figur zu, dann hinter sie. Der Weg beginnt oft schon in ihrem
+	# Rücken, die Fahrt soll aber vor ihr enden.
 	var points := PackedVector3Array()
-	var far := mini(30, _way.size() - 1)
-	for step: int in [far, int(far * 0.75), int(far * 0.5), int(far * 0.25)]:
-		points.append(_way[step] + Vector3.UP * lerpf(4.2, 2.4, 1.0 - float(step) / far))
-	points.append(player.global_position + Vector3(0.8, 1.9, -2.6).rotated(Vector3.UP, player.facing))
+	var anchors := PackedVector3Array()
+	var start := 0
+	for step in mini(40, _way.size()):
+		if _way[step].distance_squared_to(player.global_position) < _way[start].distance_squared_to(player.global_position):
+			start = step
+	var far := mini(30, _way.size() - 1 - start)
+	for k in range(int(far / INTRO_STEP), 1, -1):
+		var step := k * INTRO_STEP
+		var index := start + int(step)
+		var at := _way[index].lerp(_way[mini(index + 1, _way.size() - 1)], fmod(step, 1.0))
+		points.append(at + Vector3.UP * lerpf(2.4, 4.2, step / far))
+		anchors.append(at + Vector3.UP * 1.5)
 	var head := player.global_position + Vector3.UP * 1.45
-	var ahead := _way[mini(far + 16, _way.size() - 1)] + Vector3.UP * 2.0
-	await cinematic.fly(points, func(t: float) -> Vector3: return ahead.lerp(head, smoothstep(0.1, 0.55, t)), 6.5)
+	var last := player.global_position + Vector3(0.8, 1.9, -2.6).rotated(Vector3.UP, player.facing)
+	# Beginnt der Weg erst ein Stück vor der Figur, bleibt die Fahrt trotzdem gleich schnell.
+	var rest := maxi(roundi(points[-1].distance_to(last) / INTRO_STEP), 1) if not points.is_empty() else 1
+	var from := points.size() - 1
+	for k in range(1, rest):
+		points.append(points[from].lerp(last, float(k) / rest))
+		anchors.append(anchors[from].lerp(head, float(k) / rest))
+	points.append(last)
+	anchors.append(head)
+	var ahead := _way[mini(start + far + 16, _way.size() - 1)] + Vector3.UP * 2.0
+	await cinematic.fly_and_turn(points, anchors, ahead, head, INTRO_TIME, INTRO_TURN)
 	await cinematic.wait(0.8)
 	level.camera.snap_to_target()
-	await cinematic.blend_back(1.1)
+	await cinematic.blend_back(INTRO_BACK)
 	_end_cinematic()
 
 
@@ -575,7 +609,7 @@ func get_respawn() -> Variant:
 				at = option
 	elif stage == Stage.FINALE and finale.state != FinalRepair.State.LOCKED:
 		return finale.get_entry()
-	elif is_boss_only or stage in [Stage.BOSS, Stage.FINALE]:
+	elif is_boss_only or stage in [Stage.BOSS, Stage.FINALE, Stage.VICTORY]:
 		var inward := level.path.arena - Vector3(layout.gate.x, level.path.arena.y, layout.gate.z)
 		at = level.path.arena - inward.normalized() * level.path.arena_radius * 0.6
 		if is_boss_only:
