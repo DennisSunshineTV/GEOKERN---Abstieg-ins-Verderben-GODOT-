@@ -52,6 +52,8 @@ var starts_finale := false
 var _authored_environment: Environment
 var _checkpoints: Array[Transform3D] = []
 var _reached := -1
+## Schon berührt, zählt aber erst, wenn die Kampfzonen davor geschafft sind.
+var _touched := -1
 var _floor_height := 0.0
 ## Weg in Schritten von drei Metern und wie lange die Figur schon darunter festsitzt.
 var _way := PackedVector3Array()
@@ -97,7 +99,10 @@ func _ready() -> void:
 		_create_director()
 	add_child(PAUSE_MENU.instantiate())
 	GameInput.gameplay_active = true
-	GameSession.begin_level()
+	GameSession.begin_level(start_index >= 0)
+	if starts_finale:
+		# Die Levelzeit endete schon mit dem Boss.
+		GameSession.stop_clock()
 
 
 ## Läuft hinter der Ladeblende (siehe SceneRouter). Solange steht die Figur still.
@@ -161,10 +166,11 @@ func respawn_player() -> void:
 
 func _update_checkpoint() -> void:
 	for k in range(_reached + 1, _checkpoints.size()):
-		if player.global_position.distance_to(_checkpoints[k].origin) < CHECKPOINT_RADIUS \
-				and (director == null or director.allows_checkpoint(_checkpoints[k].origin)):
-			_reached = k
-			checkpoint_reached.emit(k)
+		if player.global_position.distance_to(_checkpoints[k].origin) < CHECKPOINT_RADIUS:
+			_touched = maxi(_touched, k)
+	if _touched > _reached and (director == null or director.allows_checkpoint(_checkpoints[_touched].origin)):
+		_reached = _touched
+		checkpoint_reached.emit(_reached)
 
 
 func _spawn_player() -> void:

@@ -9,6 +9,7 @@ var is_closed := false
 
 var _material := ShaderMaterial.new()
 var _body := StaticBody3D.new()
+var _view := MeshInstance3D.new()
 var _power := 0.0
 
 
@@ -29,6 +30,33 @@ static func ring(radius: float, color: Color) -> Barrier:
 		var angle := TAU * k / count
 		barrier._add_wall(Vector3(sin(angle), 0, cos(angle)) * (radius + 0.5), angle, TAU * radius / count + 0.6)
 	return barrier
+
+
+## Zieht den Ring auf einen anderen Umriss, etwa an die Kante einer Plattform. [param points]
+## sind die Ecken rund um die Mitte.
+func fit(points: PackedVector3Array) -> void:
+	var length := 0.0
+	for k in points.size():
+		length += points[k].distance_to(points[(k + 1) % points.size()])
+	for wall in _body.get_children():
+		wall.free()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var at := 0.0
+	for k in points.size():
+		var a := points[k]
+		var b := points[(k + 1) % points.size()]
+		var end := at + a.distance_to(b)
+		for corner: Array in [[a, at, 1], [a, at, 0], [b, end, 0], [a, at, 1], [b, end, 0], [b, end, 1]]:
+			tool.set_uv(Vector2(corner[1] / length, corner[2]))
+			tool.add_vertex(corner[0] + Vector3.UP * HEIGHT * (0.5 - corner[2]))
+		at = end
+		var out := (b - a).cross(Vector3.UP).normalized()
+		if out.dot(a + b) < 0.0:
+			out = -out
+		_add_wall((a + b) * 0.5 + out * 0.5, atan2(out.x, out.z), a.distance_to(b) + 0.4)
+	_view.mesh = tool.commit()
+	_material.set_shader_parameter(&"size", Vector2(length, HEIGHT))
 
 
 ## Ebene Wand quer zu lokal Z.
@@ -55,15 +83,14 @@ func set_color(color: Color) -> void:
 
 
 func _build(mesh: PrimitiveMesh, size: Vector2, color: Color) -> void:
-	var view := MeshInstance3D.new()
-	view.mesh = mesh
-	view.position.y = HEIGHT * 0.5 - 0.6
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_view.mesh = mesh
+	_view.position.y = HEIGHT * 0.5 - 0.6
+	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_material.shader = SHADER
 	_material.set_shader_parameter(&"size", size)
 	_material.set_shader_parameter(&"tint", color)
-	view.material_override = _material
-	add_child(view)
+	_view.material_override = _material
+	add_child(_view)
 	_body.collision_layer = 0
 	_body.collision_mask = 0
 	add_child(_body)

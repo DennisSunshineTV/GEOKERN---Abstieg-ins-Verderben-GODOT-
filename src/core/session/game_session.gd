@@ -71,8 +71,16 @@ func take_start_index() -> int:
 	return index
 
 
+## Merkt sich die Levelzeit zum Rücksetzpunkt. Ohne ihn beginnt das Level von vorn, die Zeit auch.
+func _keep_time() -> void:
+	if progress and is_processing() and not is_boss_fight and current_level > 0 \
+			and progress.checkpoint_level == current_level and progress.checkpoint_index >= 0:
+		progress.checkpoint_time = level_time
+
+
 ## Automatisches Speichern.
 func save() -> void:
+	_keep_time()
 	if progress and not is_unsaved and not is_boss_fight:
 		SaveService.save_campaign(progress)
 
@@ -83,6 +91,7 @@ func save() -> void:
 func save_to_slot(slot: int) -> Error:
 	if progress == null:
 		return ERR_UNAVAILABLE
+	_keep_time()
 	var had_checkpoint := progress.checkpoint_level > 0
 	if not had_checkpoint:
 		progress.set_checkpoint(progress.last_played_level, -1)
@@ -263,9 +272,10 @@ func _end_boss_fight() -> void:
 		_campaign = null
 
 
-## Wird von [Level] aufgerufen, sobald die Szene spielbereit ist.
-func begin_level() -> void:
-	level_time = 0.0
+## Wird von [Level] aufgerufen, sobald die Szene spielbereit ist. Mit [param is_resumed] läuft
+## die Uhr dort weiter, wo gespeichert wurde.
+func begin_level(is_resumed := false) -> void:
+	level_time = progress.checkpoint_time if is_resumed and progress and not is_boss_fight else 0.0
 	_is_level_done = false
 	set_process(true)
 
@@ -297,6 +307,7 @@ func complete_level() -> bool:
 
 ## Eine nicht gespeicherte Kampagne endet hier, der bisherige Spielstand gilt wieder.
 func return_to_menu() -> void:
+	_keep_time()
 	set_process(false)
 	returning_boss = current_level if is_boss_fight else 0
 	_end_boss_fight()

@@ -41,7 +41,7 @@ func test_field_opens_when_player_falls_out() -> void:
 
 
 func test_field_stays_closed_inside() -> void:
-	for spot in _zone.spot.spawns.slice(0, 12):
+	for spot in _zone._spawns.slice(0, 12):
 		_place(spot)
 		await _wait(12)
 		check(not _zone.is_left, "Bei %s ist die Figur in der Zone" % spot)

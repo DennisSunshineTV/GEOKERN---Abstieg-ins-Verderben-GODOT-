@@ -29,6 +29,13 @@ const LEAVE_TIME := 0.5
 const RETURN_MARGIN := 1.2
 ## So tief unter der niedrigsten Stelle der Zone gilt die Figur als draußen.
 const BELOW := 1.8
+## Richtungen, in denen nach der Kante des Bodens gesucht wird, und Schrittweite dabei.
+const RIM_STEPS := 48
+const RIM_STRIDE := 0.25
+## Schmalere Spalten überquert man im Gehen.
+const RIM_GAP := 0.8
+## So weit muss die Figur von der Kante weg sein, damit das Feld sie nicht einklemmt.
+const RIM_SPACE := 0.7
 
 var spot: EncounterSpot
 var kind := Kind.CLEAR
@@ -60,6 +67,10 @@ var _task_done := false
 var _hidden: Dictionary[Enemy, float] = {}
 var _next_look := 0.0
 var _outside := 0.0
+## Abstand des Kraftfelds von der Mitte je Richtung, siehe [method find_rim].
+var _rim := PackedFloat32Array()
+## Startpunkte der Gegner innerhalb des Kraftfelds.
+var _spawns := PackedVector3Array()
 ## Niedrigste Standfläche der Zone.
 var _lowest := 0.0
 
@@ -113,7 +124,84 @@ func get_reach() -> float:
 
 func contains(point: Vector3, margin := 0.0) -> bool:
 	var offset := point - global_position
-	return Vector2(offset.x, offset.z).length() < get_reach() - margin and absf(offset.y) < 5.0
+	var distance := Vector2(offset.x, offset.z).length()
+	if distance >= get_reach() - margin or absf(offset.y) >= 5.0:
+		return false
+	return distance < _get_rim(offset) - margin if margin <= 0.0 else _is_clear(offset, distance)
+
+
+## True, wenn das Feld die Figur beim Schließen nicht berührt, auch nicht schräg neben ihr.
+func _is_clear(offset: Vector3, distance: float) -> bool:
+	var side := offset.cross(Vector3.UP).normalized() * RIM_SPACE
+	for shift: Vector3 in [Vector3.ZERO, side, -side]:
+		if distance > _get_rim(offset + shift) - RIM_SPACE:
+			return false
+	return true
+
+
+## Stellt das Kraftfeld an die Kante, wo der Boden vorher endet. Sonst liefe man zwischen
+## Plattform und Feld in die Tiefe. Braucht die fertige Kollision des Levels.
+func find_rim() -> void:
+	if not _rim.is_empty():
+		return
+	var reach := get_reach()
+	var found := PackedFloat32Array()
+	for k in RIM_STEPS:
+		found.append(_find_edge(TAU * k / RIM_STEPS, reach))
+	_rim = found.duplicate()
+	for k in RIM_STEPS:
+		# Die Nachbarn mit, damit neben der Kante keine Lücke bleibt.
+		_rim[k] = minf(found[k], minf(found[k - 1], found[(k + 1) % RIM_STEPS]))
+	# Was hinter einer Lücke liegt, aber zur Aufgabe gehört, muss erreichbar bleiben.
+	for place in spot.posts:
+		var offset := place - global_position
+		if Vector2(offset.x, offset.z).length() > _get_rim(offset):
+			var middle := roundi(atan2(offset.x, offset.z) / TAU * RIM_STEPS)
+			for k in range(middle - 2, middle + 3):
+				_rim[posmod(k, RIM_STEPS)] = reach
+	for place in spot.spawns:
+		var offset := place - global_position
+		if Vector2(offset.x, offset.z).length() < _get_rim(offset) - RIM_SPACE * 0.5:
+			_spawns.append(place)
+	if _spawns.is_empty():
+		_spawns = spot.spawns
+	if Array(_rim).min() > reach - 0.01:
+		return
+	var points := PackedVector3Array()
+	for k in RIM_STEPS:
+		var angle := TAU * k / RIM_STEPS
+		points.append(Vector3(sin(angle), 0, cos(angle)) * _rim[k])
+	_barrier.fit(points)
+
+
+func _get_rim(offset: Vector3) -> float:
+	find_rim()
+	var place := fposmod(atan2(offset.x, offset.z), TAU) / TAU * RIM_STEPS
+	var first := int(place) % RIM_STEPS
+	return lerpf(_rim[first], _rim[(first + 1) % RIM_STEPS], place - floorf(place))
+
+
+## Geht von der Mitte nach außen, bis der Boden endet.
+func _find_edge(angle: float, reach: float) -> float:
+	var battle := Battle.current
+	var way := Vector3(sin(angle), 0, cos(angle))
+	var ground := global_position
+	var last := 0.0
+	var distance := 0.0
+	while distance < reach:
+		distance += RIM_STRIDE
+		var point := global_position + way * distance
+		point.y = ground.y
+		var height := battle.find_floor(point, 1.5, 3.0)
+		if not is_nan(height) and height > ground.y - 1.3:
+			ground = Vector3(point.x, height, point.z)
+			last = distance
+		elif not is_nan(battle.find_floor(point, 3.0, 1.3)) or battle.is_blocked(ground + Vector3.UP * 2.6, point + Vector3.UP * 2.6):
+			# Kiste, Säule oder Wand, kein Loch.
+			last = distance
+		elif distance - last > RIM_GAP:
+			return last
+	return reach
 
 
 func start() -> void:
@@ -126,6 +214,7 @@ func start() -> void:
 	_is_hacking = false
 	is_left = false
 	_outside = 0.0
+	find_rim()
 	_barrier.set_closed(true)
 	match kind:
 		Kind.SABOTAGE:
@@ -285,12 +374,12 @@ func _watch_player(delta: float) -> void:
 	var distance := Vector2(offset.x, offset.z).length()
 	var is_below := player.global_position.y < _lowest - BELOW
 	if is_left:
-		if distance < get_reach() - RETURN_MARGIN and not is_below and player.is_grounded():
+		if distance < get_reach() - RETURN_MARGIN and _is_clear(offset, distance) and not is_below and player.is_grounded():
 			is_left = false
 			_outside = 0.0
 			_barrier.set_closed(true)
 		return
-	_outside = _outside + delta if distance > get_reach() + 0.3 or is_below else 0.0
+	_outside = _outside + delta if distance > _get_rim(offset) + 0.3 or is_below else 0.0
 	if _outside > LEAVE_TIME:
 		is_left = true
 		_barrier.set_closed(false)
@@ -316,7 +405,8 @@ func _spawn(type: GDScript) -> void:
 		enemy.loot_id = "enemy_%d_%d" % [number, _spawned]
 	_spawned += 1
 	var player := Battle.current.player.global_position
-	var options := Array(spot.spawns)
+	find_rim()
+	var options := Array(_spawns)
 	options.shuffle()
 	var place: Vector3 = options[0]
 	for option: Vector3 in options.slice(0, 8):
@@ -342,7 +432,7 @@ func _look_for_hidden(step: float) -> void:
 		if _hidden[enemy] < HIDE_TIME:
 			continue
 		var best := Vector3.INF
-		for option in spot.spawns:
+		for option in _spawns:
 			var gap := option.distance_to(battle.player.global_position)
 			if gap > 3.5 and gap < best.distance_to(battle.player.global_position) \
 					and not battle.is_blocked(eye, option + Vector3.UP * enemy.aim_height):

@@ -570,6 +570,43 @@ func test_load_and_return_to_menu() -> void:
 	await _screenshot("14_menue")
 
 
+## Am Checkpoint speichern und laden, im Level und über das Hauptmenü.
+func test_save_and_load_at_checkpoint() -> void:
+	GameSession.progress = SaveData.new()
+	GameSession.play_level(3)
+	await _until(_is_in_scene.bind("Level03"), "Level lädt")
+	await _until(func() -> bool: return GameInput.gameplay_active, "Spielbereit")
+	await _skip_intro()
+	var level := get_tree().current_scene as Level
+	var spot := level.get_checkpoints()[0].origin
+	for encounter in level.director.encounters:
+		encounter.skip()
+	level.player.teleport(level.get_checkpoints()[0])
+	await _until(func() -> bool: return GameSession.progress.checkpoint_index == 0, "Der Checkpoint zählt")
+	GameSession.level_time = 59.0
+	check_equal(GameSession.save_to_slot(1), OK, "Speichern")
+	for way in 3:
+		if way == 0:
+			GameSession.load_from_slot(1)
+		elif way == 1:
+			GameSession.load_slot_to_menu(1)
+		else:
+			GameSession.return_to_menu()
+		if way > 0:
+			await _until(_is_in_scene.bind("MainMenu"), "Hauptmenü lädt")
+			GameSession.continue_campaign()
+		var old := level
+		await _until(func() -> bool: return get_tree().current_scene != old and _is_in_scene("Level03"), "Der Stand lädt")
+		level = get_tree().current_scene as Level
+		check(level.player.global_position.distance_to(spot) < 1.5, "Weg %d: Es geht am Checkpoint weiter" % way)
+		check(GameSession.level_time >= 59.0 and GameSession.level_time < 75.0, "Weg %d: Die Zeit läuft weiter: %.1f" % [way, GameSession.level_time])
+	GameSession.restart_level()
+	var last := level
+	await _until(func() -> bool: return get_tree().current_scene != last and _is_in_scene("Level03"), "Neustart lädt")
+	level = get_tree().current_scene as Level
+	check(level.start_index < 0 and GameSession.level_time < 30.0, "Der Neustart beginnt vorn und bei null")
+
+
 func test_story_from_main_menu() -> void:
 	SaveService.save_slot(1, SaveData.new())
 	var menu := get_tree().current_scene as MainMenu

@@ -125,6 +125,8 @@ func _ready() -> void:
 
 ## Beginnt nach dem Laden. Beim Fortsetzen entfällt der Vorspann.
 func begin() -> void:
+	for encounter in encounters:
+		encounter.find_rim()
 	if is_boss_only:
 		# Der Kampf beginnt mit dem nächsten Schritt von selbst.
 		stage = Stage.EXPLORE
