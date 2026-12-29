@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+ProjectCheck="*res://src/core/project_check.gd"
 Settings="*res://src/core/settings.gd"
 Graphics="*res://src/core/graphics/graphics.gd"
 GameInput="*res://src/core/input/game_input.gd"

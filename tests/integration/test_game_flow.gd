@@ -281,6 +281,33 @@ func test_new_campaign_keeps_old_save() -> void:
 	await _screenshot("09_auswertung")
 
 
+## Sieg, Auswertung, nächstes Level: mit A und mit der Leertaste, ohne vorher etwas auszuwählen.
+func test_next_level_after_results() -> void:
+	GameSession.progress = SaveData.new()
+	GameSession.progress.highest_unlocked_level = 6
+	GameSession.play_level(6)
+	for number: int in [6, 7]:
+		await _until(_is_in_scene.bind("Level%02d" % number), "Level %d lädt" % number)
+		await _until(func() -> bool: return not SceneRouter.is_busy, "Blende vorbei")
+		var level := get_tree().current_scene as Level
+		check(level.director.encounters.size() > 0 and not level.director.encounters[0].waves.is_empty(), "Gegner stehen bereit")
+		GameSession.complete_level()
+		level.director.hud.show_results(level.director)
+		await _frames(3)
+		check_equal(_focus_name(), "Next", "Nächstes Level ist vorgewählt")
+		if number == 6:
+			await _press(JOY_BUTTON_A)
+		else:
+			for pressed: bool in [true, false]:
+				var key := InputEventKey.new()
+				key.keycode = KEY_SPACE
+				key.physical_keycode = KEY_SPACE
+				key.pressed = pressed
+				Input.parse_input_event(key)
+				await _frames(3)
+	await _until(_is_in_scene.bind("Level08"), "Die Leertaste führt in Level 8")
+
+
 ## Von der Frage vor dem Hauptmenü zu den Speicherplätzen, im Pausenmenü und in der Auswertung.
 func test_save_before_leaving() -> void:
 	var old := SaveData.new()

@@ -110,6 +110,8 @@ func hide_vitals(hidden: bool) -> void:
 func show_boss(boss: Boss) -> void:
 	_canvas.boss = boss
 	_canvas._boss_trail = 1.0
+	_canvas._boss_shield = 0.0
+	_canvas._phase_time = 0.0
 
 
 func hide_boss() -> void:

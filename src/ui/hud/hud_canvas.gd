@@ -10,6 +10,13 @@ class Wound:
 
 ## Leiste nach dem Boss.
 const ROAM_BAR := Vector2(290, 10)
+const BOSS_HEIGHT := 16.0
+## Lücke zwischen den Phasen im Lebensbalken des Bosses.
+const BOSS_GAP := 12.0
+## Abstand der Lichtstreifen auf dem geschützten Balken.
+const SHEEN_STEP := 64.0
+## So lange steht nach einem Phasenwechsel die neue Phase unter dem Balken.
+const PHASE_TIME := 2.2
 
 ## Blendet Leben, Waffe und Fadenkreuz weich aus.
 var show_vitals := true
@@ -17,6 +24,9 @@ var show_vitals := true
 var _corners := HudCorners.new()
 var _boss_trail := 1.0
 var _boss_flash := 0.0
+## 0 bis 1: Der Boss ist unverwundbar.
+var _boss_shield := 0.0
+var _phase_time := 0.0
 var _hit_age := 1.0
 var _hit_critical := false
 var _hit_lethal := false
@@ -52,6 +62,7 @@ func _ready() -> void:
 
 func flash_boss() -> void:
 	_boss_flash = 1.0
+	_phase_time = PHASE_TIME
 
 
 func _process(delta: float) -> void:
@@ -71,6 +82,8 @@ func _process(delta: float) -> void:
 	_spread = lerpf(_spread, (7.0 if player.is_aiming else 15.0) + moving * 0.8 + (6.0 if player.combat._since_shot < 0.08 else 0.0), 1.0 - exp(-16.0 * delta))
 	if has_boss():
 		_boss_trail = maxf(boss.health.get_ratio(), _boss_trail - delta * 0.25)
+		_boss_shield = move_toward(_boss_shield, 1.0 if boss.is_invulnerable else 0.0, delta * 5.0)
+		_phase_time -= delta
 	if _tick % 4 == 0 and vitals > 0.0:
 		var camera := director.level.camera
 		_is_on_target = player.combat.weapon != null and director.level.battle.find_target(camera.global_position,
@@ -168,25 +181,83 @@ func _needs_help() -> bool:
 	return director._is_gate_near() and director._count_open() > 0
 
 
+## Lebensbalken des Bosses: ein Abschnitt je Phase, darüber der Name. Ist der Boss
+## unverwundbar, behält der Balken seine Farbe und bekommt einen Schildrahmen.
 func _draw_boss() -> void:
 	if not has_boss():
 		return
 	var width := minf(size.x * 0.46, 900.0)
-	var at := Vector2((size.x - width) * 0.5, 82.0)
+	var at := Vector2((size.x - width) * 0.5, 80.0)
 	# Dunkler Schein von oben, zu den Seiten auslaufend
 	var dark := _fade(Color(UiPalette.INK, 0.75))
 	var clear := Color(UiPalette.INK, 0.0)
 	draw_primitive(PackedVector2Array([Vector2(size.x * 0.5, 0), Vector2(size.x * 0.5 + width, 0), Vector2(size.x * 0.5, 170)]), PackedColorArray([dark, clear, clear]), PackedVector2Array())
 	draw_primitive(PackedVector2Array([Vector2(size.x * 0.5, 0), Vector2(size.x * 0.5 - width, 0), Vector2(size.x * 0.5, 170)]), PackedColorArray([dark, clear, clear]), PackedVector2Array())
-	_bar(at, Vector2(width, 9), 1.0, TRACK)
-	_bar(at, Vector2(width, 9), _boss_trail, Color(TEXT, 0.45))
-	var color := UiPalette.FAINT if boss.is_invulnerable else RED.lerp(Color.WHITE, _boss_flash * 0.8)
-	_bar(at, Vector2(width, 9), boss.health.get_ratio(), color)
-	for limit in Boss.PHASE_LIMITS:
-		draw_rect(Rect2(at.x + width * limit - 2.0, at.y - 3, 4, 15), _fade(UiPalette.INK))
+	var ratio := boss.health.get_ratio()
+	var frame := Color(TEXT, 0.34).lerp(STEEL, _boss_shield)
+	var limits: Array[float] = [0.0]
+	for k in range(Boss.PHASE_LIMITS.size() - 1, -1, -1):
+		limits.append(Boss.PHASE_LIMITS[k])
+	limits.append(1.0)
+	for k in limits.size() - 1:
+		var from := at.x + width * limits[k] + (BOSS_GAP * 0.5 if k > 0 else 0.0)
+		var to := at.x + width * limits[k + 1] - (BOSS_GAP * 0.5 if k < limits.size() - 2 else 0.0)
+		_slab(from - 3.0, to + 3.0, at.y - 3.0, BOSS_HEIGHT + 6.0, frame, Color(frame, frame.a * 0.55))
+		_slab(from - 1.5, to + 1.5, at.y - 1.5, BOSS_HEIGHT + 3.0, UiPalette.INK, UiPalette.INK)
+		_slab(from, to, at.y, BOSS_HEIGHT, Color(0.20, 0.07, 0.05), Color(0.11, 0.04, 0.035))
+		# Gerade verlorenes Leben glimmt nach, dann folgt der Rest in Glutrot.
+		_slab(from, minf(to, at.x + width * _boss_trail), at.y, BOSS_HEIGHT, Color(1.0, 0.86, 0.62), Color(0.95, 0.55, 0.25))
+		var end := minf(to, at.x + width * ratio)
+		var hot := _boss_flash * 0.8
+		_slab(from, end, at.y, BOSS_HEIGHT, Color(1.0, 0.42, 0.24).lerp(Color.WHITE, hot), Color(0.66, 0.10, 0.06).lerp(Color.WHITE, hot))
+		_slab(from, end, at.y, 3.0, Color(1.0, 0.80, 0.64, 0.75), Color(1.0, 0.62, 0.44, 0.35))
+		if _boss_shield > 0.0:
+			_draw_boss_sheen(from, end, at, width)
+	# Helle Kante dort, wo das Leben gerade steht
+	var tip := at.x + width * ratio
+	if ratio > 0.004:
+		_slab(tip - 3.0, tip, at.y - 1.0, BOSS_HEIGHT + 2.0, Color(1.0, 0.95, 0.85), Color(1.0, 0.72, 0.45))
+	var middle := at.y + BOSS_HEIGHT * 0.5
+	for side: float in [-1.0, 1.0]:
+		var x := size.x * 0.5 + side * (width * 0.5 + 24.0)
+		_diamond(Vector2(x, middle), 11.0, UiPalette.INK)
+		_diamond_line(Vector2(x, middle), 10.0, AMBER.lerp(STEEL, _boss_shield), 2.0)
+		_diamond(Vector2(x, middle), 4.5, AMBER.lerp(STEEL, _boss_shield))
 	var title := boss.display_name.to_upper()
 	var title_width := _display.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 	_text(Vector2((size.x - title_width) * 0.5, at.y - 15), title, 34, TEXT, _display)
+	var note := ""
+	var note_color := STEEL
+	if _phase_time > 0.0:
+		note = "PHASE %d" % (boss.phase + 1)
+		note_color = Color(AMBER, minf(_phase_time * 3.0, 1.0))
+	elif _boss_shield > 0.0:
+		note = "UNVERWUNDBAR"
+		note_color = Color(STEEL, _boss_shield)
+	if not note.is_empty():
+		var note_width := _bold.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		_text(Vector2((size.x - note_width) * 0.5, at.y + BOSS_HEIGHT + 28.0), note, 20, note_color, _bold)
+
+
+## Schräge Lichtstreifen laufen über das verbliebene Leben, solange der Boss geschützt ist.
+func _draw_boss_sheen(from: float, to: float, at: Vector2, width: float) -> void:
+	_slab(from, to, at.y, BOSS_HEIGHT, Color(STEEL, 0.28 * _boss_shield), Color(STEEL, 0.12 * _boss_shield))
+	var x := at.x - SHEEN_STEP + fmod(_time * 70.0, SHEEN_STEP)
+	while x < at.x + width:
+		_slab(maxf(from, x), minf(to, x + 14.0), at.y, BOSS_HEIGHT, Color(STEEL, 0.6 * _boss_shield), Color(STEEL, 0.3 * _boss_shield))
+		x += SHEEN_STEP
+
+
+## Balkenstück mit schrägen Enden und Farbverlauf von oben nach unten.
+func _slab(from: float, to: float, top: float, height: float, light: Color, shade: Color) -> void:
+	if to - from < 0.5:
+		return
+	var lean := height * 0.45
+	_quad([Vector2(from + lean, top), Vector2(to + lean, top), Vector2(to, top + height), Vector2(from, top + height)], light, shade)
+
+
+func _quad(points: PackedVector2Array, light: Color, shade: Color) -> void:
+	draw_primitive(points, PackedColorArray([_fade(light), _fade(light), _fade(shade), _fade(shade)]), PackedVector2Array())
 
 
 ## Unten rechts nach dem Boss: Die Leiste läuft von rechts nach links ab, dann endet das Level.

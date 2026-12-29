@@ -29,6 +29,7 @@ Die Reihenfolge in `project.godot` ist wichtig: Jedes System nutzt nur die über
 
 | Autoload | Aufgabe |
 | --- | --- |
+| `ProjectCheck` | Fehlen nach einem Pull neue Klassen, Bilder oder Klänge in `.godot`, liest er das Projekt neu ein und startet das Spiel noch einmal. `class_name` muss dafür ganz oben stehen, höchstens hinter `@tool` |
 | `Settings` | Optionen laden, prüfen und speichern; meldet Änderungen über `changed` |
 | `Graphics` | Qualitätsstufen auf Fenster, Viewport und Levelumgebung anwenden |
 | `GameInput` | Sticks aufbereiten, Gerät erkennen, Vibration, Mauszeiger |
@@ -267,7 +268,7 @@ Ohne Namen erzeugt `bake_sounds.gd` alle Klänge. Je Kapitel laufen `explore_N` 
 
 ## Anzeige
 
-`Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet, was sich ständig bewegt: Fadenkreuz, Treffer, Bossleiste, Zielmarke. `HudCorners` zeichnet Leben, Waffe, Fähigkeiten und Auftrag und wird nur bei Änderungen neu gezeichnet, `HudCompass` den Kompass am oberen Rand. Farben, Schriften und Balken teilen sich alle über `HudDrawing`, die Waffensilhouetten liegen in `WeaponIcons`.
+`Hud` enthält Texte und Einblendungen. `HudCanvas` zeichnet, was sich ständig bewegt: Fadenkreuz, Treffer, Bossleiste, Zielmarke. Die Bossleiste hat je Phase einen Abschnitt. Ist der Boss unverwundbar, bekommt sie einen Schildrahmen mit laufenden Lichtstreifen und dem Hinweis „UNVERWUNDBAR“. `HudCorners` zeichnet Leben, Waffe, Fähigkeiten und Auftrag und wird nur bei Änderungen neu gezeichnet, `HudCompass` den Kompass am oberen Rand. Farben, Schriften und Balken teilen sich alle über `HudDrawing`, die Waffensilhouetten liegen in `WeaponIcons`.
 
 ## Menüs
 
