@@ -369,8 +369,8 @@ func _on_terminal_used(terminal: Terminal) -> void:
 		mistaken.emit()
 	elif kind == Kind.RESTORE or kind == Kind.IDENTIFY:
 		terminal.set_state(Terminal.DONE, false)
-		if terminal.device == &"track_switch":
-			Sound.play(&"step_heavy", terminal.global_position, 4.0)
+		if terminal.device:
+			Sound.play(Terminal.DEVICES[terminal.device].sound, terminal.global_position, 2.0)
 		Sound.play_ui(&"hack_done", -3.0)
 		_on_task_done(terminal)
 	elif not _is_hacking:

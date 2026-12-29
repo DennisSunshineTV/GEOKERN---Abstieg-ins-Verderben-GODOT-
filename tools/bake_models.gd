@@ -7,7 +7,7 @@ extends SceneTree
 func _initialize() -> void:
 	var groups := OS.get_cmdline_user_args()
 	if groups.is_empty():
-		groups = ["weapons", "enemies", "bosses", "props"]
+		groups = ["weapons", "enemies", "bosses", "props", "devices"]
 	for group in groups:
 		var path := "res://tools/models/%s_models.gd" % group.trim_suffix("s").replace("bosse", "boss").replace("enemie", "enemy")
 		load(path).new().bake()

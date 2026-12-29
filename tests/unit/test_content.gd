@@ -33,6 +33,23 @@ func test_every_level_has_a_complete_layout() -> void:
 		check(gate.length() > path.arena_radius, "Level %d: Tor steht in der Arena" % number)
 
 
+## Hebel, Räder und Riegel statt des Hack-Pults.
+func test_devices_match_their_models() -> void:
+	for id in Terminal.DEVICES:
+		var device: Dictionary = Terminal.DEVICES[id]
+		var model := (load(Terminal.DEVICE_PATH % device.model) as PackedScene).instantiate()
+		for move: Array in device.get("moves", []) + device.get("spins", []):
+			check(model.has_node("%" + move[0]), "%s: Teil %s fehlt" % [id, move[0]])
+		model.free()
+	for number: int in Missions.LEVELS:
+		for step: Dictionary in Missions.LEVELS[number]:
+			if step.has("device"):
+				check(Terminal.DEVICES.has(step.device), "Level %d: Gerät %s" % [number, step.device])
+			# Nur in Level 8 geht es wirklich um Rechner.
+			elif step.kind == Encounter.Kind.RESTORE:
+				check_equal(number, 8, "Aufgabe „%s“ zeigt das Hack-Pult" % step.goal)
+
+
 ## Der erste Datenkern am Weg ist Nummer 1. Danach richten sich Zähler und Tagebuch.
 func test_data_cores_follow_the_way() -> void:
 	for number in _list_built():
