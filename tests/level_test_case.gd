@@ -88,6 +88,33 @@ func _check_checkpoints(expected: int) -> void:
 				"Rücksetzpunkt %s: Figur landet bei %s" % [point.origin, _player.position])
 
 
+## Böden neben dem Weg, auf denen eine abgestürzte Figur stehen bliebe: zu tief zum
+## Hinaufspringen, aber zu flach, um sie zurückzusetzen (siehe [member Level.max_fall]).
+static func find_pits(path: LevelPath, space: PhysicsDirectSpaceState3D, max_fall: float, fall_limit: float) -> PackedVector3Array:
+	const REACH := 1.7
+	var way := PackedVector3Array()
+	for k in int(path.get_length() / 2.0):
+		way.append(path.sample(k * 2.0))
+	var pits := PackedVector3Array()
+	for k in range(0, way.size() - 1, 2):
+		var ahead := ((way[k + 1] - way[k]) * Vector3(1, 0, 1)).normalized()
+		for shift: float in [-15.0, -11.0, -8.0, -5.5, 5.5, 8.0, 11.0, 15.0]:
+			var from := way[k] + ahead.cross(Vector3.UP) * shift
+			# Nur wo neben dem Weg wirklich ein Abgrund ist.
+			var ray := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 1.2, from + Vector3.DOWN * (max_fall - 0.5), 1)
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty() or hit.normal.y < 0.7 or hit.position.y > way[k].y - REACH or hit.position.y < fall_limit:
+				continue
+			var has_way_back := false
+			for point in way:
+				if absf(point.y - hit.position.y) < REACH and Vector2(point.x - hit.position.x, point.z - hit.position.z).length() < 17.0:
+					has_way_back = true
+					break
+			if not has_way_back:
+				pits.append(hit.position)
+	return pits
+
+
 ## Liefert false, wenn der Weg versperrt ist oder die Figur unter [param lowest] fällt.
 func _walk(points: Array[Vector2], lowest := -1.0, stop := true) -> bool:
 	Input.action_press(InputActions.MOVE_FORWARD)

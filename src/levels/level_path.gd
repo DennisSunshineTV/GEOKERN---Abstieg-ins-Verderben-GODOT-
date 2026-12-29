@@ -40,6 +40,11 @@ extends Resource
 @export var magnets := PackedVector4Array()
 ## Dazu Ausschlag und Versatz im Takt.
 @export var magnet_motion := PackedVector2Array()
+## Container am Kranseil, die quer über den Weg pendeln: Punkt auf dem Weg und Drehung
+## (siehe [CraneLoad]).
+@export var loads := PackedVector4Array()
+## Dazu der Versatz im Takt.
+@export var load_phases := PackedFloat32Array()
 ## Zonen, in denen Trümmer herabstürzen: x, y, z und Radius (siehe [DebrisFall]).
 @export var debris := PackedVector4Array()
 ## Standort der Maschine GEOKERN: Mitte und Größe, 1 = Originalgröße (siehe

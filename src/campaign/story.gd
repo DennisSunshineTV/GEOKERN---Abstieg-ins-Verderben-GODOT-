@@ -129,9 +129,9 @@ const LEVELS: Dictionary[int, Dictionary] = {
 	},
 	7: {
 		"objective": "Finde Ausrüstung im Schwarzen Depot",
-		"intro": [["MIRA", "Von hier wurde die ganze Tiefe versorgt. Wenn es irgendwo Energiezellen gibt, dann dort."], ["TAVEN", "Einkaufen im Dunkeln. Hat jemand eine Liste?"], ["KORA", "Drei Energiezellen. Ein Reparaturmodul. Ohne beides öffnen wir keine Schleuse mehr."]],
-		"fights": [["KORA", "Lagerroboter. Sie sortieren nach Größe. Du kommst ins untere Fach."], ["TAVEN", "Energiezellen. Drei Stück, bitte. Quittung brauche ich nicht."], ["KORA", "Dort liegt das Reparaturmodul. Damit kann ich beschädigte Anlagen von Hand richten."], ["MIRA", "Am Ende der Halle führt ein Versorgungsschacht hinab. Öffne ihn, bevor die ganze Schicht anrückt!"]],
-		"boss": ["KORA", "Die Lastenkrake. Acht Arme! Schalte sie nacheinander aus, dann liegt ihre Kabine frei."],
+		"intro": [["MIRA", "Die Koordinaten aus Ilvas Notruf stimmen. Das Schwarze Depot. Von hier wurde die ganze Tiefe versorgt."], ["TAVEN", "Sie bricht mitten im Satz ab und schickt uns einkaufen. Gibt es wenigstens eine Liste?"], ["KORA", "Ja, im Anhang: drei Energiezellen, ein Reparaturmodul. Ohne beides öffnen wir keine Schleuse mehr."]],
+		"fights": [["KORA", "Lagerroboter. Sie sortieren nach Größe. Du kommst ins untere Fach."], ["TAVEN", "Ilvas drei Zellen müssen hier liegen. Quittung brauche ich nicht."], ["KORA", "Und da ist das Reparaturmodul, genau wo sie es versteckt hat. Damit kann ich beschädigte Anlagen von Hand richten."], ["MIRA", "Am Ende der Halle führt ein Versorgungsschacht hinab. Öffne ihn, bevor die ganze Schicht anrückt!"]],
+		"boss": ["KORA", "Die Lastenkrake hängt zu hoch. Locke ihren Magneten auf einen leuchtenden Lastanker, dann reißt das Seil sie herunter!"],
 		"win": [["TAVEN", "Acht Arme, und keiner zum Winken."], ["KORA", "Energiezellen und Reparaturmodul sind verbunden. Der Schacht führt zum äußeren Sicherheitsring."]],
 		"data": [["Tag 118 – Ilva Brandt", "Im Depot fehlen vierzigtausend Tonnen Stahl. Auf dem Papier sind sie noch da. Das Papier schreibt ASTRAVORN."], ["Tag 120 – Ilva Brandt", "Die Krake war einmal ein Kran. Jemand hat ihr sieben Arme dazugegeben. Sie räumt jetzt auch nachts auf."], ["Tag 121 – Ilva Brandt", "Ich habe drei Zellen und ein Reparaturmodul versteckt. Nicht für mich. Für den, der irgendwann kommt."]],
 	},

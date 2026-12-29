@@ -11,6 +11,8 @@ const BRONZE := Color(0.50, 0.39, 0.26)
 const AMBER := Color(1.0, 0.55, 0.12)
 const RED := Color(1.0, 0.13, 0.07)
 const BLUE := Color(0.2, 0.55, 1.0)
+## Länge von Ober- und Unterarm der Lastenkrake, siehe boss_07_cargo_kraken.gd.
+const KRAKEN_ARM := 17.0
 
 var _folder := ""
 
@@ -22,6 +24,7 @@ func bake(folder: String) -> void:
 	_rail_breaker()
 	_signal_splitter()
 	_cargo_kraken()
+	_load_anchor()
 	_lock_crown()
 	_track_hunter()
 	_sluice_giant()
@@ -169,29 +172,140 @@ func _signal_splitter() -> void:
 	m.save(_folder + "signal_splitter.scn")
 
 
-## 7 Lastenkrake: Kranroboter mit Glaskanzel auf acht hochgewölbten Armen.
+## 7 Lastenkrake: Lagerkran mit Glaskanzel, der auf acht langen Armen hoch über der Halle
+## steht. Arme, Greifmagnete und Seile führt der Boss selbst.
 func _cargo_kraken() -> void:
 	var m := ModelBuilder.new("CargoKraken")
-	var k := MachineKit.new(m, YELLOW, BLACK, STEEL, AMBER)
-	m.part("Body")
-	m.ball(Vector3(0, 0.1, 0.5), Vector3(1.7, 1.05, 2.0), k.shell, Vector3.ZERO, -1, 1, 20, 10)
-	m.ball(Vector3(0, 0.1, -0.95), Vector3(1.05, 0.85, 0.95), k.glow, Vector3.ZERO, -1, 1, 16, 8)
-	for j in 5:
-		var a := lerpf(-1.1, 1.1, j / 4.0)
-		m.hose(PackedVector3Array([Vector3(sin(a) * 0.6, 0.9, -0.8), Vector3(sin(a) * 1.1, 0.2, -1.0 - cos(a) * 0.95), Vector3(sin(a) * 0.7, -0.65, -0.9)]), 0.06, k.frame)
-	m.torus(ModelBuilder.facing(Vector3(0, 0.1, -0.35), Vector3.FORWARD), 1.12, 0.14, k.frame, 24, 6)
-	m.tube(Vector3(0, 0.9, 0.7), Vector3(0, 1.75, 0.7), 0.7, k.frame, 0.5, 16)
-	m.box(Vector3(0, 1.9, 0.7), Vector3(1.6, 0.35, 1.6), k.shell, Vector3.ZERO, Vector2.ONE, 0.08)
-	for side: float in [-1.0, 1.0]:
-		m.box(Vector3(side * 1.25, 0.75, 1.1), Vector3(0.8, 0.5, 1.7), k.frame, Vector3(0, 0, side * -0.5), Vector2.ONE, 0.08)
-		m.box(Vector3(side * 0.45, -0.9, 0.5), Vector3(0.5, 0.5, 2.2), k.frame, Vector3.ZERO, Vector2.ONE, 0.08)
-		m.tube(Vector3(side * 0.6, 1.0, 2.0), Vector3(side * 0.75, 2.4, 2.5), 0.14, k.frame, 0.11, 10)
-		m.box(Vector3(side * 1.0, -0.5, -1.45), Vector3(0.34, 0.2, 0.1), k.glow, Vector3.ZERO, Vector2.ONE, 0.03)
-	m.tube(Vector3(0, -0.9, 0.2), Vector3(0, -1.35, 0.2), 0.5, k.trim, 0.65, 16)
+	var k := MachineKit.new(m, YELLOW, DARK, STEEL, AMBER)
+	var black := MeshSculptor.Finish.new(BLACK, 0.3, 0.5)
+	var red := MeshSculptor.Finish.new(RED, 0.0, 0.3, 1.0)
+	# Drehkranz: Er steht fest, an ihm hängen die acht Arme.
+	m.part("Hub")
+	m.tube(Vector3(0, 0.7, 0), Vector3(0, 1.9, 0), 2.5, k.frame, 2.2, 24)
+	m.torus(ModelBuilder.facing(Vector3(0, 1.2, 0), Vector3.UP), 2.55, 0.28, k.trim, 28, 8)
 	for j in 8:
-		k.limb("Leg%d" % j, 2.7, 3.6, 0.58, &"point", 1.05)
-		m.torus(Transform3D(Basis(), Vector3(0, 0.55, 0)), 0.26, 0.07, k.shell, 14, 5)
+		var a := TAU * (j + 0.5) / 8.0
+		var out := Vector3(cos(a), 0, sin(a))
+		m.box(out * 2.75 + Vector3(0, 1.3, 0), Vector3(1.5, 1.5, 1.7), k.shell if j % 2 == 0 else black, Vector3(0, PI * 0.5 - a, 0), Vector2(0.86, 0.9), 0.12)
+		m.box(out * 3.62 + Vector3(0, 1.55, 0), Vector3(0.7, 0.16, 0.08), k.glow, Vector3(0, PI * 0.5 - a, 0), Vector2.ONE, 0.02)
+	m.part("Body")
+	# Maschinenhaus mit Laufgang
+	m.box(Vector3(0, 2.6, 0.3), Vector3(4.4, 1.5, 4.8), k.shell, Vector3.ZERO, Vector2(0.94, 0.95), 0.14)
+	m.box(Vector3(0, 3.42, 0.3), Vector3(5.0, 0.16, 5.6), k.frame, Vector3.ZERO, Vector2.ONE, 0.03)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 2.2, 2.6, 0.3), Vector3(0.16, 0.9, 3.4), black, Vector3.ZERO, Vector2.ONE, 0.03)
+		for y: float in [3.95, 4.4]:
+			m.tube(Vector3(side * 2.42, y, -2.4), Vector3(side * 2.42, y, 3.0), 0.04, k.shell, 0.04, 6)
+			m.tube(Vector3(-2.42, y, 0.3 + side * 2.7), Vector3(2.42, y, 0.3 + side * 2.7), 0.04, k.shell, 0.04, 6)
+		for j in 6:
+			m.tube(Vector3(side * 2.42, 3.4, -2.4 + j * 1.08), Vector3(side * 2.42, 4.4, -2.4 + j * 1.08), 0.045, k.shell, 0.045, 6)
+	# Kranturm mit Seiltrommeln
+	m.box(Vector3(0, 4.7, 0.9), Vector3(2.5, 2.5, 2.4), k.shell, Vector3.ZERO, Vector2(0.82, 0.86), 0.12)
+	m.box(Vector3(0, 4.7, -0.36), Vector3(1.5, 1.4, 0.12), black, Vector3.ZERO, Vector2.ONE, 0.03)
+	for j in 4:
+		m.box(Vector3(0, 4.2 + j * 0.34, -0.44), Vector3(1.3, 0.1, 0.08), k.frame, Vector3.ZERO, Vector2.ONE, 0.02)
+	for side: float in [-1.0, 1.0]:
+		m.tube(Vector3(side * 1.2, 4.6, 0.9), Vector3(side * 2.1, 4.6, 0.9), 0.85, k.frame, 0.85, 18)
+		m.torus(ModelBuilder.facing(Vector3(side * 2.1, 4.6, 0.9), Vector3(side, 0, 0)), 0.85, 0.12, k.trim, 18, 6)
+		m.hose(PackedVector3Array([Vector3(side * 1.7, 4.0, 0.4), Vector3(side * 2.2, 2.4, -1.3), Vector3(side * 1.5, 0.3, -1.4)]), 0.13, k.frame)
+	m.tube(Vector3(0, 5.9, 0.9), Vector3(0, 7.4, 0.9), 0.12, k.frame, 0.07, 8)
+	m.ball(Vector3(0, 7.5, 0.9), Vector3.ONE * 0.2, red, Vector3.ZERO, -1, 1, 12, 6)
+	# Kanzel: sechseckiger Glasrumpf mit Rippen, hängt vorn unter dem Kranz
+	var glass: Array[Vector2] = [Vector2(0.75, -1.5), Vector2(1.45, -0.75), Vector2(1.6, 0.25), Vector2(1.25, 0.95)]
+	m.lathe(Transform3D(Basis(Vector3.UP, PI / 6.0), Vector3(0, -0.45, -0.9)), glass, MeshSculptor.Finish.new(Color(0.95, 0.56, 0.18), 0.0, 0.25, 0.42), 6)
+	for j in 6:
+		var a := TAU * (j + 0.5) / 6.0 + PI / 6.0
+		var points := PackedVector3Array()
+		for step in glass:
+			points.append(Vector3(sin(a) * (step.x + 0.05), step.y - 0.45, cos(a) * (step.x + 0.05) - 0.9))
+		for j2 in points.size() - 1:
+			m.tube(points[j2], points[j2 + 1], 0.09, k.frame, 0.09, 6)
+	for ring: Vector2 in [Vector2(1.62, -0.2), Vector2(1.46, -1.2)]:
+		m.torus(ModelBuilder.facing(Vector3(0, ring.y, -0.9), Vector3.UP), ring.x, 0.1, k.shell, 6, 6)
+	m.box(Vector3(0, 0.62, -0.9), Vector3(3.0, 0.5, 3.0), k.shell, Vector3.ZERO, Vector2(0.9, 0.9), 0.12)
+	m.tube(Vector3(0, -2.2, -0.9), Vector3(0, -1.85, -0.9), 0.85, k.frame, 0.95, 18)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 1.75, -0.3, -0.7), Vector3(0.34, 1.6, 1.8), k.shell, Vector3(0, 0, side * -0.12), Vector2(0.8, 0.8), 0.08)
+		m.box(Vector3(side * 0.95, 0.62, -2.44), Vector3(0.6, 0.26, 0.1), k.glow, Vector3.ZERO, Vector2.ONE, 0.03)
+	m.marker("Muzzle", Vector3(0, -0.6, -2.6))
+	m.marker("Winch0", Vector3(-1.7, 0.6, 1.2))
+	m.marker("Winch1", Vector3(1.7, 0.6, 1.2))
+	for j in 8:
+		_kraken_arm(m, k, "Leg%d" % j, black)
+		m.box(Vector3(0, -0.1, 0), Vector3(2.0, 0.9, 2.0), k.shell, Vector3.ZERO, Vector2(0.75, 0.75), 0.1)
+		m.box(Vector3(0, -0.62, 0), Vector3(2.5, 0.3, 2.5), k.frame, Vector3.ZERO, Vector2.ONE, 0.05)
+	# Zwei Greifmagnete, Ursprung an der Unterseite, dazu ein Seil von einem Meter Länge
+	for j in 2:
+		m.part("Magnet%d" % j)
+		m.tube(Vector3(0, 0, 0), Vector3(0, 0.55, 0), 1.5, k.frame, 1.5, 24)
+		m.torus(ModelBuilder.facing(Vector3(0, 0.3, 0), Vector3.UP), 1.5, 0.16, k.shell, 24, 6)
+		m.torus(ModelBuilder.facing(Vector3(0, 0.02, 0), Vector3.UP), 1.05, 0.1, k.glow, 24, 6)
+		m.tube(Vector3(0, 0.55, 0), Vector3(0, 1.0, 0), 1.1, k.shell, 0.6, 18)
+		m.tube(Vector3(0, 1.0, 0), Vector3(0, 1.5, 0), 0.3, k.trim, 0.2, 10)
+		for c in 4:
+			var a := TAU * (c + 0.5) / 4.0
+			var out := Vector3(sin(a), 0, cos(a))
+			m.box(out * 1.72 + Vector3(0, 0.3, 0), Vector3(0.5, 0.9, 0.4), k.shell, Vector3(0, a, 0), Vector2(0.8, 0.9), 0.06)
+			m.spike(out * 1.78 + Vector3(0, -0.05, 0), out * 1.5 + Vector3(0, -0.6, 0), 0.3, out, k.trim)
+		m.part("Cable%d" % j)
+		for x: float in [-0.22, 0.22]:
+			m.tube(Vector3(x, 0, 0), Vector3(x, 1, 0), 0.06, black, 0.06, 6)
 	m.save(_folder + "cargo_kraken.scn")
+
+
+## Kranarm aus gelben Schalen über dunklem Träger, mit Hydraulik und Warnstreifen. Endet
+## mit dem leeren Fuß, damit der Pfeilerschuh dort weitergebaut werden kann.
+func _kraken_arm(m: ModelBuilder, k: MachineKit, name: String, black: MeshSculptor.Finish) -> void:
+	var length := KRAKEN_ARM
+	m.part(name + "Upper")
+	m.ball(Vector3.ZERO, Vector3.ONE * 0.95, k.frame, Vector3.ZERO, -1, 1, 14, 8)
+	m.tube(Vector3.ZERO, Vector3(0, -length, 0), 0.5, k.frame, 0.42, 12)
+	_arm_shells(m, k, black, [Vector3(-2.9, 2.9, 1.5), Vector3(-7.2, 4.0, 1.65), Vector3(-12.2, 4.2, 1.45)])
+	for side: float in [-1.0, 1.0]:
+		m.tube(Vector3(side * 0.62, -1.0, 0.95), Vector3(side * 0.62, -6.8, 1.25), 0.2, k.frame, 0.2, 10)
+		m.tube(Vector3(side * 0.62, -6.8, 1.25), Vector3(side * 0.62, -10.6, 1.05), 0.11, k.trim, 0.11, 8)
+	m.hose(PackedVector3Array([Vector3(0.5, -0.8, -0.9), Vector3(0.9, -5.0, -1.3), Vector3(0.6, -10.0, -1.1), Vector3(0.5, -16.0, -0.8)]), 0.1, k.frame)
+	m.part(name + "Lower")
+	m.tube(Vector3(-1.15, 0, 0), Vector3(1.15, 0, 0), 0.95, k.frame, 0.95, 18)
+	for side: float in [-1.0, 1.0]:
+		m.torus(ModelBuilder.facing(Vector3(side * 1.15, 0, 0), Vector3(side, 0, 0)), 0.8, 0.13, k.shell, 18, 6)
+		m.tube(Vector3(side * 0.6, -1.0, 0.85), Vector3(side * 0.6, -5.4, 1.1), 0.19, k.frame, 0.19, 10)
+		m.tube(Vector3(side * 0.6, -5.4, 1.1), Vector3(side * 0.6, -9.0, 0.9), 0.1, k.trim, 0.1, 8)
+	m.tube(Vector3.ZERO, Vector3(0, -length, 0), 0.42, k.frame, 0.36, 12)
+	_arm_shells(m, k, black, [Vector3(-3.3, 3.4, 1.5), Vector3(-8.4, 4.2, 1.35), Vector3(-13.2, 3.2, 1.2)])
+	m.part(name + "Foot")
+	m.ball(Vector3.ZERO, Vector3.ONE * 0.62, k.frame, Vector3.ZERO, -1, 1, 12, 7)
+
+
+## Schalen eines Kranarms: Mitte entlang des Arms, Länge und Dicke.
+func _arm_shells(m: ModelBuilder, k: MachineKit, black: MeshSculptor.Finish, shells: Array[Vector3]) -> void:
+	for item in shells:
+		var w := item.z
+		m.box(Vector3(0, item.x, 0), Vector3(w, item.y, w * 1.1), k.shell, Vector3.ZERO, Vector2(1.06, 1.06), 0.12)
+		for end: float in [-1.0, 1.0]:
+			m.box(Vector3(0, item.x + end * (item.y * 0.5 + 0.12), 0), Vector3(w * 1.12, 0.26, w * 1.22), k.frame, Vector3.ZERO, Vector2.ONE, 0.05)
+		for side: float in [-1.0, 1.0]:
+			m.box(Vector3(side * w * 0.52, item.x, 0), Vector3(0.1, item.y * 0.66, w * 0.62), black, Vector3.ZERO, Vector2.ONE, 0.03)
+			m.box(Vector3(side * w * 0.57, item.x + item.y * 0.2, 0), Vector3(0.06, item.y * 0.16, w * 0.22), k.glow, Vector3.ZERO, Vector2.ONE, 0.01)
+		# Warnstreifen quer über die Unterseite
+		for j in 3:
+			m.box(Vector3(0, item.x - item.y * 0.32 + j * 0.42, -w * 0.56), Vector3(w * 0.9, 0.2, 0.04), black, Vector3(0, 0, 0.35), Vector2.ONE, 0.0)
+
+
+## Lastanker im Hallenboden: flache Stahlplatte mit Öse, daran klemmt der Magnet fest.
+func _load_anchor() -> void:
+	var m := ModelBuilder.new("LoadAnchor")
+	var k := MachineKit.new(m, YELLOW, DARK, STEEL, AMBER)
+	m.part("Body")
+	m.tube(Vector3(0, 0.0, 0), Vector3(0, 0.07, 0), 2.1, k.frame, 2.0, 8)
+	m.torus(ModelBuilder.facing(Vector3(0, 0.07, 0), Vector3.UP), 1.72, 0.07, k.glow, 32, 5)
+	m.torus(ModelBuilder.facing(Vector3(0, 0.07, 0), Vector3.UP), 0.7, 0.05, k.glow, 24, 5)
+	for j in 8:
+		var a := TAU * (j + 0.5) / 8.0
+		var out := Vector3(sin(a), 0, cos(a))
+		m.box(out * 1.22 + Vector3(0, 0.07, 0), Vector3(0.3, 0.05, 0.7), k.shell, Vector3(0, a, 0), Vector2.ONE, 0.01)
+		m.tube(out * 1.9 + Vector3(0, 0.05, 0), out * 1.9 + Vector3(0, 0.13, 0), 0.08, k.trim, 0.08, 8)
+	m.save(_folder + "load_anchor.scn")
 
 
 ## 8 Sperrkrone: Kern in sechs Panzersegmenten, die sich wie eine Krone öffnen.

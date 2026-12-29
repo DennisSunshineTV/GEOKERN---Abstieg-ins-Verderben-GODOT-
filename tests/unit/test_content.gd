@@ -33,6 +33,25 @@ func test_every_level_has_a_complete_layout() -> void:
 		check(gate.length() > path.arena_radius, "Level %d: Tor steht in der Arena" % number)
 
 
+## Der erste Datenkern am Weg ist Nummer 1. Danach richten sich Zähler und Tagebuch.
+func test_data_cores_follow_the_way() -> void:
+	for number in _list_built():
+		var base := "res://src/levels/level_%02d/level_%02d" % [number, number]
+		var layout: LevelLayout = load(base + "_layout.tres")
+		var path: LevelPath = load(base + "_path.tres")
+		var last := -1
+		for item in layout.data:
+			var nearest := 0
+			var gap := INF
+			for step in int(path.get_length()):
+				var distance := path.sample(step).distance_to(item)
+				if distance < gap:
+					gap = distance
+					nearest = step
+			check(nearest > last, "Level %d: Datenkern bei %d m liegt vor dem bei %d m" % [number, nearest, last])
+			last = nearest
+
+
 func test_every_level_has_its_own_boss() -> void:
 	var files := Array(ResourceLoader.list_directory("res://src/bosses/types"))
 	var names: Array[String] = []

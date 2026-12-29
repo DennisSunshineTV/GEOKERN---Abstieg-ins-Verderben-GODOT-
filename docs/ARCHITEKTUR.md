@@ -217,6 +217,9 @@ Zwei erzeugte Ressourcen je Level beschreiben, was wo passiert. Beide nicht von 
 - **Aschewolken:** `route.haze()` markiert Zonen im `LevelPath`, der Knoten `AshHaze` in der Levelszene verdichtet dort den Dunst. **Erdstöße** liefert der Knoten `Tremors`.
 - **Druckwellen** (Level 36): `route.pressure()` markiert Zonen, `route.shelter()` setzt Schutzfelder (`PressureDome`) hinein. Der Knoten `PressureField` in der Levelszene gibt den Takt vor: Ruhe, Warnung, Welle. Wandernde Schutzfelder wechseln sich dabei ab.
 - **Metallblöcke** (`MagnetBlock`, Level 37) pendeln quer zum Weg. `route.magnet()` setzt sie auf Stege ab 6,5 m Breite, damit neben dem Block immer Platz zum Ausweichen bleibt.
+- **Kranlasten** (`CraneLoad`, Level 7) pendeln am Seil quer über den Weg und stoßen die Figur weg. Punkt und Takt stehen in `LevelPath.loads` und `load_phases`. Die Lastenkrake schwingt dieselben Container im Bosskampf.
+- **Abgestürzt:** Wer mehr als `max_fall` Meter fällt, wird zurückgesetzt. Landet die Figur vorher auf Boden, von dem kein Weg wieder hinaufführt, holt `Level.is_lost()` sie nach gut einer Sekunde zurück. Das gilt in allen Leveln außer Level 1, dort führt eine Treppe zurück (`has_way_back`). `LevelTestCase.find_pits()` spürt solche Stellen beim Bauen auf.
+- **Datenkerne** legt `bake_layout.gd` in der Reihenfolge des Wegs ab: Der erste am Weg ist Nummer 1. `test_content.gd` prüft das für alle Level.
 - **Lichtscanner** (`LightScanner`, Level 38) ist ein Knoten der Levelszene: Lichtkegel in Blickrichtung und eine Welle, die Gegner durch Licht und Ton verrät. Vor dem ersten Auftrag leuchtet er nur schwach.
 - **Bodenfelder** (`FloorTrap`: Strom, Frost, Glut) und **Holowände** (`HoloGate`) setzt der Bauplan mit `route.trap_deck()`, `route.traps()` und `route.holo()`. Beide warnen, bevor sie schaden.
 - **Trümmerfall** (`DebrisFall`): `route.debris()` markiert Zonen, in denen Trümmer von der Decke stürzen. Jeder Einschlag kündigt sich am Boden an.

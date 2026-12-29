@@ -26,6 +26,10 @@ const BOSS_SHARE := 0.5
 const BOSS_FOV := 46.0
 ## Näher heran an Bosse, die nur teilweise zu sehen sind.
 const BOSS_ZOOM: Dictionary[int, float] = {13: 0.8}
+## Fester Standpunkt für Bosse, die sich über die ganze Arena spannen: Abstand zur Mitte und
+## Höhe über dem Boden in Metern. Im Blick liegt dann ihre Schwachstelle.
+const BOSS_STAND: Dictionary[int, Vector2] = {7: Vector2(19.0, 2.2)}
+const BOSS_STAND_FOV := 64.0
 const VIEWS: Dictionary[int, Vector3] = {}
 
 
@@ -130,6 +134,12 @@ func _photograph_boss(number: int) -> void:
 	var center := box.get_center()
 	var spot: Vector3 = center + entrance.normalized().rotated(Vector3.UP, 0.42) * gap
 	spot.y = maxf(center.y, level.path.arena.y + 1.6)
+	if BOSS_STAND.has(number):
+		var stand: Vector2 = BOSS_STAND[number]
+		camera.fov = BOSS_STAND_FOV
+		half = tan(deg_to_rad(camera.fov * 0.5))
+		center = boss.get_aim_position()
+		spot = level.path.arena + entrance.normalized().rotated(Vector3.UP, 0.2) * stand.x + Vector3.UP * stand.y
 	camera.global_position = spot
 	camera.look_at(center)
 	camera.rotate_y(atan(half * 1.78 * BOSS_PLACE.x))

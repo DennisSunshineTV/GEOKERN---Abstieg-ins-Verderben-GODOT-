@@ -4,6 +4,11 @@ extends Node3D
 
 const PAUSE_MENU := preload("res://src/ui/pause_menu/pause_menu.tscn")
 const CHECKPOINT_RADIUS := 5.0
+## Liegt der Weg in diesem Umkreis überall höher als [constant LOST_DEPTH], kommt niemand
+## mehr aus eigener Kraft hinauf.
+const LOST_REACH := 20.0
+const LOST_DEPTH := 2.4
+const LOST_TIME := 1.2
 const PLAYER := preload("res://src/player/player.tscn")
 const CAMERA := preload("res://src/player/camera/player_camera.tscn")
 
@@ -14,6 +19,9 @@ const CAMERA := preload("res://src/player/camera/player_camera.tscn")
 @export var fall_limit := -15.0
 ## Wer tiefer unter den zuletzt berührten Boden fällt, gilt ebenfalls als abgestürzt.
 @export var max_fall := 13.0
+## An, wenn vom Boden unter dem Weg eine Treppe zurückführt. Dann läuft die Figur selbst
+## zurück, statt zurückgesetzt zu werden (siehe [method is_lost]).
+@export var has_way_back := false
 ## Verlauf des Levels für Gegner, Sammelobjekte und Tests.
 @export var path: LevelPath
 ## Bildstimmung (Sonnenstrahlen, Farbton, Korn). Leer = unverändertes Bild.
@@ -45,6 +53,9 @@ var _authored_environment: Environment
 var _checkpoints: Array[Transform3D] = []
 var _reached := -1
 var _floor_height := 0.0
+## Weg in Schritten von drei Metern und wie lange die Figur schon darunter festsitzt.
+var _way := PackedVector3Array()
+var _lost_time := 0.0
 
 
 func _ready() -> void:
@@ -62,6 +73,9 @@ func _ready() -> void:
 	start_index = mini(wanted, _checkpoints.size() - 1)
 	# Im einzelnen Bosskampf gibt es keine Rücksetzpunkte.
 	_reached = _checkpoints.size() - 1 if GameSession.is_boss_fight else start_index
+	if path:
+		for k in int(path.get_length() / 3.0):
+			_way.append(path.sample(k * 3.0))
 	battle = Battle.new()
 	add_child(battle)
 	if path:
@@ -73,6 +87,9 @@ func _ready() -> void:
 		for k in path.magnets.size():
 			var spot := path.magnets[k]
 			add_child(MagnetBlock.create(Vector3(spot.x, spot.y, spot.z), spot.w, path.magnet_motion[k].x, path.magnet_motion[k].y))
+		for k in path.loads.size():
+			var spot := path.loads[k]
+			add_child(CraneLoad.create(Vector3(spot.x, spot.y, spot.z), spot.w, path.load_phases[k]))
 	if path and path.machine.w > 0.0:
 		_add_machine()
 	_spawn_player()
@@ -101,14 +118,34 @@ func get_checkpoints() -> Array[Transform3D]:
 	return _checkpoints
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if player.is_grounded():
 		_floor_height = player.global_position.y
 		_update_checkpoint()
+		_lost_time = _lost_time + delta if is_lost(player.global_position) else 0.0
+		if _lost_time > LOST_TIME:
+			_lost_time = 0.0
+			respawn_player()
+			if director:
+				director.on_player_fell()
 	elif player.global_position.y < maxf(fall_limit, _floor_height - max_fall):
 		respawn_player()
 		if director:
 			director.on_player_fell()
+
+
+## True, wenn von [param point] aus kein Weg zurück nach oben führt, etwa auf dem Grund
+## einer Schlucht unter dem Steg.
+func is_lost(point: Vector3) -> bool:
+	if has_way_back or path == null or Vector2(point.x - path.arena.x, point.z - path.arena.z).length() < path.arena_radius + 3.0:
+		return false
+	var is_below := false
+	for spot in _way:
+		if Vector2(spot.x - point.x, spot.z - point.z).length() < LOST_REACH:
+			if spot.y - point.y < LOST_DEPTH:
+				return false
+			is_below = true
+	return is_below
 
 
 ## Setzt die Figur an den zuletzt erreichten Rücksetzpunkt.

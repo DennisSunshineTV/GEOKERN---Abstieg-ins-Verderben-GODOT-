@@ -24,7 +24,7 @@ const LEVELS: Dictionary[int, Array] = {
 	],
 	7: [
 		{"kind": Encounter.Kind.CLEAR, "way": "Betritt das Schwarze Depot", "done": "Lagerroboter ausgeschaltet"},
-		{"kind": Encounter.Kind.COLLECT, "way": "Suche nach Energiezellen", "goal": "Sammle die Energiezellen", "count": 3, "item": &"energy_cell", "done": "Drei Energiezellen geborgen"},
+		{"kind": Encounter.Kind.COLLECT, "way": "Suche nach Ilvas Energiezellen", "goal": "Sammle die Energiezellen", "count": 3, "item": &"energy_cell", "done": "Drei Energiezellen geborgen"},
 		{"kind": Encounter.Kind.COLLECT, "way": "Finde das tragbare Reparaturmodul", "goal": "Birg das Reparaturmodul", "count": 1, "item": &"repair_module", "done": "Reparaturmodul geborgen"},
 		{"kind": Encounter.Kind.HACK, "way": "Öffne den Versorgungsschacht", "goal": "Schütze die Schachtsteuerung", "prompt": "Schacht öffnen", "done": "Versorgungsschacht offen"},
 	],

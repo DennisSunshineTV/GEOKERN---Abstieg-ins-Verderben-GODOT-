@@ -52,6 +52,7 @@ light_tint = Color(0.515, 0.5, 0.475, 1)
 
 [node name="Level01" type="Node3D" node_paths=PackedStringArray("world_environment", "sun", "spawn_point")]
 script = ExtResource("1")
+has_way_back = true
 world_environment = NodePath("WorldEnvironment")
 sun = NodePath("Sun")
 spawn_point = NodePath("SpawnPoint")

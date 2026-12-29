@@ -69,6 +69,8 @@ func _plan() -> void:
 		_take(Vector3(plate.x, plate.y, plate.z), 3.0)
 	for wall in _path.holo_gates:
 		_take(Vector3(wall.x, wall.y, wall.z), 3.0)
+	for spot in _path.loads:
+		_take(Vector3(spot.x, spot.y, spot.z), 3.5)
 	_plan_gate()
 	_plan_encounters()
 	_plan_platforms()
@@ -140,6 +142,10 @@ func _plan_platforms() -> void:
 			# Findet der Abschnitt keine Nische, darf es eine irgendwo am Weg sein.
 			if not _find_nook(from, to):
 				_find_nook(14, int(_length - _path.arena_radius - 12))
+	# Gezählt wird in der Reihenfolge des Wegs, auch wenn ein Abschnitt ausweichen musste.
+	var order := Array(_layout.data)
+	order.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _nearest_step(a) < _nearest_step(b))
+	_layout.data = PackedVector3Array(order)
 
 
 func _find_platform(from: int, to: int, wants_mover: bool) -> bool:

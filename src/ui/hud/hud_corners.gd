@@ -270,10 +270,11 @@ func _draw_cores(top: float) -> void:
 	_text_right(at, text, grow, TEXT, _bold)
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, grow).x
 	_diamond(at + Vector2(-width - 22, -11), 13.0, AMBER)
-	var found := GameSession.progress.data_cores.get(director.number, 0) as int if GameSession.progress else 0
+	# Der erste gefundene Datenkern färbt immer die linke Raute, egal welcher es war.
+	var found := GameSession.progress.count_data_cores(director.number) if GameSession.progress else 0
 	for k in 3:
 		var spot := at + Vector2(-9.0 - (2 - k) * 26.0, 30)
-		if found & (1 << k):
+		if k < found:
 			_diamond(spot, 9.0, DATA)
 		else:
 			_diamond_line(spot, 8.0, Color(DATA, 0.65), 1.8)
