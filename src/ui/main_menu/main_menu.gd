@@ -100,6 +100,7 @@ func _show_progress() -> void:
 	%Shards.show_value(str(progress.count_shards_in(levels)), str(CampaignData.count_shards(levels)))
 	%Difficulty.show_value(progress.get_difficulty_name())
 	%Difficulty.color_value(UiPalette.DIFFICULTY[progress.difficulty])
+	%Difficulty.show_steps(UiPalette.DIFFICULTY.keys().find(progress.difficulty) + 1, UiPalette.DIFFICULTY.size())
 
 
 ## Im Admin-Modus ist die Kapitelwahl auch ohne Spielstand offen.

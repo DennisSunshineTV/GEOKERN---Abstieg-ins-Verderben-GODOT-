@@ -150,6 +150,7 @@ unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("10")
 title = "LEVEL"
+tint = Color(0.5, 0.8, 1, 1)
 
 [node name="DataCores" type="VBoxContainer" parent="Status/Facts"]
 unique_name_in_owner = true
@@ -158,13 +159,6 @@ script = ExtResource("10")
 title = "DATENKERNE"
 mark = Color(0.76, 0.62, 0.95, 1)
 
-[node name="Cores" type="VBoxContainer" parent="Status/Facts"]
-unique_name_in_owner = true
-layout_mode = 2
-script = ExtResource("10")
-title = "ENERGIEKERNE"
-mark = Color(1, 0.61, 0.23, 1)
-
 [node name="Shards" type="VBoxContainer" parent="Status/Facts"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -172,6 +166,13 @@ script = ExtResource("10")
 title = "KERNSPLITTER"
 mark = Color(1, 0.83, 0.2, 1)
 is_shard = true
+
+[node name="Cores" type="VBoxContainer" parent="Status/Facts"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("10")
+title = "ENERGIEKERNE"
+mark = Color(1, 0.61, 0.23, 1)
 
 [node name="Difficulty" type="VBoxContainer" parent="Status/Facts"]
 unique_name_in_owner = true

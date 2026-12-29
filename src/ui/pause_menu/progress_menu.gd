@@ -115,6 +115,7 @@ func _add_stat(parent: Control, title: String, value: int, total: int, mark := C
 	var column := StatColumn.new()
 	column.title = title
 	column.mark = mark
+	column.tint = UiPalette.LEVEL
 	column.is_shard = mark == UiPalette.SHARD
 	parent.add_child(column)
 	column.show_value(str(value), str(total))

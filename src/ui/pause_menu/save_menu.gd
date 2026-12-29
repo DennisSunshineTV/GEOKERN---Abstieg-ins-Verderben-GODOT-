@@ -35,7 +35,7 @@ func _ready() -> void:
 	title.theme_type_variation = &"HeadingLabel"
 	box.add_child(title)
 	var note := Label.new()
-	note.text = "Nach dem Laden geht es am letzten Rücksetzpunkt weiter."
+	note.text = "Nach dem Laden geht es am letzten Checkpoint weiter."
 	if _mode == Mode.SAVE and GameSession.is_unsaved and SaveService.has_save():
 		note.text = "Beim Speichern ersetzt diese Kampagne die bisherige unter „Fortsetzen“."
 	# Fester Umbruch: Ein automatischer macht das Fenster im Hauptmenü viel zu hoch.

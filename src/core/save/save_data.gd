@@ -27,6 +27,9 @@ var weapon := &""
 var data_cores: Dictionary[int, int] = {}
 ## Levelnummer -> Nummern der Kernsplitter, die dort schon einmal eingesammelt wurden.
 var shards: Dictionary[int, PackedInt32Array] = {}
+## Nummern der Kernsplitter, die im angefangenen Level schon eingesammelt sind. Nach dem Laden
+## liegen sie nicht noch einmal da. Beginnt das Level neu, ist die Liste leer.
+var run_shards := PackedInt32Array()
 ## Letzter Rücksetzpunkt eines angefangenen Levels. Level 0 = keiner.
 var checkpoint_level := 0
 var checkpoint_index := -1
@@ -80,6 +83,7 @@ func complete_level(number: int, seconds: float, next := 0) -> void:
 		highest_unlocked_level = maxi(highest_unlocked_level, next)
 	last_played_level = next
 	is_campaign_finished = is_campaign_finished or number == LEVEL_COUNT
+	run_shards.clear()
 	clear_checkpoint()
 
 
@@ -114,6 +118,13 @@ func add_shard(level: int, index: int) -> void:
 	if not found.has(index):
 		found.append(index)
 		shards[level] = found
+
+
+## Im laufenden Level eingesammelt: zählt für immer und bleibt bis zum Neustart weg.
+func collect_shard(level: int, index: int) -> void:
+	add_shard(level, index)
+	if not run_shards.has(index):
+		run_shards.append(index)
 
 
 func count_shards(level: int) -> int:
@@ -152,6 +163,7 @@ func to_dictionary() -> Dictionary:
 		"weapon": str(weapon),
 		"data_cores": found,
 		"shards": splinters,
+		"run_shards": Array(run_shards),
 		"checkpoint_level": checkpoint_level,
 		"checkpoint_index": checkpoint_index,
 		"is_campaign_finished": is_campaign_finished,
@@ -208,10 +220,22 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 						data.add_shard(number, int(index))
 	data.checkpoint_level = clampi(_read_int(source, "checkpoint_level", 0), 0, LEVEL_COUNT)
 	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
+	data._read_run_shards(source.get("run_shards"))
 	data.is_campaign_finished = source.get("is_campaign_finished") == true
 	data.saved_at = maxi(_read_int(source, "saved_at", 0), 0)
 	data.slot = _read_int(source, "slot", -1)
 	return data
+
+
+## Ältere Stände kennen die Liste nicht. In einem noch nie geschafften Level stammen alle
+## gefundenen Splitter aus dem angefangenen Durchlauf, sonst lässt es sich nicht sagen.
+func _read_run_shards(source: Variant) -> void:
+	if source is Array:
+		for index: Variant in source:
+			if (index is float or index is int) and index >= 0:
+				run_shards.append(int(index))
+	elif checkpoint_level > 0 and not is_level_completed(checkpoint_level):
+		run_shards = shards.get(checkpoint_level, PackedInt32Array()).duplicate()
 
 
 ## Bis Version 2 hatte die Kampagne 20 Level mit vier Leveln je Kapitel.

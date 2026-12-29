@@ -9,9 +9,19 @@ extends HudDrawing
 const CORNER := Vector2(-22, 32)
 ## Abstand der Kerne oder der Uhr zu dem, was darüber steht.
 const BELOW_PLACE := 40.0
+## So weit läuft die Abdunklung oben rechts nach unten aus.
+const PLACE_FADE := 110.0
 ## Höhe einer Zeile oben rechts, und wenn sie ganz oben steht.
 const ROW := 32.0
 const FIRST_ROW := 46.0
+## Unterkante von Kapitel und Level. Dort trennt eine feine Linie die Zeilen darunter ab.
+const LEVEL_BOTTOM := 76.0
+## Linie unter den Kernsplittern: Größe und zusätzlicher Platz in der Höhe.
+const SHARD_BAR := Vector2(132, 3)
+const SHARD_BAR_SPACE := 9.0
+## Schrift und Höhe der Plakette mit dem Schwierigkeitsgrad.
+const GRADE_SIZE := 17
+const GRADE_HEIGHT := 25.0
 ## Aufgabe oben links. Zu lange Texte brechen um, statt in den Kompass zu laufen.
 const OBJECTIVE_SIZE := 22
 const OBJECTIVE_LINE := 28.0
@@ -76,7 +86,7 @@ func _get_state() -> Array:
 		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0),
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
-		_get_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
+		_count_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
 		Settings.get_bool(Settings.SHOW_LEVEL), Settings.get_bool(Settings.SHOW_SHARDS),
 		int(GameSession.level_time) if Settings.get_bool(Settings.SHOW_TIME) else -1,
 		_get_best_time() if Settings.get_bool(Settings.SHOW_BEST_TIME) else -2.0]
@@ -205,10 +215,12 @@ func _draw_place() -> float:
 	# Im einzelnen Bosskampf läuft eine eigene Uhr, siehe [method _draw_fight_time].
 	var has_times := index >= 0 and not director.is_boss_only \
 			and (Settings.get_bool(Settings.SHOW_TIME) or Settings.get_bool(Settings.SHOW_BEST_TIME))
-	var bottom := 74.0 if has_level else 0.0
+	var bottom := LEVEL_BOTTOM if has_level else 0.0
 	if has_shards:
 		bottom += ROW if bottom > 0.0 else FIRST_ROW
 	var shards_bottom := bottom
+	if has_shards:
+		bottom += SHARD_BAR_SPACE
 	if has_times:
 		bottom += ROW if bottom > 0.0 else FIRST_ROW
 	if bottom <= 0.0:
@@ -216,15 +228,32 @@ func _draw_place() -> float:
 	var dark := _fade(Color(UiPalette.INK, 0.66))
 	var clear := Color(dark, 0.0)
 	_gradient(Rect2(size.x - 400.0, 0, 400.0, bottom), clear, dark, dark, clear)
+	# Darunter läuft das Dunkle weich aus, statt an einer Kante zu enden.
+	_gradient(Rect2(size.x - 400.0, bottom, 400.0, PLACE_FADE), clear, dark, clear, clear)
 	if has_level:
 		_draw_level(index)
+		if has_shards or has_times:
+			var line := _fade(Color(TEXT, 0.32))
+			_gradient(Rect2(size.x + CORNER.x - 230.0, LEVEL_BOTTOM - 5.0, 230.0, 1.5), Color(line, 0.0), line, line, Color(line, 0.0))
 	if has_shards:
-		var at := Vector2(size.x + CORNER.x, shards_bottom - 16.0)
-		_text_right(at, _get_shards(), 20, TEXT)
-		_shard(at + Vector2(-_font.get_string_size(_get_shards(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x - 18, -7), 12.0)
+		_draw_shards(Vector2(size.x + CORNER.x, shards_bottom - 13.0))
 	if has_times:
 		_draw_times(Vector2(size.x + CORNER.x, bottom - 16.0))
 	return bottom
+
+
+## Kernsplitter dieses Levels: Gefundene hell, die Gesamtzahl leiser, darunter der Anteil als Linie.
+func _draw_shards(at: Vector2) -> void:
+	var found := _count_shards()
+	var count := director.layout.cores.size()
+	var total := " von %d" % count
+	_text_right(at, total, 19, MUTED)
+	var left := at - Vector2(_get_width(total, 19), 0)
+	_text_right(left, str(found), 21, TEXT, _bold)
+	_shard(left + Vector2(-_get_width(str(found), 21, _bold) - 17, -7), 12.0)
+	var bar := at + Vector2(-SHARD_BAR.x, 9)
+	_bar(bar, SHARD_BAR, 1.0, TRACK)
+	_bar(bar, SHARD_BAR, float(found) / maxi(count, 1), UiPalette.SHARD)
 
 
 ## Zeit in diesem Level und rechts daneben die Bestzeit auf dem laufenden Schwierigkeitsgrad.
@@ -248,11 +277,23 @@ func _draw_level(index: int) -> void:
 	var level := "Level %d von %d" % [levels.find(campaign.get_level(director.number)) + 1, levels.size()]
 	var at := Vector2(size.x, 0) + CORNER
 	var grade := GameSession.progress.get_difficulty_name() if GameSession.progress else ""
-	var grade_width := _bold.get_string_size(grade, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 16.0 if grade else 0.0
-	_text_right(at - Vector2(grade_width, 0), chapter, 24, TEXT, _bold)
-	_text_right(at + Vector2(0, 28), level, 19, TEXT)
+	var grade_width := 0.0
 	if GameSession.progress:
-		_text_right(at, grade, 20, UiPalette.DIFFICULTY[GameSession.progress.difficulty], _bold)
+		grade_width = _get_width(grade, GRADE_SIZE, _bold) + 18.0
+		_draw_grade(Rect2(at.x - grade_width, at.y - 21.0, grade_width, GRADE_HEIGHT), grade,
+				UiPalette.DIFFICULTY[GameSession.progress.difficulty])
+		grade_width += 12.0
+	_text_right(at - Vector2(grade_width, 0), chapter, 24, TEXT, _bold)
+	_text_right(at + Vector2(0, 28), level, 19, Color(TEXT, 0.85))
+
+
+## Schwierigkeitsgrad als Plakette in seiner Farbe.
+func _draw_grade(box: Rect2, text: String, color: Color) -> void:
+	draw_rect(box, _fade(Color(UiPalette.INK, 0.5)))
+	draw_rect(box, _fade(Color(color, 0.16)))
+	draw_rect(box, _fade(Color(color, 0.7)), false, 1.5)
+	var base := box.get_center().y + GRADE_SIZE * DIGIT_HEIGHT * 0.5
+	_text(Vector2(box.position.x + 9.0, base), text, GRADE_SIZE, color, _bold)
 
 
 ## Im einzelnen Bosskampf läuft dort, wo sonst die Kerne stehen, die Uhr.
@@ -269,13 +310,13 @@ func _draw_cores(top: float) -> void:
 	var grow := 30 + int(_core_pulse * 6.0)
 	_text_right(at, text, grow, TEXT, _bold)
 	var width := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, grow).x
-	_diamond(at + Vector2(-width - 22, -11), 13.0, AMBER)
+	Gem.draw(self, at + Vector2(-width - 23, -11), 14.0 + _core_pulse * 2.0, _fade(AMBER))
 	# Der erste gefundene Datenkern färbt immer die linke Raute, egal welcher es war.
 	var found := GameSession.progress.count_data_cores(director.number) if GameSession.progress else 0
 	for k in 3:
 		var spot := at + Vector2(-9.0 - (2 - k) * 26.0, 30)
 		if k < found:
-			_diamond(spot, 9.0, DATA)
+			Gem.draw(self, spot, 10.0, _fade(DATA))
 		else:
 			_diamond_line(spot, 8.0, Color(DATA, 0.65), 1.8)
 
@@ -344,10 +385,9 @@ func _get_best_time() -> float:
 	return GameSession.best_times.get_time(GameSession.progress.difficulty, director.number) if GameSession.progress else -1.0
 
 
-## Eingesammelte und vorhandene Kernsplitter dieses Levels.
-func _get_shards() -> String:
-	var found := GameSession.progress.count_shards(director.number) if GameSession.progress else 0
-	return "%d von %d" % [found, director.layout.cores.size()]
+## Eingesammelte Kernsplitter dieses Levels.
+func _count_shards() -> int:
+	return GameSession.progress.count_shards(director.number) if GameSession.progress else 0
 
 
 func _get_cores() -> int:

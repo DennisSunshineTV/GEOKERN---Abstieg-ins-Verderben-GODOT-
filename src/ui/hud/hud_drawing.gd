@@ -68,9 +68,7 @@ func _diamond(at: Vector2, radius: float, color: Color) -> void:
 ## Zeichen der Kernsplitter: ein schmaler Kristall, damit man ihn nicht mit der breiten
 ## Raute der Energiekerne verwechselt.
 func _shard(at: Vector2, radius: float) -> void:
-	var half := radius * UiPalette.SHARD_WIDTH
-	draw_colored_polygon([at + Vector2(0, -radius), at + Vector2(half, 0), at + Vector2(0, radius), at + Vector2(-half, 0)],
-			_fade(UiPalette.SHARD))
+	Gem.draw(self, at, radius, _fade(UiPalette.SHARD), UiPalette.SHARD_WIDTH)
 
 
 ## Zielmarke mit Entfernung darunter. Die Schrift schrumpft nur halb so stark wie das
@@ -109,6 +107,10 @@ func _text(at: Vector2, text: String, font_size: int, color: Color, font: Font =
 func _text_right(at: Vector2, text: String, font_size: int, color: Color, font: Font = null) -> void:
 	var used := font if font else _font
 	_text(at - Vector2(used.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, 0), text, font_size, color, font)
+
+
+func _get_width(text: String, font_size: int, font: Font = null) -> float:
+	return (font if font else _font).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 func _fade(color: Color) -> Color:

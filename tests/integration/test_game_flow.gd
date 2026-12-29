@@ -246,7 +246,7 @@ func test_new_campaign_keeps_old_save() -> void:
 	GameSession.progress.set_checkpoint(1, 0)
 	GameSession.save()
 	check_equal(SaveService.load_campaign().cores, 55, "Rücksetzpunkte überschreiben nichts")
-	(get_tree().current_scene as Level).director.hud.toast("Rücksetzpunkt erreicht", (get_tree().current_scene as Level).director._get_save_note())
+	(get_tree().current_scene as Level).director.hud.toast("Checkpoint erreicht", (get_tree().current_scene as Level).director._get_save_note())
 	await get_tree().create_timer(0.8).timeout
 	await _screenshot("09_hinweis")
 	await _press(JOY_BUTTON_START)

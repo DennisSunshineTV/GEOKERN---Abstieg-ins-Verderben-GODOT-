@@ -109,9 +109,7 @@ func _draw_mark() -> void:
 				star.append(center + Vector2(0, -12.5 if k % 2 == 0 else -5.4).rotated(TAU * k / 10.0))
 			_icon.draw_colored_polygon(star, color)
 		Mark.CORE, Mark.DATA, Mark.SHARD:
-			var half := 13.0 * (UiPalette.SHARD_WIDTH if _mark == Mark.SHARD else 0.86)
-			_icon.draw_colored_polygon([center + Vector2(0, -13), center + Vector2(half, 0),
-					center + Vector2(0, 13), center + Vector2(-half, 0)], color)
+			Gem.draw(_icon, center, 13.0, color, UiPalette.SHARD_WIDTH if _mark == Mark.SHARD else Gem.WIDTH)
 		Mark.NEW:
 			_icon.draw_line(center - Vector2(9, 0), center + Vector2(9, 0), color, 4.0)
 			_icon.draw_line(center - Vector2(0, 9), center + Vector2(0, 9), color, 4.0)

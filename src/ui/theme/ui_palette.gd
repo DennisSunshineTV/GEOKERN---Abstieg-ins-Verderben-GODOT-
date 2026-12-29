@@ -9,6 +9,8 @@ const FAINT := Color(0.46, 0.455, 0.44)
 const AMBER := Color(1.0, 0.61, 0.23)
 ## Verbessert, etwa eine neue Bestzeit.
 const BETTER := Color(0.45, 0.9, 0.45)
+## Geschaffte Level in den Kennzahlen.
+const LEVEL := Color(0.5, 0.8, 1.0)
 ## Farbe und Schlankheit des Zeichens für Kernsplitter.
 const SHARD := Color(1.0, 0.83, 0.2)
 const SHARD_WIDTH := 0.5

@@ -635,7 +635,8 @@ func _place_pickups() -> void:
 	if is_boss_only:
 		return
 	for k in layout.cores.size():
-		pickups.add(Pickups.Kind.CORE, layout.cores[k], k)
+		if GameSession.progress == null or not GameSession.progress.run_shards.has(k):
+			pickups.add(Pickups.Kind.CORE, layout.cores[k], k)
 	for k in layout.data.size():
 		if GameSession.progress == null or not GameSession.progress.has_data_core(number, k):
 			pickups.add(Pickups.Kind.DATA, layout.data[k], k)
@@ -869,7 +870,7 @@ func _on_collected(kind: Pickups.Kind, index: int) -> void:
 			_add_cores(1)
 			# Kerne aus Gegnern und Kisten haben keine Nummer.
 			if index >= 0 and GameSession.progress:
-				GameSession.progress.add_shard(number, index)
+				GameSession.progress.collect_shard(number, index)
 		Pickups.Kind.DATA:
 			if GameSession.progress:
 				GameSession.progress.add_data_core(number, index)
@@ -897,7 +898,7 @@ func _on_checkpoint_reached(index: int) -> void:
 	if GameSession.progress and GameSession.current_level > 0:
 		GameSession.progress.set_checkpoint(number, index)
 		GameSession.save()
-	hud.toast("Rücksetzpunkt erreicht", _get_save_note())
+	hud.toast("Checkpoint erreicht", _get_save_note())
 
 
 func _update_progress(at: Vector3) -> void:

@@ -61,7 +61,7 @@ func continue_campaign() -> void:
 		_start_index = progress.checkpoint_index
 		play_level(progress.checkpoint_level, true)
 	else:
-		play_level(progress.last_played_level)
+		play_level(progress.last_played_level, false, true)
 
 
 ## Rücksetzpunkt für das startende Level. Gilt nur einmal.
@@ -136,7 +136,7 @@ func load_from_slot(slot: int) -> bool:
 	if not _take_slot(slot):
 		return false
 	if progress.checkpoint_index < 0 and progress.checkpoint_level > 0:
-		play_level(progress.checkpoint_level)
+		play_level(progress.checkpoint_level, false, true)
 	else:
 		continue_campaign()
 	return true
@@ -182,8 +182,9 @@ func is_level_unlocked(number: int) -> bool:
 	return is_admin() or progress != null and progress.is_level_unlocked(number)
 
 
-## Startet ein Level. Noch nicht gebaute Level führen ins Testgelände.
-func play_level(number: int, resume := false) -> void:
+## Startet ein Level. Noch nicht gebaute Level führen ins Testgelände. [param resume] beginnt am
+## Rücksetzpunkt. Mit [param keep_shards] bleiben eingesammelte Kernsplitter auch ohne ihn weg.
+func play_level(number: int, resume := false, keep_shards := false) -> void:
 	_end_boss_fight()
 	# Ladezeit ist keine Spielzeit.
 	set_process(false)
@@ -191,6 +192,8 @@ func play_level(number: int, resume := false) -> void:
 		_start_index = -1
 		if progress:
 			progress.clear_checkpoint()
+			if not keep_shards:
+				progress.run_shards.clear()
 	var level := CAMPAIGN.get_level(number)
 	if not level.is_built():
 		play_sandbox()

@@ -117,7 +117,7 @@ static func format_play_time(seconds: float) -> String:
 static func _name_place(checkpoint: int) -> String:
 	if checkpoint < 0:
 		return "Levelanfang"
-	return "Steuerstand" if checkpoint >= FinalRepair.SAVE_INDEX else "Rücksetzpunkt %d" % (checkpoint + 1)
+	return "Steuerstand" if checkpoint >= FinalRepair.SAVE_INDEX else "Checkpoint %d" % (checkpoint + 1)
 
 
 ## Unixzeit in die Zeitzone des Rechners umgerechnet.
