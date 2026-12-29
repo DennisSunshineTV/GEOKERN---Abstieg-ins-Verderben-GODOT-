@@ -170,6 +170,11 @@ func get_progress() -> float:
 	return active.get_progress() if active else -1.0
 
 
+## Restzeit der laufenden Aufgabe in Sekunden, sonst -1.
+func get_seconds_left() -> int:
+	return active.get_seconds_left() if active else -1
+
+
 ## Ort der Zielmarke. Vector3.INF = keine.
 func get_marker() -> Vector3:
 	if stage == Stage.FINALE:
@@ -177,7 +182,7 @@ func get_marker() -> Vector3:
 	if stage != Stage.EXPLORE:
 		return Vector3.INF
 	if active:
-		return active.get_marker() if active.is_left or active.kind != Encounter.Kind.CLEAR else Vector3.INF
+		return active.get_marker() if active.is_left or active.kind not in [Encounter.Kind.CLEAR, Encounter.Kind.REPEL] else Vector3.INF
 	for encounter in encounters:
 		if encounter.state != Encounter.State.DONE:
 			return encounter.get_marker()

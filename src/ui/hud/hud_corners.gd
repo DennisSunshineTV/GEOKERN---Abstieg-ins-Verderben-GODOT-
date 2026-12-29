@@ -304,6 +304,9 @@ func _draw_objective() -> void:
 	if progress >= 0.0:
 		_bar(Vector2(OBJECTIVE_LEFT, below + 42), Vector2(300, 5), 1.0, TRACK)
 		_bar(Vector2(OBJECTIVE_LEFT, below + 42), Vector2(300, 5), progress, AMBER)
+		var seconds := director.get_seconds_left()
+		if seconds >= 0:
+			_text(Vector2(OBJECTIVE_LEFT + 314, below + 50), "noch %d s" % seconds, 17, AMBER, _bold)
 
 
 ## Bis hierhin darf die Aufgabe reichen, rechts davon beginnt der Kompass.

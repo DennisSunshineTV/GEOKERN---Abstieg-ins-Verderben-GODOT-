@@ -11,7 +11,8 @@ signal mistaken
 ## schon beim Betreten, die Gegner kommen erst danach. SABOTAGE: Generatoren
 ## zerstören. HOLD: eine Zeit lang durchhalten. RESTORE: mehrere Terminals aktivieren.
 ## COLLECT: Gegenstände einsammeln. IDENTIFY: falsche Funksignale unter echten finden.
-enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT, IDENTIFY }
+## REPEL: alle Angreifer abwehren, die Anzeige zählt jeden Abschuss.
+enum Kind { CLEAR, HACK, SABOTAGE, HOLD, RESTORE, COLLECT, IDENTIFY, REPEL }
 enum State { WAITING, ACTIVE, DONE }
 
 const HACK_TIME := 26.0
@@ -66,7 +67,7 @@ func setup(p_spot: EncounterSpot, p_kind: Kind, p_waves: Array[Array], color: Co
 	kind = p_kind
 	waves = p_waves
 	step = p_step
-	if kind != Kind.CLEAR and kind != Kind.HOLD and spot.posts.is_empty():
+	if kind not in [Kind.CLEAR, Kind.HOLD, Kind.REPEL] and spot.posts.is_empty():
 		kind = Kind.CLEAR
 	position = spot.center
 	_lowest = spot.center.y
@@ -117,7 +118,7 @@ func start() -> void:
 	_time = 0.0
 	_task = 0.0
 	_wave = -1
-	_task_done = kind == Kind.CLEAR
+	_task_done = kind in [Kind.CLEAR, Kind.REPEL]
 	_is_hacking = false
 	is_left = false
 	_outside = 0.0
@@ -174,6 +175,9 @@ func skip() -> void:
 func get_objective() -> String:
 	if is_left:
 		return "Kehre in die Kampfzone zurück"
+	if kind == Kind.REPEL:
+		var total := count_attackers()
+		return "%s (%d von %d)" % [step.get("goal", "Wehre die Angreifer ab"), total - _count_left(), total]
 	if not _task_done:
 		match kind:
 			Kind.HACK:
@@ -192,6 +196,30 @@ func get_objective() -> String:
 	return "Welle %d von %d" % [clampi(_wave + 1, 1, waves.size()), waves.size()]
 
 
+## Alle Gegner, die in dieser Zone erscheinen.
+func count_attackers() -> int:
+	return waves.reduce(func(sum: int, wave: Array) -> int: return sum + wave.size(), 0)
+
+
+## Gegner, die noch leben oder erst noch kommen.
+func _count_left() -> int:
+	var left := _queue.size()
+	for enemy: Variant in _alive:
+		if is_instance_valid(enemy) and not enemy._is_dead:
+			left += 1
+	for k in range(_wave + 1, waves.size()):
+		left += waves[k].size()
+	return left
+
+
+## Verbleibende Sekunden einer Aufgabe auf Zeit, sonst -1.
+func get_seconds_left() -> int:
+	var progress := get_progress()
+	if kind not in [Kind.HACK, Kind.HOLD] or progress < 0.0:
+		return -1
+	return ceili((1.0 - progress) * (HACK_TIME if kind == Kind.HACK else HOLD_TIME))
+
+
 ## Fortschritt von 0 bis 1 oder -1, wenn kein Balken passt.
 func get_progress() -> float:
 	match kind:
@@ -199,6 +227,8 @@ func get_progress() -> float:
 			return _task / HACK_TIME if _is_hacking and not _task_done else -1.0
 		Kind.HOLD:
 			return _task / HOLD_TIME if not _task_done else -1.0
+		Kind.REPEL:
+			return 1.0 - float(_count_left()) / maxi(count_attackers(), 1)
 	return -1.0
 
 
@@ -264,6 +294,8 @@ func _watch_player(delta: float) -> void:
 
 ## Zeitaufgaben schicken Nachschub, bevor der letzte Gegner gefallen ist.
 func _get_refill_limit() -> int:
+	if kind == Kind.REPEL:
+		return 2
 	return 0 if kind == Kind.CLEAR or _task_done else 2
 
 

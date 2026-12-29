@@ -18,7 +18,7 @@ const LEVELS: Dictionary[int, Array] = {
 	],
 	6: [
 		{"kind": Encounter.Kind.RESTORE, "way": "Durchsuche die Kommunikationszentrale", "goal": "Aktiviere die Signalverstärker", "prompt": "Verstärker starten", "count": 3, "done": "Signalverstärker aktiv"},
-		{"kind": Encounter.Kind.HOLD, "way": "Folge den Kabeln tiefer in die Zentrale", "goal": "Wehre die Sicherheitsdrohnen ab", "done": "Drohnen abgewehrt"},
+		{"kind": Encounter.Kind.REPEL, "way": "Folge den Kabeln tiefer in die Zentrale", "goal": "Wehre die Sicherheitsdrohnen ab", "airborne": true, "done": "Drohnen abgewehrt"},
 		{"kind": Encounter.Kind.COLLECT, "way": "Suche den Speicherraum", "goal": "Setze die Nachricht zusammen", "count": 3, "item": &"signal_fragment", "done": "Nachricht zusammengesetzt"},
 		{"kind": Encounter.Kind.HACK, "way": "Nimm den Sendemast in Betrieb", "goal": "Schütze den Sendemast", "prompt": "Sendemast starten", "done": "Sendemast in Betrieb"},
 	],
@@ -36,7 +36,7 @@ const LEVELS: Dictionary[int, Array] = {
 	],
 	9: [
 		{"kind": Encounter.Kind.HACK, "way": "Starte den Tiefenexpress", "goal": "Halte durch, bis der Zug anfährt", "prompt": "Zug starten", "done": "Der Tiefenexpress fährt"},
-		{"kind": Encounter.Kind.HOLD, "way": "Steige auf das Zugdach", "goal": "Wehre die Drohnen auf dem Dach ab", "done": "Zugdach gesichert"},
+		{"kind": Encounter.Kind.REPEL, "way": "Steige auf das Zugdach", "goal": "Wehre die Drohnen auf dem Dach ab", "airborne": true, "done": "Zugdach gesichert"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Springe über die Wagen nach vorn", "goal": "Stabilisiere die Versorgung", "prompt": "Reparieren", "count": 3, "done": "Versorgung stabil"},
 		{"kind": Encounter.Kind.HOLD, "way": "Erreiche die Lokomotive", "goal": "Verteidige die Lokomotive", "done": "Lokomotive verteidigt"},
 	],
@@ -90,7 +90,7 @@ const LEVELS: Dictionary[int, Array] = {
 		{"kind": Encounter.Kind.CLEAR, "way": "Betritt den verschütteten Wartungsstollen", "done": "Stollen gesichert"},
 		{"kind": Encounter.Kind.CLEAR, "way": "Taste dich durch die Aschewolken", "done": "Aschewolken durchquert"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Finde die Lüftungsstation", "goal": "Starte die Lüftungssysteme", "prompt": "Lüfter starten", "count": 3, "done": "Lüftungssysteme laufen wieder"},
-		{"kind": Encounter.Kind.HOLD, "way": "Folge dem frischen Luftzug", "goal": "Wehre die Wartungsroboter ab", "done": "Verborgene Wartungsroboter ausgeschaltet"},
+		{"kind": Encounter.Kind.REPEL, "way": "Folge dem frischen Luftzug", "goal": "Wehre die Wartungsroboter ab", "done": "Verborgene Wartungsroboter ausgeschaltet"},
 		{"kind": Encounter.Kind.HACK, "way": "Suche den Zugang zu den Kühlleitungen", "goal": "Schütze die Zugangssteuerung", "prompt": "Zugang öffnen", "done": "Zugang zu den Kühlleitungen offen"},
 	],
 	26: [
@@ -166,14 +166,14 @@ const LEVELS: Dictionary[int, Array] = {
 	40: [
 		{"kind": Encounter.Kind.RESTORE, "way": "Geh an Bord der Abstiegskapsel", "goal": "Versorge die Kapsel mit Energie", "prompt": "Kupplung schließen", "count": 3, "done": "Die Kapsel hat Energie"},
 		{"kind": Encounter.Kind.HACK, "way": "Geh zum Fahrstand", "goal": "Schütze den Fahrstand, bis die Bremsen gelöst sind", "prompt": "Tiefentransport starten", "done": "Der letzte Tiefentransport läuft"},
-		{"kind": Encounter.Kind.HOLD, "way": "Folge dem Laufgang zum Außendeck", "goal": "Wehre die Angriffsdrohnen ab", "airborne": true, "done": "Angriffsdrohnen abgewehrt"},
+		{"kind": Encounter.Kind.REPEL, "way": "Folge dem Laufgang zum Außendeck", "goal": "Wehre die Angriffsdrohnen ab", "airborne": true, "done": "Angriffsdrohnen abgewehrt"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Geh zu den Schutzsystemen", "goal": "Stabilisiere die Schutzsysteme", "prompt": "Schild stabilisieren", "count": 3, "done": "Schutzsysteme stabil"},
 		{"kind": Encounter.Kind.HACK, "way": "Geh zum Andockdeck", "goal": "Schütze die Andocksteuerung", "prompt": "Ankunft einleiten", "done": "Ankunftsplattform in Reichweite"},
 	],
 	44: [
 		{"kind": Encounter.Kind.CLEAR, "way": "Verlass den Felstunnel", "done": "Zugang zum Reaktorring gesichert"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Umrunde den Kernstrahl", "goal": "Fahr die Abschirmung herunter", "prompt": "Abschalten", "count": 3, "done": "Abschirmung des Reaktorrings aus"},
-		{"kind": Encounter.Kind.HOLD, "way": "Springe über die zerstörten Stege", "goal": "Wehre die Kernwache ab", "done": "Kernwache abgewehrt"},
+		{"kind": Encounter.Kind.REPEL, "way": "Springe über die zerstörten Stege", "goal": "Wehre die Kernwache ab", "done": "Kernwache abgewehrt"},
 		{"kind": Encounter.Kind.HACK, "way": "Umrunde den Nebenreaktor", "goal": "Schütze das Terminal, bis der Weg offen ist", "prompt": "Zugang öffnen", "done": "Zugang zum Reaktortor offen"},
 	],
 	45: [
@@ -186,7 +186,7 @@ const LEVELS: Dictionary[int, Array] = {
 	46: [
 		{"kind": Encounter.Kind.CLEAR, "way": "Betritt die zentrale Kühlmittelkammer", "done": "Kühlmittelkammer gesichert"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Finde die drei Kühlaggregate", "goal": "Starte die Kühlaggregate", "prompt": "Aggregat starten", "count": 3, "done": "Drei Kühlaggregate laufen"},
-		{"kind": Encounter.Kind.HOLD, "way": "Folge den Kühlleitungen", "goal": "Wehre die Maschinen ab", "done": "Angriff abgewehrt"},
+		{"kind": Encounter.Kind.REPEL, "way": "Folge den Kühlleitungen", "goal": "Wehre die Maschinen ab", "done": "Angriff abgewehrt"},
 		{"kind": Encounter.Kind.HACK, "way": "Geh zum Hauptventil", "goal": "Schütze das Hauptventil, bis das Kühlmittel fließt", "prompt": "Notkühlung starten", "done": "Notkühlkreislauf in Betrieb"},
 		{"kind": Encounter.Kind.SABOTAGE, "way": "Geh zur Energieregulierung", "goal": "Zerschlage das Eis vor der Verbindung", "count": 3, "skin": &"ice", "done": "Verbindung zur Energieregulierung offen"},
 	],
