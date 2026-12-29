@@ -35,6 +35,7 @@ func bake() -> void:
 	_magnet_block()
 	_crate()
 	_terminal()
+	_track_switch()
 	_generator()
 	_beacon()
 	_jump_pad()
@@ -407,6 +408,48 @@ func _terminal() -> void:
 	m.torus(ModelBuilder.facing(Vector3(0, 1.75, -0.15), Vector3(0, 0.2, 1)), 0.3, 0.025, k.glow, 20, 5)
 	m.tube(Vector3(0, 1.0, -0.2), Vector3(0, 1.45, -0.2), 0.05, k.frame, 0.035, 8)
 	m.save(FOLDER + "terminal.scn")
+
+
+## Handhebel einer Weiche mit Gleisstück, Gegengewicht und Weichenlaterne. "Lever" kippt um
+## die Z-Achse, "Tongue" rutscht zur Seite, "Lantern" dreht sich mit. Vorn ist +Z.
+func _track_switch() -> void:
+	var m := ModelBuilder.new("TrackSwitch")
+	var k := MachineKit.new(m, Color(0.78, 0.53, 0.10), DARK, STEEL, AMBER)
+	var red := MeshSculptor.Finish.new(Color(0.62, 0.07, 0.04), 0.3, 0.45)
+	var wood := MeshSculptor.Finish.new(Color(0.17, 0.12, 0.08), 0.0, 0.85)
+	m.part("Body")
+	# Schwellen und Schienen hinter dem Stellbock
+	for j in 4:
+		m.box(Vector3(-0.96 + j * 0.64, 0.05, -0.62), Vector3(0.26, 0.1, 1.5), wood, Vector3.ZERO, Vector2.ONE, 0.02)
+	for z: float in [-1.12, -0.22]:
+		m.box(Vector3(0, 0.12, z), Vector3(2.5, 0.04, 0.16), k.trim, Vector3.ZERO, Vector2.ONE, 0.01)
+		m.box(Vector3(0, 0.18, z), Vector3(2.5, 0.1, 0.04), k.trim, Vector3.ZERO, Vector2.ONE, 0.0)
+		m.box(Vector3(0, 0.245, z), Vector3(2.5, 0.05, 0.09), k.trim, Vector3.ZERO, Vector2.ONE, 0.01)
+	# Stellbock mit Lagerböcken und Skala
+	m.box(Vector3(0, 0.1, 0.34), Vector3(1.3, 0.2, 0.62), k.frame, Vector3.ZERO, Vector2(0.94, 0.9), 0.03)
+	for z: float in [0.18, 0.5]:
+		m.box(Vector3(0, 0.36, z), Vector3(0.5, 0.42, 0.09), k.shell, Vector3.ZERO, Vector2(0.55, 1.0), 0.03)
+	m.tube(Vector3(0, 0.48, 0.08), Vector3(0, 0.48, 0.6), 0.075, k.trim, 0.075, 12)
+	for side: float in [-1.0, 1.0]:
+		m.box(Vector3(side * 0.5, 0.23, 0.5), Vector3(0.2, 0.05, 0.14), k.glow, Vector3.ZERO, Vector2.ONE, 0.01)
+		m.tube(Vector3(side * 0.56, 0.2, 0.14), Vector3(side * 0.56, 0.24, 0.14), 0.05, k.trim, 0.05, 6)
+	m.tube(Vector3(1.2, 0.0, 0.3), Vector3(1.2, 1.25, 0.3), 0.045, k.frame, 0.04, 10)
+	m.part("Tongue", Vector3(0, 0, 0), "Body")
+	m.box(Vector3(0.1, 0.2, -0.95), Vector3(2.1, 0.1, 0.05), k.trim, Vector3(0, 0.07, 0), Vector2.ONE, 0.01)
+	m.tube(Vector3(0, 0.16, -1.0), Vector3(0, 0.16, 0.12), 0.035, k.trim, 0.035, 8)
+	m.part("Lever", Vector3(0, 0.48, 0.34), "Body")
+	m.ball(Vector3.ZERO, Vector3(0.14, 0.14, 0.11), k.frame, Vector3.ZERO, -1, 1, 12, 7)
+	m.tube(Vector3.ZERO, Vector3(0, 1.12, 0), 0.05, red, 0.036, 10)
+	m.tube(Vector3(0, 1.1, 0), Vector3(0, 1.38, 0), 0.052, k.frame, 0.052, 12)
+	m.tube(Vector3(0.06, 0.8, 0), Vector3(0.09, 1.3, 0), 0.014, k.trim, 0.014, 6)
+	m.tube(Vector3(0, 0.36, -0.1), Vector3(0, 0.36, 0.1), 0.2, k.shell, 0.2, 18)
+	m.part("Lantern", Vector3(1.2, 1.25, 0.3), "Body")
+	m.box(Vector3(0, 0.18, 0), Vector3(0.36, 0.36, 0.3), k.frame, Vector3.ZERO, Vector2(0.94, 0.94), 0.03)
+	m.box(Vector3(0, 0.41, 0), Vector3(0.44, 0.07, 0.38), k.frame, Vector3.ZERO, Vector2(0.6, 0.6), 0.02)
+	for side: float in [-1.0, 1.0]:
+		m.tube(Vector3(0, 0.18, side * 0.14), Vector3(0, 0.18, side * 0.175), 0.125, k.glow, 0.125, 18)
+		m.tube(Vector3(side * 0.17, 0.18, 0), Vector3(side * 0.2, 0.18, 0), 0.1, k.glow, 0.1, 16)
+	m.save(FOLDER + "track_switch.scn")
 
 
 ## Feldgenerator für Sabotageziele, gut 2 m hoch.

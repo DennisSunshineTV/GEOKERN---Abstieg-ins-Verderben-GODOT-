@@ -5,6 +5,7 @@ extends RefCounted
 ## Ein Eintrag je Kampfzone, in der Reihenfolge des Wegs:
 ## "kind" Aufgabe, "way" Ziel auf dem Hinweg, "goal" Ziel während der Aufgabe,
 ## "prompt" Beschriftung der Terminals, "count" Anzahl der Terminals oder Gegenstände,
+## "device" anderes Gerät statt des Pults (siehe [Terminal]),
 ## "skin" Aussehen der Ziele bei Sabotage (siehe [FieldGenerator]), "airborne" nur fliegende
 ## Gegner, "done" Meldung nach dem Abschluss.
 ## Level ohne Eintrag wechseln ihre Aufgaben selbst ab (siehe [LevelDirector]).
@@ -13,7 +14,7 @@ const LEVELS: Dictionary[int, Array] = {
 	5: [
 		{"kind": Encounter.Kind.CLEAR, "way": "Betritt die zerstörte Bahntrasse", "done": "Wartungsroboter ausgeschaltet"},
 		{"kind": Encounter.Kind.CLEAR, "way": "Klettere über die entgleisten Waggons", "done": "Bahnsteig gesichert"},
-		{"kind": Encounter.Kind.RESTORE, "way": "Erreiche die Weichenanlage", "goal": "Stelle die Weichen", "prompt": "Weiche stellen", "count": 3, "done": "Weichenanlage läuft wieder"},
+		{"kind": Encounter.Kind.RESTORE, "way": "Erreiche die Weichenanlage", "goal": "Stelle die Weichen", "prompt": "Weiche stellen", "device": &"track_switch", "count": 3, "done": "Weichenanlage läuft wieder"},
 		{"kind": Encounter.Kind.HACK, "way": "Öffne die Zufahrt zur Kommunikationsstation", "goal": "Schütze das Terminal, bis die Zufahrt offen ist", "prompt": "Zufahrt öffnen", "done": "Zufahrt geöffnet"},
 	],
 	6: [

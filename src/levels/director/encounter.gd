@@ -94,6 +94,7 @@ func _ready() -> void:
 			var terminal := Terminal.new()
 			if kind == Kind.IDENTIFY:
 				terminal.show_signal(index in forged)
+			terminal.device = step.get("device", &"")
 			terminal.prompt = step.get("prompt", "Hacken")
 			terminal.hold_time = 1.6
 			terminal.position = place - position
@@ -368,6 +369,8 @@ func _on_terminal_used(terminal: Terminal) -> void:
 		mistaken.emit()
 	elif kind == Kind.RESTORE or kind == Kind.IDENTIFY:
 		terminal.set_state(Terminal.DONE, false)
+		if terminal.device == &"track_switch":
+			Sound.play(&"step_heavy", terminal.global_position, 4.0)
 		Sound.play_ui(&"hack_done", -3.0)
 		_on_task_done(terminal)
 	elif not _is_hacking:
