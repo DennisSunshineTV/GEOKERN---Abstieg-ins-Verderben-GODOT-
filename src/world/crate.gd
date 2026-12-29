@@ -7,6 +7,8 @@ signal broken(crate: Crate)
 const MODEL := preload("res://src/world/models/crate.scn")
 
 var body_radius := 0.6
+## Kennung für [method SaveData.claim_loot].
+var loot_id := ""
 
 var _health := 24.0
 var _model: MachineModel

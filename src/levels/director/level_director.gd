@@ -327,6 +327,8 @@ func _win(at: Vector3, pause: float) -> void:
 
 
 func _pay_boss(at: Vector3) -> void:
+	if not _claim("boss"):
+		return
 	var cores := MAIN_BOSS_CORES if CampaignData.is_main_boss(number) else MINI_BOSS_CORES
 	pickups.scatter(Pickups.Kind.CORE, at, cores / 2)
 	_add_cores(cores - cores / 2)
@@ -635,7 +637,7 @@ func _place_pickups() -> void:
 	if is_boss_only:
 		return
 	for k in layout.cores.size():
-		if GameSession.progress == null or not GameSession.progress.run_shards.has(k):
+		if GameSession.progress == null or not GameSession.progress.has_shard(number, k):
 			pickups.add(Pickups.Kind.CORE, layout.cores[k], k)
 	for k in layout.data.size():
 		if GameSession.progress == null or not GameSession.progress.has_data_core(number, k):
@@ -643,8 +645,10 @@ func _place_pickups() -> void:
 
 
 func _place_props() -> void:
-	for item in layout.crates:
+	for k in layout.crates.size():
+		var item := layout.crates[k]
 		var crate := Crate.new()
+		crate.loot_id = "crate_%d" % k
 		crate.position = Vector3(item.x, item.y, item.z)
 		crate.rotation.y = item.w
 		crate.broken.connect(_on_crate_broken)
@@ -684,8 +688,8 @@ func _place_props() -> void:
 	for zone in path.debris:
 		add_child(DebrisFall.create(_to_point(zone), zone.w))
 	if not is_boss_only:
-		for spot in layout.patrols:
-			_place_patrol(spot)
+		for k in layout.patrols.size():
+			_place_patrol(k)
 	_gate = Barrier.wall(GATE_WIDTH, CHAPTER_COLORS[chapter])
 	_gate.position = Vector3(layout.gate.x, layout.gate.y, layout.gate.z)
 	_gate.rotation.y = layout.gate.w
@@ -696,9 +700,12 @@ static func _to_point(item: Vector4) -> Vector3:
 	return Vector3(item.x, item.y, item.z)
 
 
-func _place_patrol(spot: Vector3) -> void:
-	for type: GDScript in _pick_group(2.0 + threat * 0.08, false):
-		var enemy: Enemy = type.new()
+func _place_patrol(index: int) -> void:
+	var spot := layout.patrols[index]
+	var group := _pick_group(2.0 + threat * 0.08, false)
+	for k in group.size():
+		var enemy: Enemy = group[k].new()
+		enemy.loot_id = "patrol_%d_%d" % [index, k]
 		enemy.position = spot + Vector3(_random.randf_range(-1.2, 1.2), 0.2, _random.randf_range(-1.2, 1.2))
 		enemy.territory = Vector4(spot.x, spot.y, spot.z, 6.5)
 		add_child(enemy)
@@ -818,8 +825,9 @@ func _on_encounter_finished(encounter: Encounter) -> void:
 	active = null
 	Sound.play_music(&"explore", chapter)
 	Sound.play_ui(&"zone_clear", -3.0)
-	hud.toast(encounter.step.get("done", "Bereich gesichert"), "+%d Energiekerne" % _get_reward())
-	_add_cores(_get_reward())
+	var reward := _get_reward() if _claim("zone_%d" % encounter.number) else 0
+	hud.toast(encounter.step.get("done", "Bereich gesichert"), "+%d Energiekerne" % reward if reward > 0 else "")
+	_add_cores(reward)
 	level.player.combat.add_energy(50.0)
 	_drop_healing(level.player.global_position + Vector3(0, 1.5, 0), 1)
 	if encounter.number == encounters.size() - 1:
@@ -832,6 +840,12 @@ func _on_signal_mistaken() -> void:
 	hud.toast("Das war ein echtes Signal", "Die Anlage ruft Verstärkung")
 
 
+## True, wenn diese Quelle in der Kampagne noch keine Energiekerne hergegeben hat. Sonst
+## ließen sich mit jedem neuen Betreten des Levels beliebig viele sammeln.
+func _claim(source: String) -> bool:
+	return GameSession.progress == null or GameSession.progress.claim_loot(number, source)
+
+
 func _get_reward() -> int:
 	return 10 + roundi(threat)
 
@@ -840,7 +854,7 @@ func _on_enemy_defeated(enemy: Node3D) -> void:
 	if enemy is Boss:
 		return
 	var fallen := enemy as Enemy
-	if fallen.cores > 0 and not is_boss_only:
+	if fallen.cores > 0 and not is_boss_only and fallen.loot_id and _claim(fallen.loot_id):
 		pickups.scatter(Pickups.Kind.CORE, fallen.get_aim_position(), fallen.cores)
 	level.player.combat.add_energy(level.player.combat.kill_energy)
 	var ratio := level.player.health.get_ratio()
@@ -858,7 +872,7 @@ func _drop_healing(at: Vector3, count: int) -> void:
 
 
 func _on_crate_broken(crate: Crate) -> void:
-	if not is_boss_only:
+	if not is_boss_only and _claim(crate.loot_id):
 		pickups.scatter(Pickups.Kind.CORE, crate.get_aim_position(), 3 + level.player.crate_bonus)
 	if randf() < 0.25 * level.battle.difficulty.healing:
 		pickups.scatter(Pickups.Kind.HEALTH, crate.get_aim_position(), 1)
@@ -870,7 +884,7 @@ func _on_collected(kind: Pickups.Kind, index: int) -> void:
 			_add_cores(1)
 			# Kerne aus Gegnern und Kisten haben keine Nummer.
 			if index >= 0 and GameSession.progress:
-				GameSession.progress.collect_shard(number, index)
+				GameSession.progress.add_shard(number, index)
 		Pickups.Kind.DATA:
 			if GameSession.progress:
 				GameSession.progress.add_data_core(number, index)

@@ -9,6 +9,8 @@ const VERSION := 3
 const LEVEL_COUNT := 50
 ## Anteil eines Datenkerns am Fortschritt seines Levels.
 const DATA_CORE_PERCENT := 10
+## Eintrag in [member loot]: In diesem Level gibt es nichts mehr zu holen.
+const ALL_LOOT := "all"
 
 var difficulty := Difficulty.NORMAL
 var highest_unlocked_level := 1
@@ -27,9 +29,9 @@ var weapon := &""
 var data_cores: Dictionary[int, int] = {}
 ## Levelnummer -> Nummern der Kernsplitter, die dort schon einmal eingesammelt wurden.
 var shards: Dictionary[int, PackedInt32Array] = {}
-## Nummern der Kernsplitter, die im angefangenen Level schon eingesammelt sind. Nach dem Laden
-## liegen sie nicht noch einmal da. Beginnt das Level neu, ist die Liste leer.
-var run_shards := PackedInt32Array()
+## Levelnummer -> Quellen, die ihre Energiekerne schon hergegeben haben: Gegner, Kisten,
+## Kampfzonen und Boss. Jede zahlt nur einmal je Kampagne.
+var loot: Dictionary[int, PackedStringArray] = {}
 ## Letzter Rücksetzpunkt eines angefangenen Levels. Level 0 = keiner.
 var checkpoint_level := 0
 var checkpoint_index := -1
@@ -83,7 +85,6 @@ func complete_level(number: int, seconds: float, next := 0) -> void:
 		highest_unlocked_level = maxi(highest_unlocked_level, next)
 	last_played_level = next
 	is_campaign_finished = is_campaign_finished or number == LEVEL_COUNT
-	run_shards.clear()
 	clear_checkpoint()
 
 
@@ -120,11 +121,18 @@ func add_shard(level: int, index: int) -> void:
 		shards[level] = found
 
 
-## Im laufenden Level eingesammelt: zählt für immer und bleibt bis zum Neustart weg.
-func collect_shard(level: int, index: int) -> void:
-	add_shard(level, index)
-	if not run_shards.has(index):
-		run_shards.append(index)
+func has_shard(level: int, index: int) -> bool:
+	return shards.has(level) and shards[level].has(index)
+
+
+## Liefert true, wenn [param source] ihre Energiekerne noch nicht hergegeben hat, und merkt sie sich.
+func claim_loot(level: int, source: String) -> bool:
+	var claimed: PackedStringArray = loot.get(level, PackedStringArray())
+	if claimed.has(ALL_LOOT) or claimed.has(source):
+		return false
+	claimed.append(source)
+	loot[level] = claimed
+	return true
 
 
 func count_shards(level: int) -> int:
@@ -142,6 +150,9 @@ func to_dictionary() -> Dictionary:
 	var splinters := {}
 	for number in shards:
 		splinters[str(number)] = Array(shards[number])
+	var claimed := {}
+	for number in loot:
+		claimed[str(number)] = Array(loot[number])
 	var times := {}
 	for number in best_times:
 		times[str(number)] = best_times[number]
@@ -163,7 +174,7 @@ func to_dictionary() -> Dictionary:
 		"weapon": str(weapon),
 		"data_cores": found,
 		"shards": splinters,
-		"run_shards": Array(run_shards),
+		"loot": claimed,
 		"checkpoint_level": checkpoint_level,
 		"checkpoint_index": checkpoint_index,
 		"is_campaign_finished": is_campaign_finished,
@@ -220,22 +231,23 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 						data.add_shard(number, int(index))
 	data.checkpoint_level = clampi(_read_int(source, "checkpoint_level", 0), 0, LEVEL_COUNT)
 	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
-	data._read_run_shards(source.get("run_shards"))
+	data._read_loot(source.get("loot"))
 	data.is_campaign_finished = source.get("is_campaign_finished") == true
 	data.saved_at = maxi(_read_int(source, "saved_at", 0), 0)
 	data.slot = _read_int(source, "slot", -1)
 	return data
 
 
-## Ältere Stände kennen die Liste nicht. In einem noch nie geschafften Level stammen alle
-## gefundenen Splitter aus dem angefangenen Durchlauf, sonst lässt es sich nicht sagen.
-func _read_run_shards(source: Variant) -> void:
-	if source is Array:
-		for index: Variant in source:
-			if (index is float or index is int) and index >= 0:
-				run_shards.append(int(index))
-	elif checkpoint_level > 0 and not is_level_completed(checkpoint_level):
-		run_shards = shards.get(checkpoint_level, PackedInt32Array()).duplicate()
+## Ältere Stände kennen die Liste nicht. Dort gelten geschaffte Level als leer geräumt.
+func _read_loot(source: Variant) -> void:
+	if source is not Dictionary:
+		for number in best_times:
+			loot[number] = PackedStringArray([ALL_LOOT])
+		return
+	for key: Variant in source:
+		var number := str(key).to_int()
+		if number >= 1 and number <= LEVEL_COUNT and source[key] is Array:
+			loot[number] = PackedStringArray((source[key] as Array).map(func(entry: Variant) -> String: return str(entry)))
 
 
 ## Bis Version 2 hatte die Kampagne 20 Level mit vier Leveln je Kapitel.

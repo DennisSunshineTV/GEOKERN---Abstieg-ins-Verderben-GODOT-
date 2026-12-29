@@ -48,6 +48,8 @@ var _alive: Array[Enemy] = []
 var _queue: Array = []
 var _wave := -1
 var _next_spawn := 0.0
+## In diesem Versuch erschienene Gegner.
+var _spawned := 0
 var _time := 0.0
 var _task := 0.0
 var _is_hacking := false
@@ -119,6 +121,7 @@ func start() -> void:
 	_time = 0.0
 	_task = 0.0
 	_wave = -1
+	_spawned = 0
 	_task_done = kind in [Kind.CLEAR, Kind.REPEL]
 	_is_hacking = false
 	is_left = false
@@ -308,6 +311,10 @@ func _next_wave() -> void:
 
 func _spawn(type: GDScript) -> void:
 	var enemy: Enemy = type.new()
+	# Endloser Nachschub zahlt nicht, sonst ließe sich eine Aufgabe beliebig hinauszögern.
+	if _spawned < count_attackers():
+		enemy.loot_id = "enemy_%d_%d" % [number, _spawned]
+	_spawned += 1
 	var player := Battle.current.player.global_position
 	var options := Array(spot.spawns)
 	options.shuffle()

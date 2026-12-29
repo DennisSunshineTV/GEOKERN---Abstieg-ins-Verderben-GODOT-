@@ -26,6 +26,8 @@ var body_radius := 0.5
 var body_height := 1.6
 var aim_height := 0.9
 var cores := 2
+## Kennung für [method SaveData.claim_loot]. Ohne sie lässt der Gegner keine Kerne fallen.
+var loot_id := ""
 var is_flying := false
 ## Rückstoß wird hierdurch geteilt.
 var weight := 1.0
