@@ -64,7 +64,7 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 	var root := LevelEnvironment.new()
 	root.name = "Environment"
 	host.add_child(root)
-	_add_solids(root, geometry)
+	_add_solids(root, "Collision", geometry.solids)
 	await host.get_tree().physics_frame
 	await host.get_tree().physics_frame
 	if dress and path:
@@ -96,6 +96,8 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 		var toward: Vector3 = point[1] - point[0]
 		root.checkpoints.append(Transform3D(Basis(Vector3.UP, atan2(-toward.x, -toward.z)), point[0]))
 	root.cover_map = ImageTexture.create_from_image(lighting.bake_cover(cover_area, LOWEST))
+	if not geometry.barriers.is_empty():
+		_add_solids(root, "Barriers", geometry.barriers)
 	return root
 
 
@@ -144,10 +146,10 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 
 
 ## Ein Körper je Rasterfeld. Viele kleine Körper wären teurer als wenige große.
-func _add_solids(root: Node, geometry: LevelGeometry) -> void:
-	var group := _add_group(root, root, "Collision")
+func _add_solids(root: Node, title: String, solids: Array[LevelGeometry.Solid]) -> void:
+	var group := _add_group(root, root, title)
 	var bodies: Dictionary[Vector2i, StaticBody3D] = {}
-	for solid in geometry.solids:
+	for solid in solids:
 		var cell := Vector2i((Vector2(solid.transform.origin.x, solid.transform.origin.z)
 				/ LevelGeometry.CHUNK).floor())
 		if not bodies.has(cell):

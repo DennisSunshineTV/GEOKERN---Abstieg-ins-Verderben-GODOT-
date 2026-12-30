@@ -70,5 +70,28 @@ func _get_half_width(z: int) -> int:
 	return int(sqrt(maxf(33.0 * 33.0 - pow(z + 322.0, 2.0), 1.0)))
 
 
+func test_player_stays_inside() -> void:
+	var places: Dictionary[Vector3i, bool] = {}
+	for point in _find_ways_out(_is_inside):
+		places[Vector3i((point / 4.0).round() * 4.0)] = true
+	check(places.is_empty(), "Auswege aus dem Gelände bei %s" % [places.keys()])
+
+
+## Vorplatz ohne die Rückseite des Gebäudes links, Halle, Rotunde, Hof, Tor und Arena.
+func _is_inside(point: Vector3) -> bool:
+	var x := absf(point.x)
+	if point.y < -1.0:
+		return false
+	if point.z > -93.0:
+		return point.x < 30.6 and point.z < 18.0 and point.x > (-27.2 if point.z < -26.0 else -14.0)
+	if Vector2(x, point.z + 146.0).length() < 28.3:
+		return true
+	if point.z > -172.0:
+		return x < 8.0
+	if point.z > -268.0:
+		return x < 24.9
+	return (x < 8.6 and point.z > -292.0) or Vector2(x, point.z + 322.0).length() < 35.3
+
+
 func test_checkpoints_are_safe() -> void:
 	await _check_checkpoints(3)

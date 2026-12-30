@@ -66,6 +66,8 @@ var chunks: Dictionary[Vector3i, Chunk] = {}
 var faces: Array[Face] = []
 var lamps: Array[Lamp] = []
 var solids: Array[Solid] = []
+## Unsichtbare Sperren. Sie kommen erst nach der Lichtberechnung dazu und werfen keinen Schatten.
+var barriers: Array[Solid] = []
 var tint := Color.WHITE
 ## Solange true, zählt alles Gebaute zu den Kleinteilen.
 var is_detail := false
@@ -675,6 +677,12 @@ func add_box_solid(center: Vector3, size: Vector3) -> void:
 		_box_shapes[key] = BoxShape3D.new()
 		_box_shapes[key].size = key
 	_add_solid(_transform * Transform3D(Basis.IDENTITY, center), _box_shapes[key])
+
+
+## Unsichtbare Sperre am Rand des Geländes.
+func add_barrier(center: Vector3, size: Vector3) -> void:
+	add_box_solid(center, size)
+	barriers.append(solids.pop_back())
 
 
 func add_convex_solid(points: PackedVector3Array) -> void:

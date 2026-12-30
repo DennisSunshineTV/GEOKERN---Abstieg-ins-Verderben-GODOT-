@@ -146,7 +146,7 @@ Umgebungen entstehen aus Code und werden fertig gebacken, wie das Mesh der Figur
 | `LevelLabs` | Labortiefen: Archivtürme, Relaisturm, Energieröhren, Pressen, Kühlanlage, gespaltenes Tor |
 | `LevelReactor` | Umfeld der Maschine: gebrochene Ringe, Segmentarena, Kühltanks, Datensäulen, Reaktortor, Randmauern |
 | `LevelPlan`, `LevelRoute` | Level 5–10 und ab 15: bauen die Strecke Stück für Stück und zeichnen den Laufweg mit auf |
-| `LevelGeometry` | Sammelt Flächen, Kollision und Lampen |
+| `LevelGeometry` | Sammelt Flächen, Kollision und Lampen. `add_barrier()` setzt unsichtbare Sperren am Rand, die kein Licht schlucken |
 | `LevelLighting` | Berechnet Lampenlicht, sichtbaren Himmel und Nässe je Vertex |
 | `LevelOverlaps` | Gibt aufeinander liegenden Flächen einen Vorrang, damit nichts flackert |
 | `LevelBaker` | Macht daraus `level_01_environment.scn` |

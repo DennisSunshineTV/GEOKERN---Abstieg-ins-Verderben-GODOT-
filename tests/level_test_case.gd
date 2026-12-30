@@ -115,6 +115,62 @@ static func find_pits(path: LevelPath, space: PhysicsDirectSpaceState3D, max_fal
 	return pits
 
 
+## Sucht vom Startpunkt aus alle Stellen, an denen die Figur laufend, springend oder
+## kletternd das Gelände verlässt. [param is_inside] bekommt einen Punkt und sagt, ob er
+## noch zum Gelände gehört.
+func _find_ways_out(is_inside: Callable) -> PackedVector3Array:
+	const CELL := 0.5
+	const JUMP := 1.4
+	const DROP := 16.0
+	const LIFT := 0.04
+	var space := _level.get_world_3d().direct_space_state
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.28
+	shape.height = 1.76
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 1
+	var middle := Vector3.UP * (shape.height * 0.5 + LIFT)
+	var cast := func(from: Vector3, motion: Vector3) -> float:
+		query.transform.origin = from + middle
+		query.motion = motion
+		return space.cast_motion(query)[0]
+	# Schritte und Sprünge in acht Richtungen
+	var moves: Array[Vector3] = []
+	for x in [-1, 0, 1]:
+		for z in [-1, 0, 1]:
+			if x == 0 and z == 0:
+				continue
+			for steps: int in ([1, 4, 7] if x == 0 or z == 0 else [1, 3, 5]):
+				moves.append(Vector3(x, 0, z) * CELL * steps)
+	var open: Array[Vector3] = [_player.position]
+	var seen: Dictionary[Vector3i, bool] = {}
+	var exits := PackedVector3Array()
+	while not open.is_empty():
+		var from: Vector3 = open.pop_back()
+		var top: Vector3 = from + Vector3.UP * JUMP * cast.call(from, Vector3.UP * JUMP)
+		for move in moves:
+			if cast.call(top, move) < 1.0:
+				continue
+			var above := top + move
+			var share: float = cast.call(above, Vector3.DOWN * DROP)
+			var spot := above + Vector3.DOWN * DROP * share
+			var key := Vector3i((spot / CELL).round())
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if not is_inside.call(spot):
+				exits.append(from)
+				continue
+			# Auf steilem Fels findet die Figur keinen Halt.
+			query.transform.origin = spot + middle + Vector3.DOWN * (LIFT + 0.05)
+			var rest := space.get_rest_info(query)
+			if rest.is_empty() or rest.normal.y > 0.6:
+				open.append(spot)
+	check(seen.size() > 1000, "Die Suche nach Auswegen kam nur an %d Stellen" % seen.size())
+	return exits
+
+
 ## Liefert false, wenn der Weg versperrt ist oder die Figur unter [param lowest] fällt.
 func _walk(points: Array[Vector2], lowest := -1.0, stop := true) -> bool:
 	Input.action_press(InputActions.MOVE_FORWARD)

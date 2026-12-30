@@ -54,6 +54,7 @@ func build(geometry: LevelGeometry, baker: LevelBaker) -> void:
 	_courtyard()
 	_gate()
 	_arena()
+	_enclosure()
 	_skyline()
 	_wilderness()
 
@@ -616,6 +617,43 @@ func _arena() -> void:
 	g.pop()
 
 
+# --- Umfassung ---------------------------------------------------------------
+
+## Schließt das Gelände. Niemand soll hinter die Kulisse oder an den Rand des Bodens kommen.
+func _enclosure() -> void:
+	# Beiderseits des eingestürzten Tunnels bis an Gebäude und Ostmauer
+	_wall([Vector3(-13.6, 0, -0.6), Vector3(-13.6, 0, 14.5), Vector3(-10.8, 0, 14.5)])
+	_wall([Vector3(10.8, 0, 14.5), Vector3(30, 0, 14.5), Vector3(30, 0, 5.8)])
+	# Zwischen den Gebäuden links
+	_wall([Vector3(-13.6, 0, -26.4), Vector3(-27.2, 0, -26.4)])
+	_wall([Vector3(-26.8, 0, -84.6), Vector3(-26.8, 0, -93.2)])
+	# Über die Ostmauer führt auch von Kisten und Autos aus kein Weg.
+	g.add_barrier(Vector3(30, 10, -43.2), Vector3(0.4, 12, 100))
+	for side: float in [-1.0, 1.0]:
+		# Unter den Fenstern des Hauptgebäudes endet der Boden.
+		g.add_barrier(Vector3(side * 21.5, 3, -92.5), Vector3(29, 6, 0.9))
+		# Ecken des Hofs
+		g.box(Surface.CONCRETE, Vector3(side * 24, 5, -175.2), Vector3(1.6, 10, 5.6), 0.08, true)
+		g.box(Surface.CONCRETE, Vector3(side * 24, 5, -267.2), Vector3(1.6, 10, 2.4), 0.08, true)
+		# Vom Tor bis an die Ringmauer der Arena
+		g.box(Surface.CONCRETE, Vector3(side * 8.1, 2.4, -287.2), Vector3(2.4, 4.8, 2.8), 0.1, true, LIGHT)
+		g.add_barrier(Vector3(side * 8.1, 7.2, -287.2), Vector3(2.4, 4.8, 2.8))
+
+
+## Mauer wie an der Ostseite entlang der Punkte. Darüber sperrt sie unsichtbar weiter.
+func _wall(points: PackedVector3Array) -> void:
+	for k in points.size() - 1:
+		var way := points[k + 1] - points[k]
+		var length := way.length()
+		g.push((points[k] + points[k + 1]) * 0.5, atan2(way.x, way.z))
+		g.box(Surface.CONCRETE, Vector3(0, 2.0, 0), Vector3(0.9, 4.0, length), 0.08, true)
+		g.add_barrier(Vector3(0, 10, 0), Vector3(0.4, 12, length))
+		var count := maxi(roundi(length / 7.0), 1)
+		for i in range(0 if k == 0 else 1, count + 1):
+			g.box(Surface.CONCRETE, Vector3(0, 2.4, length * (float(i) / count - 0.5)), Vector3(1.5, 4.8, 1.0), 0.1, true, LIGHT)
+		g.pop()
+
+
 # --- Kulisse -----------------------------------------------------------------
 
 func _skyline() -> void:
@@ -691,3 +729,9 @@ func _wilderness() -> void:
 	nature.hang(Vector3(-26, 8.6, -43.8), Vector3(0, 9.2, -49.4), Vector3(0.2, 0, 1), 4.2, 0.8)
 	nature.hang(Vector3(9.5, 9.7, -51.4), Vector3(36, 10.2, -57.4), Vector3(0.2, 0, 1), 5.0, 0.9)
 	nature.hang(Vector3(-9, 6.0, -89.0), Vector3(9, 6.0, -89.0), Vector3.BACK, 1.8, 0.6)
+	# Umfassungsmauern
+	nature.ivy(Vector3(-13.1, 0, 14), Vector3(-13.1, 0, 0), 4.6, Vector3.RIGHT, 0.85)
+	nature.ivy(Vector3(29.5, 0, 6), Vector3(29.5, 0, 14), 4.6, Vector3.LEFT, 0.9)
+	nature.ivy(Vector3(11.5, 0, 14.0), Vector3(29.5, 0, 14.0), 4.6, Vector3.FORWARD, 0.85)
+	nature.ivy(Vector3(-26.5, 0, -26.9), Vector3(-14, 0, -26.9), 4.6, Vector3.FORWARD, 0.8)
+	nature.ivy(Vector3(-26.3, 0, -85), Vector3(-26.3, 0, -92), 4.6, Vector3.RIGHT, 0.85)
