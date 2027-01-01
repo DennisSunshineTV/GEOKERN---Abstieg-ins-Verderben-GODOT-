@@ -58,6 +58,9 @@ func _exit_tree() -> void:
 
 
 func _fight() -> void:
+	if phase == 2:
+		for k in 3:
+			await impulse("Muzzle")
 	match randi() % 4:
 		0:
 			await _step_hunt(3 + phase)

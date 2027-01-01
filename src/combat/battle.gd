@@ -75,7 +75,8 @@ func explode(team: Hit.Team, center: Vector3, radius: float, damage: float, colo
 
 
 ## Trifft alle Gegner des Teams im Umkreis. Wände schützen.
-func hurt_sphere(team: Hit.Team, center: Vector3, radius: float, damage: float, force: float) -> void:
+## Fliegende Gegner über der Höhe [param ceiling] bleiben verschont.
+func hurt_sphere(team: Hit.Team, center: Vector3, radius: float, damage: float, force: float, ceiling := INF) -> void:
 	if team != Hit.Team.PLAYER:
 		var body := player.global_position + Vector3.UP * 0.9
 		var gap := body.distance_to(center) - 0.4
@@ -88,6 +89,8 @@ func hurt_sphere(team: Hit.Team, center: Vector3, radius: float, damage: float, 
 			continue
 		var aim: Vector3 = target.get_aim_position()
 		var gap := aim.distance_to(center) - float(target.get(&"body_radius"))
+		if target.get(&"is_flying") and aim.y - float(target.get(&"body_radius")) > ceiling:
+			continue
 		if gap < radius and not is_blocked(center, aim):
 			_hurt_at(target, team, aim, center, maxf(gap, 0.0) / radius, damage, force)
 

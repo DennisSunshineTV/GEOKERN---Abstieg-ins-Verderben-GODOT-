@@ -161,6 +161,11 @@ func _drop_echoes() -> void:
 
 func _fight() -> void:
 	await _shuffle()
+	# Nichts davon kommt aus seinem Körper, sonst wäre der Echte sofort zu erkennen.
+	if phase == 1:
+		await minefield(7, 6.0)
+	elif phase == 2:
+		await encircle(2)
 	var until := _time + 13.0
 	var limit := _get_timed_damage(0.085)
 	_found = 0.0

@@ -123,6 +123,12 @@ func test_player_does_not_sink_into_walls() -> void:
 		check(end.x > -12.75, "Arkaden bei z %.0f: Figur steht bei x %.2f" % [z, end.x])
 
 
+func test_trees_are_solid() -> void:
+	for tree: Vector2 in [Vector2(15.5, -2.0), Vector2(22.5, -17.0), Vector2(17.0, -74.0), Vector2(18.0, -236.0)]:
+		var end := await _press_against(Vector3(tree.x + 1.6, 0.1, tree.y))
+		check(end.x > tree.x + 0.2, "Baum bei %s: Figur steht bei x %.2f" % [tree, end.x])
+
+
 ## Läuft von dort eine Weile nach Westen. Liefert, wie weit die Figur kam.
 func _press_against(from: Vector3) -> Vector3:
 	_player.teleport(Transform3D(Basis.IDENTITY, from))

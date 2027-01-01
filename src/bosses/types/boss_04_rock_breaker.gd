@@ -1,5 +1,6 @@
 extends SpiderBoss
-## Level 4: Felsbrecher. Träge, aber seine Pranke erreicht die halbe Arena.
+## Level 4: Felsbrecher. Träge, aber seine Pranke erreicht die halbe Arena. Jeder Schlag
+## schickt Druckwellen über den Boden, die man überspringt.
 
 var _claw: Limb
 var _claw_goal := Vector3(1.0, 2.6, -5.0)
@@ -34,8 +35,14 @@ func _calm() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		for turn: float in [-0.45, 0.0, 0.45]:
+			eruption(_on_ground(global_position), 9, 1.9, 16.0, 0.0, turn)
+		await track(1.5)
+	elif phase == 2:
+		await encircle(2)
 	await approach(9.0, 2.0)
-	for k in 2 + phase:
+	for k in 2 + mini(phase, 1):
 		await _smash()
 	await track(0.6)
 	match randi() % 3:
@@ -69,8 +76,10 @@ func _smash() -> void:
 	lean = -0.12
 	await wait(0.14)
 	Battle.current.hurt_sphere(Hit.Team.ENEMY, at + Vector3.UP * 0.5, 3.2, 27.0, 12.0)
-	quake(at, 14.0, 11.0)
-	await wait(0.45)
+	# Eine Welle mehr je Phase, mit genug Abstand für je einen Sprung.
+	for k in 1 + phase:
+		quake(at, 14.0, 9.5)
+		await wait(0.8)
 	lean = 0.0
 
 

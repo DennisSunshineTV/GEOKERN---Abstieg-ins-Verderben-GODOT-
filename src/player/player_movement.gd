@@ -6,6 +6,7 @@ extends Resource
 @export var run_speed := 5.3
 @export var sprint_speed := 6.8
 @export var aim_speed := 3.6
+@export var sneak_speed := 2.4
 @export var acceleration := 52.0
 @export var deceleration := 46.0
 ## Greift beim Umkehren der Laufrichtung.

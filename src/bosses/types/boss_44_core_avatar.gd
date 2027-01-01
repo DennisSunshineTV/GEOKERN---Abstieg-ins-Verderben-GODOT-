@@ -50,6 +50,8 @@ func _enter_phase() -> void:
 
 
 func _fight() -> void:
+	if phase == 2:
+		await leap_to_player(8.0, 0.95, 4.0, 25.0)
 	await _hunt()
 	if phase > 0:
 		await stomp(phase + 1, 18.0)

@@ -142,6 +142,11 @@ func _calm() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		await encircle(2)
+	elif phase == 2:
+		await strike_lanes(2)
+		await encircle(2)
 	await _hunt()
 	await _rivets(2 + phase)
 	if phase > 0:

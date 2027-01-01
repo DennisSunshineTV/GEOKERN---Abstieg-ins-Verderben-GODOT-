@@ -38,6 +38,8 @@ func _get_toughness() -> float:
 
 func _fight() -> void:
 	await approach(12.0, 1.8)
+	if phase == 2:
+		await encircle(2)
 	await missiles(["PodLMuzzle", "PodRMuzzle"], 6 + phase * 2)
 	await track(0.7)
 	await volley(["GunLMuzzle", "GunRMuzzle"], 12 + phase * 4, 0.13, 25.0, 9.0, 0.05, 0.18)

@@ -74,6 +74,8 @@ func _die() -> void:
 
 func _fight() -> void:
 	_set_mirroring(true)
+	if phase > 0:
+		await strike_lanes(phase)
 	for k in 2 + mini(phase, 1):
 		match randi() % 5:
 			0:

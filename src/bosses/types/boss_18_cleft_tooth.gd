@@ -55,6 +55,11 @@ func _die() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		await leap_to_player(6.0, 0.9, 3.6, 22.0)
+	elif phase == 2:
+		await leap_to_player(6.0, 0.85, 3.6, 22.0)
+		await strike_lanes(2)
 	await approach(10.0, 1.4)
 	match randi() % 3:
 		0:

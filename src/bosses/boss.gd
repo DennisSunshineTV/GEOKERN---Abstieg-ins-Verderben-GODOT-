@@ -4,11 +4,17 @@ extends Enemy
 ## Angriffen. Minibosse halten weniger aus.
 ##
 ## Treffer zählen nur auf [HitZone]n. Panzerteile dämpfen, Schwachstellen verstärken.
-## Unterklassen beschreiben ihren Kampf in [method _fight] als Folge von Angriffen.
+## Unterklassen beschreiben ihren Kampf in [method _fight] als Folge von Angriffen. Phase 2
+## und Phase 3 bringen dort jeweils eigene Angriffe dazu, nicht nur mehr vom Gleichen.
 
 signal phase_changed(phase: int)
 
 const PHASE_LIMITS: Array[float] = [0.66, 0.33]
+## Je Phase: Stärke von Schüssen, Einschlägen und Druckwellen, Tempo der Schüsse und die
+## Atempause nach jeder Runde. Die erste Phase ist leicht, die letzte fordert.
+const PHASE_POWER: Array[float] = [0.95, 0.95, 1.05]
+const PHASE_SHOT_SPEED: Array[float] = [0.92, 1.0, 1.06]
+const PHASE_REST: Array[float] = [0.7, 0.3, 0.0]
 ## Lebenspunkte im Vergleich: Miniboss, Hauptboss.
 const MINI_HEALTH := 0.55
 const MAIN_HEALTH := 1.15
@@ -259,7 +265,7 @@ func spiral(muzzle: String, arms: int, seconds: float, interval := 0.11, shot_sp
 ## Druckwelle über den Boden.
 func quake(at: Vector3, damage := 16.0, wave_speed := 13.0) -> void:
 	at.y = arena.y
-	GroundWave.spawn(at, wave_speed, arena_radius * 1.1, damage, glow)
+	GroundWave.spawn(at, wave_speed, arena_radius * 1.1, damage * PHASE_POWER[phase], glow)
 	Battle.current.effects.debris(at + Vector3.UP * 0.3, Color(0.3, 0.29, 0.28), 1.6)
 	Battle.current.effects.smoke(at + Vector3.UP * 0.5, 3.0, Color(0.3, 0.28, 0.27, 0.6))
 	Battle.current.shake_at(at, 0.55)
@@ -270,7 +276,7 @@ func quake(at: Vector3, damage := 16.0, wave_speed := 13.0) -> void:
 func strike(at: Vector3, radius: float, delay: float, damage := 20.0, fire := 0.0) -> void:
 	at = _on_ground(at)
 	Battle.current.effects.mark(at, radius, delay, glow)
-	get_tree().create_timer(delay, false, true).timeout.connect(_land_strike.bind(at, radius, damage, fire))
+	get_tree().create_timer(delay, false, true).timeout.connect(_land_strike.bind(at, radius, damage * PHASE_POWER[phase], fire))
 
 
 ## Einschläge rund um die Figur, einer davon immer genau auf ihr.
@@ -295,6 +301,55 @@ func eruption(from: Vector3, steps := 9, radius := 1.9, damage := 18.0, fire := 
 		if Vector2(spot.x - arena.x, spot.z - arena.z).length() < arena_radius:
 			strike(spot, radius, 0.55, damage, fire)
 		await wait(0.1)
+
+
+## Umzingelt die Figur mit Einschlägen. Eine Lücke bleibt frei, sie zeigt zur Mitte der Arena
+## oder dicht daran vorbei.
+func encircle(rounds := 1, damage := 18.0, delay := 1.35, fire := 0.0) -> void:
+	for k in rounds:
+		var center := _in_arena(get_player_position())
+		var inward := (arena - center) * Vector3(1, 0, 1)
+		var way := inward.normalized() if inward.length() > 2.0 else get_player_direction()
+		way = way.rotated(Vector3.UP, randf_range(-0.6, 0.6))
+		strike(center, 2.2, delay, damage, fire)
+		for slot in range(1, 7):
+			var spot := center + way.rotated(Vector3.UP, TAU * slot / 7.0) * 4.6
+			if Vector2(spot.x - arena.x, spot.z - arena.z).length() < arena_radius:
+				strike(spot, 2.2, delay, damage, fire)
+		await _aim_for(delay + 0.25)
+
+
+## Bahnen aus Einschlägen quer durch die Arena. Dazwischen ist man sicher. Jede Welle
+## läuft quer zur vorigen.
+func strike_lanes(waves := 1, damage := 17.0, fire := 0.0) -> void:
+	var along := get_player_direction()
+	for wave in waves:
+		var across := along.cross(Vector3.UP)
+		var center := get_player_position()
+		for step in range(-3, 4):
+			for lane in range(-1, 2):
+				var spot := center + along * step * 3.3 + across * lane * 7.0
+				if Vector2(spot.x - arena.x, spot.z - arena.z).length() < arena_radius:
+					strike(spot, 1.9, 1.15, damage, fire)
+			await wait(0.06)
+		await _aim_for(0.95)
+		along = across
+
+
+## Breite Wand aus Geschossen mit einer Lücke, durch die man hindurchläuft.
+func shot_wall(waves := 2, shot_speed := 11.0, damage := 10.0, interval := 1.1) -> void:
+	for wave in waves:
+		var way := get_player_direction()
+		var across := way.cross(Vector3.UP)
+		var gap := randi_range(-3, 2)
+		var from := global_position + way * (body_radius + 1.0)
+		from.y = arena.y + 1.0
+		for k in range(-8, 9):
+			if k < gap or k > gap + 2:
+				_fire(from + across * k * 1.25, way * shot_speed, damage, 0.24)
+		Sound.play(&"enemy_burst", from, -2.0, 0.08)
+		Battle.current.effects.flare(from, 1.8, glow, 0.16)
+		await _aim_for(interval)
 
 
 ## Suchende Raketen. Sie drehen träge und lassen sich ausrollen oder abhängen.
@@ -476,6 +531,7 @@ func _run() -> void:
 		is_invulnerable = false
 	while true:
 		await _fight()
+		await wait(PHASE_REST[phase])
 		await ticked
 
 
@@ -502,7 +558,8 @@ func _aim_for(seconds: float) -> void:
 
 func _fire(from: Vector3, shot_velocity: Vector3, damage: float, size: float) -> Projectiles.Shot:
 	var shot := Battle.current.projectiles.fire(Hit.Team.ENEMY, from,
-			shot_velocity * Battle.current.difficulty.enemy_speed, damage, size, glow)
+			shot_velocity * Battle.current.difficulty.enemy_speed * PHASE_SHOT_SPEED[phase],
+			damage * PHASE_POWER[phase], size, glow)
 	shot.life = 7.0
 	shot.force = 3.0
 	return shot

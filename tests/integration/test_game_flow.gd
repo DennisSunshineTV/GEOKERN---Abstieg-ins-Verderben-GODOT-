@@ -8,6 +8,7 @@ const TIMEOUT_MS := 15000
 func before_each() -> void:
 	# Die echte Maus über dem Testfenster würde sonst Menüpunkte auswählen.
 	get_window().mouse_passthrough = true
+	PauseMenu.pauses_in_background = false
 	for file in DirAccess.get_files_at(SaveService.directory):
 		DirAccess.remove_absolute(SaveService.directory.path_join(file))
 	SaveService.delete_campaign()
@@ -633,7 +634,7 @@ func test_story_from_main_menu() -> void:
 	check_equal(_focus_name(), "Back", "Die Auswahl bleibt auf Zurück")
 	var weapons := page._pages[3].find_children("", "WeaponCard", true, false).map(func(card: WeaponCard) -> StringName: return card._weapon.id)
 	check_equal(weapons.size(), PlayerCombat.WEAPONS.size(), "Jede Waffe hat ihre Karte")
-	check_equal(weapons.slice(0, 3), [&"shotgun", &"pulse_rifle", &"scattergun"], "Die Shotgun steht ganz oben")
+	check_equal(weapons.slice(0, 3), [&"pulse_rifle", &"shotgun", &"scattergun"], "Das Impulsgewehr steht ganz oben")
 	await _press(JOY_BUTTON_A)
 	check_equal(_focus_name(), "StoryButton", "Zurück zum Menüpunkt")
 

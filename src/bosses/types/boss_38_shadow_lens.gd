@@ -104,6 +104,10 @@ func _fight() -> void:
 	if _is_blinded:
 		await _reel()
 		await _slink()
+	if phase == 1:
+		await encircle(1)
+	elif phase == 2:
+		await spiral("Muzzle", 3, 2.4)
 	for k in 1 + mini(phase, 1):
 		await _stalk(1.6 + randf())
 		if randi() % 3 == 0:

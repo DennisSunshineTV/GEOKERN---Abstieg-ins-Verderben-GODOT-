@@ -44,6 +44,10 @@ func _calm() -> void:
 
 func _fight() -> void:
 	await approach(12.0, 1.0)
+	if phase == 1:
+		await encircle(1)
+	elif phase == 2:
+		await leap_to_player(7.0, 0.95, 3.8, 24.0)
 	match randi() % 3:
 		0:
 			await _lighthouse(3 + mini(phase, 1), 3.4)

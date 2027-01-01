@@ -221,9 +221,9 @@ func test_bigger_magazine_and_battery_fill_up() -> void:
 ## Sieben Schuss mit langer Pause dazwischen, danach muss nachgeladen werden.
 func test_shotgun_fires_slowly_and_holds_seven() -> void:
 	var combat := _player.combat
-	combat.setup(1)
+	combat.setup(1, &"shotgun")
 	await _wait(60)
-	check_equal(combat.weapon.id, &"shotgun", "Die erste Waffe")
+	check_equal(combat.weapon.id, &"shotgun", "Die Shotgun ist in der Hand")
 	check_equal(combat.get_ammo(), 7, "Sieben Schuss")
 	var shots: Array[int] = []
 	combat.fired.connect(func(_weapon: WeaponData) -> void: shots.append(Engine.get_physics_frames()))
@@ -243,8 +243,7 @@ func test_shotgun_fires_slowly_and_holds_seven() -> void:
 ## Eine einzelne Kugel, aus der Nähe sehr stark, weiter weg ohne jede Wirkung.
 func test_shotgun_is_strong_at_close_range() -> void:
 	var combat := _player.combat
-	combat.setup(1)
-	combat.select_weapon(0)
+	combat.setup(1, &"shotgun")
 	var dummy := Dummy.new()
 	dummy.collision_layer = Projectiles.ENEMIES
 	var shape := CollisionShape3D.new()
@@ -283,30 +282,29 @@ func test_shotgun_is_strong_at_close_range() -> void:
 	# Noch weiter: Das Impulsgewehr trifft dasselbe Ziel, die Shotgun nicht.
 	dummy.hits.clear()
 	dummy.global_position += ahead * 10.0
-	for index: int in [0, 1]:
+	for index: int in [1, 0]:
 		combat.select_weapon(index)
 		await _wait(150)
 		Input.action_press(InputActions.FIRE)
 		await combat.fired
 		Input.action_release(InputActions.FIRE)
 		await _wait(60)
-		if index == 0:
+		if index == 1:
 			check(dummy.hits.is_empty(), "Auf 18 m macht die Shotgun keinen Schaden: %s" % [dummy.hits])
 		else:
 			check(not dummy.hits.is_empty(), "Das Impulsgewehr reicht so weit")
 	var shot := Projectiles.Shot.new()
 	shot.damage = 110.0
-	shot.weapon = PlayerCombat.WEAPONS[1]
-	check_close(shot.get_damage(Vector3(0, 0, 50)), 110.0, "Andere Waffen treffen überall gleich")
 	shot.weapon = PlayerCombat.WEAPONS[0]
+	check_close(shot.get_damage(Vector3(0, 0, 50)), 110.0, "Andere Waffen treffen überall gleich")
+	shot.weapon = PlayerCombat.WEAPONS[1]
 	for step: Array in [[1.0, 110.0], [4.0, 88.0], [7.0, 66.0], [10.0, 44.0], [13.0, 22.0], [15.1, 0.0], [35.0, 0.0]]:
 		check_close(shot.get_damage(Vector3(0, 0, step[0])), step[1], "Schaden auf %d m" % step[0])
 
 
 func test_shotgun_upgrades() -> void:
 	var combat := _player.combat
-	combat.setup(1)
-	combat.select_weapon(0)
+	combat.setup(1, &"shotgun")
 	await _wait(60)
 	var progress := SaveData.new()
 	Upgrades.apply(_player, progress)
@@ -317,7 +315,7 @@ func test_shotgun_upgrades() -> void:
 	Upgrades.apply(_player, progress)
 	check_close(combat._get_damage(), 176.0, "Vier Stufen Schaden")
 	check_close(combat._get_fire_interval(), 0.7, "Drei Stufen Schnellrepetierer")
-	combat.select_weapon(1)
+	combat.select_weapon(0)
 	await _wait(150)
 	check_close(combat._get_damage(), 11.0, "Das Impulsgewehr bleibt davon unberührt")
 	check_close(combat._get_fire_interval(), 0.115, "Auch seine Feuerrate")
@@ -327,8 +325,8 @@ func test_number_keys_pick_the_weapon() -> void:
 	var combat := _player.combat
 	check_equal(InputActions.WEAPON_SLOTS.size(), PlayerCombat.WEAPONS.size(), "Jede Waffe hat eine Zahl")
 	combat.setup(1)
-	check_equal(combat.weapon.id, &"shotgun", "Es beginnt mit der Shotgun")
-	for step: Array in [[KEY_2, &"pulse_rifle"], [KEY_1, &"shotgun"], [KEY_3, &"shotgun"], [KEY_2, &"pulse_rifle"], [KEY_1, &"shotgun"]]:
+	check_equal(combat.weapon.id, &"pulse_rifle", "Es beginnt mit dem Impulsgewehr")
+	for step: Array in [[KEY_2, &"shotgun"], [KEY_1, &"pulse_rifle"], [KEY_3, &"pulse_rifle"], [KEY_2, &"shotgun"], [KEY_1, &"pulse_rifle"]]:
 		await _press_key(step[0])
 		await _wait(130)
 		check_equal(combat.weapon.id, step[1], "Taste %s" % OS.get_keycode_string(step[0]))
@@ -450,6 +448,69 @@ func _press_key(key: int) -> void:
 func _wait(frames: int) -> void:
 	for k in frames:
 		await get_tree().physics_frame
+
+
+func test_shockwave_spares_high_flyers() -> void:
+	for height: float in [2.8, 0.6]:
+		var drone := DroneEnemy.new()
+		drone.position = _player.global_position + Vector3(0, height, -2.0)
+		_level.add_child(drone)
+		drone.health.setup(1000.0)
+		drone._spawn = Enemy.SPAWN_TIME
+		await _wait(2)
+		_player.combat.energy = _player.combat.max_energy
+		_player.combat.use_shockwave()
+		check_equal(drone.health.health < 1000.0, height < 1.0, "Drohne in %.1f m Höhe" % height)
+		drone.queue_free()
+		await _wait(2)
+
+
+## Bei hoher Bildrate wächst der Ring je Bild nur wenig. Er darf deshalb nicht verschwinden.
+func test_ground_wave_survives_high_frame_rates() -> void:
+	for fps: int in [30, 60, 144, 500]:
+		for inward: bool in [false, true]:
+			var at := _player.global_position + Vector3(0, 0, -60)
+			var wave := GroundWave.spawn_inward(at, 9.5, 20.0, 1.0, Color.WHITE) if inward else GroundWave.spawn(at, 9.5, 20.0, 1.0, Color.WHITE)
+			wave.set_process(false)
+			var time := 0.0
+			while not wave.is_queued_for_deletion() and time < 5.0:
+				wave._process(1.0 / fps)
+				time += 1.0 / fps
+			check(time > 1.5 and time < 3.0, "Welle bei %d Bildern je Sekunde läuft %.2f s" % [fps, time])
+
+
+## Treffer laden die Druckwelle mit keiner Waffe auf, auch voll ausgebaut nicht.
+func test_hits_do_not_charge_the_shockwave() -> void:
+	var progress := SaveData.new()
+	for id in Upgrades.ENTRIES:
+		progress.upgrades[id] = Upgrades.ENTRIES[id].max
+	Upgrades.apply(_player, progress)
+	var combat := _player.combat
+	combat.energy_rate = 0.0
+	combat.energy = 10.0
+	var drone := DroneEnemy.new()
+	drone.position = _player.global_position + Vector3(0, 1.0, -4.0)
+	_level.add_child(drone)
+	drone.health.setup(100000.0)
+	drone._spawn = Enemy.SPAWN_TIME
+	await _wait(2)
+	for weapon in PlayerCombat.WEAPONS:
+		combat.weapon = weapon
+		var before := drone.health.health
+		var start := _player.global_position + Vector3.UP * 1.4
+		var direction := (drone.get_aim_position() - start).normalized()
+		match weapon.mode:
+			WeaponData.Mode.PROJECTILE:
+				combat._fire_projectiles(start, direction)
+			WeaponData.Mode.RAIL:
+				combat._fire_rail(start, direction)
+			WeaponData.Mode.ARC:
+				combat._fire_arc(start, direction)
+		await _wait(40)
+		check(drone.health.health < before, "%s trifft" % weapon.id)
+	drone.take_hit(Hit.create(Hit.Team.PLAYER, 1000000.0, drone.get_aim_position(), Vector3.FORWARD, 0.0))
+	await _wait(5)
+	check_close(combat.energy, 10.0, "Energie bleibt gleich")
 
 
 ## Ohne Verbesserungen und mit voll ausgebautem Reaktor und Sparschaltung.

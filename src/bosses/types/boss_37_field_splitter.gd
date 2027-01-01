@@ -66,6 +66,13 @@ func _die() -> void:
 func _fight() -> void:
 	if _pole_used:
 		await _stagger()
+	if phase == 1:
+		for k in 2:
+			await impulse("Muzzle")
+	elif phase == 2:
+		for k in 2:
+			await impulse("Muzzle", 0.55)
+		await spiral("Muzzle", 4, 2.8)
 	await _fling(4 + phase * 2)
 	match randi() % (3 if phase == 0 else 4):
 		0:

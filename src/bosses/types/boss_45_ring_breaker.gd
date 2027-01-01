@@ -76,6 +76,9 @@ func _enter_phase() -> void:
 
 func _fight() -> void:
 	await approach(7.0, 2.6)
+	if phase == 2:
+		for k in 3:
+			await impulse("Muzzle")
 	for k in 2 + mini(phase, 1):
 		await _grab(k % 2)
 	await _tear_out()

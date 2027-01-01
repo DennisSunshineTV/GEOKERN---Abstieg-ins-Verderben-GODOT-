@@ -10,10 +10,11 @@ enum Stage { INTRO, EXPLORE, BOSS_INTRO, BOSS, VICTORY, FINALE }
 ## So viele Sekunden kann man nach dem Boss noch umherlaufen und Kerne einsammeln, bevor das
 ## Level endet. Solange läuft unten rechts eine Leiste ab.
 const ROAM_TIME := 10.0
-## Startfahrt: Dauer, Abschnitt der Drehung zur Figur (Anteil davon) und Drehung hinter sie.
+## Startfahrt: Dauer und Übergang zur Kamera der Figur.
 const INTRO_TIME := 6.5
-const INTRO_TURN := Vector2(0.2, 0.56)
-const INTRO_BACK := 1.6
+const INTRO_BACK := 0.5
+## So weit voraus blickt die Kamera dabei, in Metern.
+const INTRO_AHEAD := 12.0
 ## Abstand der Wegpunkte, denen die Startfahrt folgt, in Metern.
 const INTRO_STEP := 2.5
 
@@ -450,37 +451,56 @@ func _play_intro() -> void:
 	if GameSession.CAMPAIGN.chapters[chapter].levels[0].number == number:
 		await _play_chapter_card()
 	hud.show_title("%s" % GameSession.CAMPAIGN.chapters[chapter].title, GameSession.CAMPAIGN.get_level(number).get_display_name())
-	# Den Weg entlang auf die Figur zu, dann hinter sie. Der Weg beginnt oft schon in ihrem
-	# Rücken, die Fahrt soll aber vor ihr enden.
+	# Den Weg entlang zurück bis hinter die Figur. Der Blick geht dabei immer nach vorn ins
+	# Level, damit man beim Losspielen schon richtig herum steht.
+	level.camera.snap_to_target()
+	var view := level.camera.global_transform
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, player.facing)
 	var points := PackedVector3Array()
 	var anchors := PackedVector3Array()
+	var aims := PackedVector3Array()
 	var start := 0
 	for step in mini(40, _way.size()):
 		if _way[step].distance_squared_to(player.global_position) < _way[start].distance_squared_to(player.global_position):
 			start = step
 	var far := mini(30, _way.size() - 1 - start)
-	for k in range(int(far / INTRO_STEP), 1, -1):
+	for k in range(int(far / INTRO_STEP), 0, -1):
 		var step := k * INTRO_STEP
-		var index := start + int(step)
-		var at := _way[index].lerp(_way[mini(index + 1, _way.size() - 1)], fmod(step, 1.0))
-		points.append(at + Vector3.UP * lerpf(2.4, 4.2, step / far))
+		var at := _get_way_point(start + step)
+		# Was noch hinter oder neben der Figur liegt, gehört nicht zur Fahrt.
+		if (at - player.global_position).dot(forward) < 3.0:
+			continue
+		points.append(at + Vector3.UP * lerpf(2.8, 4.2, step / far))
 		anchors.append(at + Vector3.UP * 1.5)
-	var head := player.global_position + Vector3.UP * 1.45
-	var last := player.global_position + Vector3(0.8, 1.9, -2.6).rotated(Vector3.UP, player.facing)
-	# Beginnt der Weg erst ein Stück vor der Figur, bleibt die Fahrt trotzdem gleich schnell.
-	var rest := maxi(roundi(points[-1].distance_to(last) / INTRO_STEP), 1) if not points.is_empty() else 1
-	var from := points.size() - 1
-	for k in range(1, rest):
-		points.append(points[from].lerp(last, float(k) / rest))
-		anchors.append(anchors[from].lerp(head, float(k) / rest))
-	points.append(last)
+		aims.append(_get_way_point(start + step + INTRO_AHEAD) + Vector3.UP * 1.6)
+	# Über den Kopf der Figur hinweg, nicht durch sie hindurch.
+	var head := player.global_position + Vector3.UP * 1.5
+	var above := player.global_position + Vector3.UP * 2.9 + forward * 0.5
+	var aim := head + forward * INTRO_AHEAD
+	if not points.is_empty():
+		# Beginnt der Weg erst ein Stück vor der Figur, bleibt die Fahrt trotzdem gleich schnell.
+		var count := roundi(points[-1].distance_to(above) / INTRO_STEP)
+		var from := points.size() - 1
+		for k in range(1, count):
+			var share := float(k) / count
+			points.append(points[from].lerp(above, share))
+			anchors.append(anchors[from].lerp(head, share))
+			aims.append(aims[from].lerp(aim, share))
+	points.append(above)
 	anchors.append(head)
-	var ahead := _way[mini(start + far + 16, _way.size() - 1)] + Vector3.UP * 2.0
-	await cinematic.fly_and_turn(points, anchors, ahead, head, INTRO_TIME, INTRO_TURN)
-	await cinematic.wait(0.8)
-	level.camera.snap_to_target()
+	aims.append(aim)
+	points.append(view.origin)
+	anchors.append(head)
+	aims.append(view.origin - view.basis.z * INTRO_AHEAD)
+	await cinematic.fly_back(points, anchors, aims, view, INTRO_TIME)
 	await cinematic.blend_back(INTRO_BACK)
 	_end_cinematic()
+
+
+## Punkt auf dem Weg, [param step] in Metern.
+func _get_way_point(step: float) -> Vector3:
+	var index := clampi(int(step), 0, _way.size() - 1)
+	return _way[index].lerp(_way[mini(index + 1, _way.size() - 1)], fmod(step, 1.0))
 
 
 ## Schwarzbild mit Kapitelname und Lage der Dinge.
@@ -544,6 +564,7 @@ func _on_player_died() -> void:
 	if _is_resetting or stage == Stage.VICTORY:
 		return
 	_is_resetting = true
+	GameSession.count_death()
 	hud.show_defeat()
 	Sound.play_ui(&"defeat", -2.0)
 	await get_tree().create_timer(2.6, false).timeout

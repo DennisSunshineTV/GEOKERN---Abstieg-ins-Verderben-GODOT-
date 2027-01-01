@@ -79,6 +79,13 @@ func _enter_phase() -> void:
 func _fight() -> void:
 	if _has_crashed:
 		await _reboot()
+	if phase == 1:
+		await encircle(1)
+	elif phase == 2:
+		await encircle(2)
+		for k in 3:
+			burst(global_position, 20, 11.0, 9.0, k * 0.16)
+			await track(0.5)
 	await _start_program()
 	while _program >= 0 and _time < _program_start + PROGRAM_TIME:
 		match randi() % 3:

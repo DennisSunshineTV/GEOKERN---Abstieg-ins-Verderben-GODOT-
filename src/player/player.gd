@@ -32,6 +32,8 @@ var state := State.GROUND
 ## Blickrichtung als Gierwinkel. 0 = Richtung -Z.
 var facing := 0.0
 var is_sprinting := false
+## Einmal drücken schaltet ein, noch einmal wieder aus. Rennen beendet es auch.
+var is_sneaking := false
 var is_aiming := false
 ## Die Kamera sitzt gerade in den Augen der Figur (siehe [PlayerCamera]).
 var is_first_person := false
@@ -104,6 +106,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dodge_buffer = movement.input_buffer
 	elif event.is_action_pressed(InputActions.SPRINT):
 		is_sprinting = true
+		is_sneaking = false
+	elif event.is_action_pressed(InputActions.SNEAK):
+		is_sneaking = not is_sneaking
+		is_sprinting = false
 
 
 func _physics_process(delta: float) -> void:
@@ -135,6 +141,7 @@ func teleport(target: Transform3D) -> void:
 	state = State.AIR
 	_is_grounded = false
 	is_sprinting = false
+	is_sneaking = false
 	_jump_buffer = 0.0
 	_dodge_buffer = 0.0
 	_step_offset = 0.0
@@ -244,6 +251,11 @@ func get_dodge_progress() -> float:
 	return clampf(_dodge_time / movement.dodge_duration, 0.0, 1.0)
 
 
+## Hört man die Schritte? Schleichen und Stehen sind lautlos.
+func is_loud() -> bool:
+	return not is_sneaking and _get_horizontal().length() > 0.8
+
+
 func _update_timers(delta: float) -> void:
 	_jump_buffer -= delta
 	_dodge_buffer -= delta
@@ -264,7 +276,9 @@ func _update_modes(wish: Vector3) -> void:
 
 func _process_move(wish: Vector3, delta: float) -> void:
 	var speed := movement.run_speed
-	if is_aiming:
+	if is_sneaking and state == State.GROUND:
+		speed = movement.sneak_speed
+	elif is_aiming:
 		speed = movement.aim_speed
 	elif is_sprinting:
 		speed = movement.sprint_speed

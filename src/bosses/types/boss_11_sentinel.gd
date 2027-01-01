@@ -47,6 +47,10 @@ func _get_toughness() -> float:
 
 func _fight() -> void:
 	await _call_cubes()
+	if phase == 1:
+		await minefield(7, 6.0)
+	elif phase == 2:
+		await encircle(2)
 	while _cubes.any(func(cube: Variant) -> bool: return is_instance_valid(cube) and not cube._is_dead):
 		await circle(1.2, 12.0)
 		fan(_at("Torso") + Vector3.UP * 1.4, 7 + phase * 2, 1.3, 16.0)

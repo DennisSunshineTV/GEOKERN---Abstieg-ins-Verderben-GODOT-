@@ -17,6 +17,8 @@ var boss_times := BestTimes.new()
 ## 0 = Testgelände, sonst Levelnummer.
 var current_level := 0
 var level_time := 0.0
+## So oft wurde die Figur in diesem Durchgang des Levels besiegt. Ein Neustart beginnt bei 0.
+var level_deaths := 0
 ## Nach dem Sieg über den Boss steht die Levelzeit, die Spielzeit der Kampagne läuft weiter.
 var _is_level_done := false
 ## True, solange eine Kampagne läuft, die noch nie von Hand gespeichert wurde. So lange
@@ -79,6 +81,7 @@ func _keep_time() -> void:
 	if progress and is_processing() and not is_boss_fight and current_level > 0 \
 			and progress.checkpoint_level == current_level and progress.checkpoint_index >= 0:
 		progress.checkpoint_time = level_time
+		progress.checkpoint_deaths = level_deaths
 
 
 ## Automatisches Speichern.
@@ -279,8 +282,15 @@ func _end_boss_fight() -> void:
 ## die Uhr dort weiter, wo gespeichert wurde.
 func begin_level(is_resumed := false) -> void:
 	level_time = progress.checkpoint_time if is_resumed and progress and not is_boss_fight else 0.0
+	level_deaths = progress.checkpoint_deaths if is_resumed and progress and not is_boss_fight else 0
 	_is_level_done = false
 	set_process(true)
+
+
+## Zählt eine Niederlage und speichert sie, damit auch ein Neuladen sie nicht löscht.
+func count_death() -> void:
+	level_deaths += 1
+	save()
 
 
 ## Hält die Levelzeit an, bis das nächste Level beginnt.

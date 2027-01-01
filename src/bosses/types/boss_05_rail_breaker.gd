@@ -69,6 +69,8 @@ func _fight() -> void:
 		await _smash()
 	if phase > 0:
 		_live_rails()
+	if phase == 2:
+		await strike_lanes(2)
 	match randi() % (2 + mini(phase, 1)):
 		0:
 			for k in 2 + phase:

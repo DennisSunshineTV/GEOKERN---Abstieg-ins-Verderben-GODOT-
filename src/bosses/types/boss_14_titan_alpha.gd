@@ -31,6 +31,11 @@ func _get_toughness() -> float:
 
 func _fight() -> void:
 	await approach(9.0, 2.4)
+	if phase == 1:
+		await eruption(_on_ground(global_position), 10, 2.0)
+	elif phase == 2:
+		for k in 3:
+			await impulse("Core")
 	await stomp(1 + phase, 20.0)
 	await track(0.6, 2.4)
 	match randi() % 3:

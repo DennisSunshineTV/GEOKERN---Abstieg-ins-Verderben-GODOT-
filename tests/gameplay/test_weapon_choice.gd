@@ -1,5 +1,5 @@
 extends TestCase
-## Die zuletzt benutzte Waffe kommt mit ins nächste Level, Level 1 beginnt mit der Shotgun.
+## Die zuletzt benutzte Waffe kommt mit ins nächste Level, Level 1 beginnt mit dem Impulsgewehr.
 
 var _level: Level
 
@@ -20,22 +20,22 @@ func after_each() -> void:
 
 func test_last_weapon_stays_in_hand() -> void:
 	await _enter(1)
-	check_equal(_get_weapon(), &"shotgun", "Level 1 beginnt mit der Shotgun")
+	check_equal(_get_weapon(), &"pulse_rifle", "Level 1 beginnt mit dem Impulsgewehr")
 	_level.player.combat.select_weapon(1)
 	for k in 180:
 		await get_tree().physics_frame
-	check_equal(_get_weapon(), &"pulse_rifle", "Gewechselt")
+	check_equal(_get_weapon(), &"shotgun", "Gewechselt")
 	await _enter(2)
-	check_equal(_get_weapon(), &"pulse_rifle", "Level 2 beginnt mit der letzten Waffe")
+	check_equal(_get_weapon(), &"shotgun", "Level 2 beginnt mit der letzten Waffe")
 	await _enter(1, 0)
-	check_equal(_get_weapon(), &"pulse_rifle", "Fortsetzen mitten in Level 1 behält sie")
+	check_equal(_get_weapon(), &"shotgun", "Fortsetzen mitten in Level 1 behält sie")
 	await _enter(1)
-	check_equal(_get_weapon(), &"shotgun", "Level 1 von vorn beginnt wieder mit der Shotgun")
+	check_equal(_get_weapon(), &"pulse_rifle", "Level 1 von vorn beginnt wieder mit dem Impulsgewehr")
 	await _enter(2)
-	check_equal(_get_weapon(), &"shotgun", "Wer dabei bleibt, behält auch sie")
+	check_equal(_get_weapon(), &"pulse_rifle", "Wer dabei bleibt, behält auch sie")
 	GameSession.progress.weapon = &"arc_caster"
 	await _enter(3)
-	check_equal(_get_weapon(), &"shotgun", "Eine noch gesperrte Waffe gibt es nicht")
+	check_equal(_get_weapon(), &"pulse_rifle", "Eine noch gesperrte Waffe gibt es nicht")
 
 
 func _enter(number: int, start_index := -1) -> void:

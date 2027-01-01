@@ -82,6 +82,10 @@ func _enter_phase() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		await minefield(8, 6.0)
+	elif phase == 2:
+		await spiral("Muzzle", 4, 2.6)
 	await _harass()
 	await _absorb()
 	match (randi() % 3) if phase > 0 else (randi() % 2):

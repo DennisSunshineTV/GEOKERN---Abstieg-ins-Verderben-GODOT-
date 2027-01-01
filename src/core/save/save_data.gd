@@ -37,6 +37,8 @@ var checkpoint_level := 0
 var checkpoint_index := -1
 ## Levelzeit beim letzten Speichern in diesem Level. Nach dem Laden läuft die Uhr hier weiter.
 var checkpoint_time := 0.0
+## Niederlagen in diesem Level bis zum letzten Speichern.
+var checkpoint_deaths := 0
 ## True, sobald das letzte Level geschafft ist.
 var is_campaign_finished := false
 ## Zeitpunkt des letzten Speicherns (Unixzeit in Sekunden).
@@ -98,6 +100,7 @@ func set_checkpoint(level: int, index: int) -> void:
 func clear_checkpoint() -> void:
 	set_checkpoint(0, -1)
 	checkpoint_time = 0.0
+	checkpoint_deaths = 0
 
 
 func has_data_core(level: int, index: int) -> bool:
@@ -181,6 +184,7 @@ func to_dictionary() -> Dictionary:
 		"checkpoint_level": checkpoint_level,
 		"checkpoint_index": checkpoint_index,
 		"checkpoint_time": checkpoint_time,
+		"checkpoint_deaths": checkpoint_deaths,
 		"is_campaign_finished": is_campaign_finished,
 		"saved_at": saved_at,
 		"slot": slot,
@@ -238,6 +242,7 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 	data.checkpoint_level = clampi(_read_int(source, "checkpoint_level", 0), 0, LEVEL_COUNT)
 	data.checkpoint_index = _read_int(source, "checkpoint_index", -1)
 	data.checkpoint_time = maxf(_read_float(source, "checkpoint_time", 0.0), 0.0)
+	data.checkpoint_deaths = maxi(_read_int(source, "checkpoint_deaths", 0), 0)
 	data._read_loot(source.get("loot"))
 	data.is_campaign_finished = source.get("is_campaign_finished") == true
 	data.saved_at = maxi(_read_int(source, "saved_at", 0), 0)

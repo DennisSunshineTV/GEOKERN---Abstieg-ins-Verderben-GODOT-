@@ -176,6 +176,26 @@ func test_slope() -> void:
 	check_equal(_player.state, Player.State.GROUND, "Steht am Hang")
 
 
+func test_sneaking_is_a_toggle() -> void:
+	GameInput.device = GameInput.Device.XBOX
+	Input.action_press(InputActions.MOVE_FORWARD)
+	await _seconds(0.4)
+	check(_player.is_loud(), "Laufen ist laut")
+	_tap(InputActions.SNEAK)
+	await _seconds(0.5)
+	check(_player.is_sneaking and not _player.is_loud(), "Einmal drücken: leise")
+	check(absf(_speed() - _config.sneak_speed) < 0.1, "Langsamer: %.2f" % _speed())
+	_tap(InputActions.SNEAK)
+	await _seconds(0.5)
+	check(not _player.is_sneaking and _speed() > _config.run_speed * 0.95, "Noch einmal drücken: normal, %.2f" % _speed())
+	_tap(InputActions.SNEAK)
+	await _seconds(0.2)
+	_tap(InputActions.SPRINT)
+	await _seconds(0.5)
+	check(not _player.is_sneaking and _speed() > _config.sprint_speed * 0.95, "Rennen beendet das Schleichen")
+	Input.action_release(InputActions.MOVE_FORWARD)
+
+
 func test_sprint_and_strafe() -> void:
 	GameInput.device = GameInput.Device.XBOX
 	Input.action_press(InputActions.MOVE_FORWARD)

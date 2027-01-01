@@ -62,6 +62,10 @@ func _fight() -> void:
 	if _side != 0:
 		await _spring(_in_arena(arena + _across * _side * 5.0, 4.0), 0)
 	await _hunt()
+	if phase == 1:
+		await missiles(["Sting"], 4)
+	elif phase == 2:
+		await spiral("Sting", 3, 2.4)
 	await _cling(1 if randf() < 0.5 else -1)
 	for k in 1 + phase:
 		await _leap_across()

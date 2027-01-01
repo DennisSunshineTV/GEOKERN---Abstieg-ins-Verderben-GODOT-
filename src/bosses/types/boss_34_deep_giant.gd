@@ -59,6 +59,8 @@ func _calm() -> void:
 
 
 func _fight() -> void:
+	if phase == 2:
+		await strike_lanes(2)
 	await track(0.6)
 	for k in 2 + phase:
 		await _hand_slam(k % 2)

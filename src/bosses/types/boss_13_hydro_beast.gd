@@ -53,6 +53,10 @@ func _calm() -> void:
 
 func _fight() -> void:
 	await _surface()
+	if phase == 1:
+		await shot_wall(2)
+	elif phase == 2:
+		await spiral("Muzzle", 4, 2.6)
 	for k in 2 + mini(phase, 1):
 		match randi() % 4:
 			0:

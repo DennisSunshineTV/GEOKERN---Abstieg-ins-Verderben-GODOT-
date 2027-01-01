@@ -76,5 +76,6 @@ func test_boss_times_are_separate() -> void:
 	check_close(stored.get_time(HARD, 4), 83.46, "Gespeicherte Zeit")
 	check_equal(stored.get_time(EASY, 4), -1.0, "Je Schwierigkeitsgrad getrennt")
 	check_equal(SaveService.load_best_times().get_time(HARD, 4), -1.0, "Levelzeiten bleiben unberührt")
-	check_equal(BestTimes.format(83.46), "1:23,4", "Anzeige mit Zehnteln")
+	check_equal(BestTimes.format(83.46), "1:23,460", "Anzeige mit Tausendsteln")
+	check_equal(BestTimes.format(0.0), "0:00,000", "Beginn der Uhr")
 	check_equal(BestTimes.format(-1.0), "–", "Noch keine Zeit")

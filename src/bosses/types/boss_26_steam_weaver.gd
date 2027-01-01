@@ -96,6 +96,12 @@ func _fight() -> void:
 	if _has_fallen:
 		await _collapse()
 		return
+	if phase == 1:
+		await strike_lanes(1)
+	elif phase == 2:
+		for k in 3:
+			burst(_at("Muzzle"), 20, 11.0, 9.0, k * 0.16)
+			await track(0.5)
 	match randi() % 4:
 		0:
 			await approach(8.0, 1.6)

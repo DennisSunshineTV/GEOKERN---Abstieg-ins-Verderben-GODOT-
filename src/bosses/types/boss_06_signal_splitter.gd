@@ -98,6 +98,10 @@ func _die() -> void:
 
 func _fight() -> void:
 	await circle(1.4, 12.0)
+	if phase == 1:
+		await minefield(8, 6.0)
+	elif phase == 2:
+		await spiral("Muzzle", 4, 2.6)
 	await volley(["Muzzle"], 8 + phase * 3, 0.13, 21.0, 8.0, 0.05)
 	match randi() % 2:
 		0:

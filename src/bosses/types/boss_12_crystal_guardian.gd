@@ -27,6 +27,8 @@ func _setup() -> void:
 func _fight() -> void:
 	await approach(7.0, 2.0)
 	await arm_sweep(randi() % 2)
+	if phase > 0:
+		await encircle(1)
 	await _shard_lines(1 + phase)
 	await track(0.6)
 	match randi() % 3:

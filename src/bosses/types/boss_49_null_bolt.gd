@@ -149,6 +149,8 @@ func _fight() -> void:
 		_has_explained = true
 		announce("Drehende Panzerplatten", "Zerschieß den leuchtenden Ring, Platte für Platte")
 	await _return_home()
+	if phase > 0:
+		await minefield(7, 6.0)
 	await _plate_guns()
 	match randi() % 3:
 		0:

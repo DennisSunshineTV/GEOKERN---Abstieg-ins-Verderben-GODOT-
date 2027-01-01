@@ -71,6 +71,10 @@ func _die() -> void:
 ## Eine Runde: Säulen hochfahren, unter dem Schild kämpfen, zusammenbrechen, ungeschützt weiter.
 func _fight() -> void:
 	await _wake_pillars()
+	if phase == 1:
+		await minefield(8, 6.0)
+	elif phase == 2:
+		await encircle(2)
 	while _is_shielded:
 		await _attack()
 		if _is_shielded:

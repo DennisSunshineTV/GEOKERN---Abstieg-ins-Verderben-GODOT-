@@ -6,6 +6,9 @@ extends CanvasLayer
 const DIM := 0.7
 const DIM_HUD := 0.2
 
+## Tests schalten das ab, damit ein anderes Fenster im Vordergrund sie nicht anhält.
+static var pauses_in_background := true
+
 @onready var _dim: ColorRect = $Dim
 @onready var _menu: Control = %Menu
 @onready var _resume: Button = %Resume
@@ -48,7 +51,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and pauses_in_background and is_node_ready():
 		open()
 
 

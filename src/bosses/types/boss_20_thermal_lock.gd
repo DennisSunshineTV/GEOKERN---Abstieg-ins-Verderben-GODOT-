@@ -67,6 +67,8 @@ func _calm() -> void:
 
 func _fight() -> void:
 	await _change_mode()
+	if phase > 0:
+		await leap_to_player(6.0, 1.0, 4.0, 24.0)
 	await approach(10.0, 1.6)
 	var rounds := 2 if phase < 2 else 3
 	for k in rounds:

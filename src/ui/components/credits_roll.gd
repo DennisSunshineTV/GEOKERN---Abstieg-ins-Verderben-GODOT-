@@ -25,6 +25,7 @@ const COMPONENT_SIZE := 22
 var _root := Control.new()
 var _rows := VBoxContainer.new()
 var _thanks := VBoxContainer.new()
+var _glass := ShaderMaterial.new()
 
 
 func _init() -> void:
@@ -51,6 +52,11 @@ func play() -> void:
 	await _fade(_thanks, 1.0, THANKS_FADE)
 	await _wait(THANKS_TIME)
 	await _fade(_root, 0.0, FADE_TIME)
+
+
+# Die Buchstaben kommen schon ausgeblendet im Glas an. Es rechnet das damit wieder heraus.
+func _process(_delta: float) -> void:
+	_glass.set_shader_parameter(&"opacity", maxf(_root.modulate.a * _thanks.modulate.a, 0.004))
 
 
 func is_thanking() -> bool:
@@ -129,7 +135,7 @@ func _build_thanks() -> void:
 	_root.add_child(_thanks)
 	_thanks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_thanks.add_child(_create_logo(Vector2(690, 160)))
-	_add_text(_thanks, Credits.THANKS, 84, UiPalette.PAPER, &"HeadingLabel")
+	_add_glass_text(_thanks, Credits.THANKS, 84)
 	_add_text(_thanks, Credits.THANKS_NOTE, 34, UiPalette.MUTED)
 	_add_text(_thanks, Credits.DEVELOPER, 40, UiPalette.AMBER, &"SubtitleLabel")
 
@@ -169,7 +175,7 @@ func _add_heading(title: String) -> void:
 	_add_text(_rows, title.to_upper(), 30, UiPalette.AMBER, &"SectionLabel")
 
 
-func _add_text(parent: Control, text: String, font_size: int, color := UiPalette.PAPER, variation := &"") -> Label:
+func _add_text(parent: Node, text: String, font_size: int, color := UiPalette.PAPER, variation := &"") -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = variation
@@ -179,6 +185,28 @@ func _add_text(parent: Control, text: String, font_size: int, color := UiPalette
 	label.add_theme_color_override(&"font_color", color)
 	parent.add_child(label)
 	return label
+
+
+## Große Schrift aus orangefarbenem Glas. Zeilen brechen nur an den Umbrüchen im Text um.
+func _add_glass_text(parent: Control, text: String, font_size: int) -> void:
+	var frame := Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(frame)
+	var group := CanvasGroup.new()
+	group.fit_margin = 30.0
+	group.clear_margin = 30.0
+	_glass.shader = preload("res://src/ui/components/glass_text.gdshader")
+	group.material = _glass
+	frame.add_child(group)
+	var label := _add_text(group, text, font_size, Color.WHITE, &"HeadingLabel")
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# Die Höhe steht erst fest, wenn der Text ohne Umbruch neu gesetzt ist.
+	var fit := func() -> void:
+		frame.custom_minimum_size = label.get_combined_minimum_size()
+		_glass.set_shader_parameter(&"height", frame.custom_minimum_size.y)
+	label.minimum_size_changed.connect(fit)
+	fit.call()
+	frame.resized.connect(func() -> void: label.size = frame.size)
 
 
 func _add_role(role: String, note: String) -> void:

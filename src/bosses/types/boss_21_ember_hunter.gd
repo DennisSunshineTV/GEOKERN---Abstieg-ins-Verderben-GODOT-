@@ -31,6 +31,8 @@ func _get_toughness() -> float:
 
 
 func _fight() -> void:
+	if phase == 2:
+		await encircle(2, 16.0, 1.3, 2.5)
 	await circle(1.6 - phase * 0.3, 11.0)
 	for k in 2 + phase:
 		await leap_to_player(4.0, 0.7 - phase * 0.06, 2.8, 22.0)

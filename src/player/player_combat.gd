@@ -11,11 +11,11 @@ signal ability_used(id: StringName)
 signal hit_landed(critical: bool, lethal: bool)
 
 ## Mit dieser Waffe in der Hand beginnt Level 1, danach gilt die zuletzt benutzte.
-const START_WEAPON: WeaponData = preload("res://src/combat/weapons/shotgun.tres")
+const START_WEAPON: WeaponData = preload("res://src/combat/weapons/pulse_rifle.tres")
 ## In der Reihenfolge der Zahlentasten.
 const WEAPONS: Array[WeaponData] = [
 	START_WEAPON,
-	preload("res://src/combat/weapons/pulse_rifle.tres"),
+	preload("res://src/combat/weapons/shotgun.tres"),
 	preload("res://src/combat/weapons/scattergun.tres"),
 	preload("res://src/combat/weapons/lance.tres"),
 	preload("res://src/combat/weapons/plasma_thrower.tres"),
@@ -24,6 +24,8 @@ const WEAPONS: Array[WeaponData] = [
 ## Energie je Druckwelle. Bei 5 Energie je Sekunde dauert das Aufladen damit 10 Sekunden.
 const SHOCKWAVE_COST := 50.0
 const SHOCKWAVE_RADIUS := 7.5
+## Die Druckwelle läuft über den Boden. Was höher über den Füßen der Figur fliegt, trifft sie nicht.
+const SHOCKWAVE_HEIGHT := 1.8
 ## So lange blickt die Figur nach einem Schuss aus der Hüfte noch zum Ziel.
 const STANCE_TIME := 0.85
 ## So lange bleibt die Waffe nach dem Kampf in der Hand.
@@ -65,8 +67,6 @@ var overload_interval := 0
 var extra_pellets := 0
 ## Kürzere Pause nach jedem Schuss der Shotgun.
 var pump_scale := 1.0
-## Energie je Ziel, das die Lanze trifft.
-var lance_energy := 0.0
 var blast_scale := 1.0
 var arc_jumps := 3
 
@@ -256,7 +256,8 @@ func use_shockwave() -> void:
 	battle.effects.wave(player.global_position + Vector3.UP * 0.1, radius, 0.45, Color(0.2, 0.95, 0.9))
 	battle.effects.flare(center, 1.5, Color(0.1, 0.5, 0.48), 0.25)
 	battle.projectiles.clear_enemy_shots(center, radius + 1.0)
-	battle.hurt_sphere(Hit.Team.PLAYER, center, radius, 70.0 * shockwave_scale, 13.0)
+	battle.hurt_sphere(Hit.Team.PLAYER, center, radius, 70.0 * shockwave_scale, 13.0,
+			player.global_position.y + SHOCKWAVE_HEIGHT)
 	battle.camera.add_shake(0.45)
 	GameInput.rumble(0.5, 0.9, 0.25)
 	Sound.play_ui(&"shockwave")
@@ -279,7 +280,8 @@ func use_shield() -> void:
 func burst(radius: float, damage: float) -> void:
 	var battle := Battle.current
 	battle.effects.wave(player.global_position + Vector3.UP * 0.1, radius, 0.35, Color(0.2, 0.95, 0.9))
-	battle.hurt_sphere(Hit.Team.PLAYER, player.global_position + Vector3.UP * 0.8, radius, damage, 9.0)
+	battle.hurt_sphere(Hit.Team.PLAYER, player.global_position + Vector3.UP * 0.8, radius, damage, 9.0,
+			player.global_position.y + SHOCKWAVE_HEIGHT)
 	battle.camera.add_shake(0.25)
 	Sound.play_ui(&"shockwave", -7.0)
 
@@ -422,7 +424,6 @@ func _fire_rail(muzzle: Vector3, direction: Vector3) -> void:
 		struck.append(body)
 		found.collider.take_hit(Hit.create(Hit.Team.PLAYER, _get_damage(),
 				found.position, direction, weapon.force))
-		add_energy(lance_energy)
 		Battle.current.effects.impact(found.position, -direction, weapon.color)
 	Battle.current.effects.beam(muzzle, end, weapon.color, 0.07, 0.35)
 	Battle.current.effects.beam(muzzle, end, Color.WHITE, 0.025, 0.2)

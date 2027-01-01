@@ -64,6 +64,12 @@ func _fight() -> void:
 		if _is_blown:
 			await _cough()
 			return
+	if phase == 1:
+		for turn: float in [-0.45, 0.0, 0.45]:
+			eruption(_on_ground(global_position), 9, 1.9, 16.0, 0.0, turn)
+		await track(1.5)
+	elif phase == 2:
+		await encircle(3)
 	match randi() % 3:
 		0:
 			await _spit_ash()

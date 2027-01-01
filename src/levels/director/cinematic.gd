@@ -69,31 +69,58 @@ func fly(points: PackedVector3Array, look: Callable, seconds: float) -> void:
 		_place(points[-1], look.call(1.0))
 
 
-## Wie [method fly], blickt aber erst auf [param ahead] und dreht sich dann ruhig zu
-## [param goal]. [param turn] sind Anfang und Ende der Drehung als Anteil der Zeit.
-## Ein wandernder Blickpunkt liefe dicht an der Kamera vorbei und risse sie herum.
+## Fährt entlang der Punkte rückwärts auf die Figur zu und blickt dabei durchgehend nach vorn
+## auf [param aims]. Endet genau in [param goal], der Ansicht hinter der Figur.
 ## Von [param anchors] aus, je einem Punkt im Freien, bleibt die Kamera vor Wänden und Decken.
-func fly_and_turn(points: PackedVector3Array, anchors: PackedVector3Array, ahead: Vector3, goal: Vector3,
-		seconds: float, turn: Vector2) -> void:
+func fly_back(points: PackedVector3Array, anchors: PackedVector3Array, aims: PackedVector3Array,
+		goal: Transform3D, seconds: float) -> void:
 	var time := 0.0
-	var swing := INF
+	var to := _get_angles(-goal.basis.z)
+	var room := _measure_room(points, anchors)
 	while time < seconds and not _is_skipped:
 		var t := smoothstep(0.0, 1.0, time / seconds)
-		var at := _sample(points, t)
-		var anchor := _sample(anchors, t)
-		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(anchor, at, 1))
-		if not hit.is_empty():
-			at = hit.position + (anchor - at).normalized() * 0.4
-		var from := _get_angles(ahead - at)
-		var to := _get_angles(goal - at)
-		# Einmal gewählt bleibt die Seite, über die sich die Kamera dreht.
-		var gap := angle_difference(from.y, to.y)
-		swing = gap if is_inf(swing) else swing + angle_difference(swing, gap)
-		var share := smoothstep(turn.x, turn.y, time / seconds)
+		var spot := t * (room.size() - 1)
+		var index := mini(int(spot), room.size() - 2)
+		var at := _sample(anchors, t).lerp(_sample(points, t), lerpf(room[index], room[index + 1], spot - index))
+		var from := _get_angles(_sample(aims, t) - at)
+		# Gedreht wird über Winkel, damit die Ansicht ruhig in die der Figur übergeht.
+		var share := smoothstep(0.5, 0.95, t)
 		_camera.global_transform = Transform3D(Basis.from_euler(
-				Vector3(lerpf(from.x, to.x, share), from.y + swing * share, 0.0)), at)
+				Vector3(lerpf(from.x, to.x, share), lerp_angle(from.y, to.y, share), 0.0)), at)
 		await get_tree().process_frame
 		time += get_process_delta_time()
+	if not _is_skipped:
+		_camera.global_transform = goal
+
+
+## Wie weit die Kamera auf ihrer Fahrt vom Weg aus nach oben oder hinten ausweichen kann, als
+## Anteil von 0 bis 1. Vor Hindernissen gibt sie früh und weich nach, statt zu springen.
+func _measure_room(points: PackedVector3Array, anchors: PackedVector3Array) -> PackedFloat32Array:
+	const STEPS := 90
+	const REACH := 4
+	var space := get_world_3d().direct_space_state
+	var raw := PackedFloat32Array()
+	for k in STEPS + 1:
+		var t := float(k) / STEPS
+		var anchor := _sample(anchors, t)
+		var at := _sample(points, t)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(anchor, at, 1))
+		var length := maxf(anchor.distance_to(at), 0.01)
+		raw.append(1.0 if hit.is_empty() else clampf((anchor.distance_to(hit.position) - 0.4) / length, 0.0, 1.0))
+	# Erst der engste Wert der Umgebung, dann der Durchschnitt davon.
+	var tight := PackedFloat32Array()
+	for k in raw.size():
+		var least := 1.0
+		for near in range(maxi(k - REACH, 0), mini(k + REACH + 1, raw.size())):
+			least = minf(least, raw[near])
+		tight.append(least)
+	var result := PackedFloat32Array()
+	for k in tight.size():
+		var sum := 0.0
+		for near in range(k - REACH, k + REACH + 1):
+			sum += tight[clampi(near, 0, tight.size() - 1)]
+		result.append(sum / (REACH * 2 + 1))
+	return result
 
 
 static func _get_angles(direction: Vector3) -> Vector2:

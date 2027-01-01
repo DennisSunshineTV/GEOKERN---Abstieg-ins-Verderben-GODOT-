@@ -15,6 +15,7 @@ const CAMERA_RESET := &"camera_reset"
 const JUMP := &"jump"
 const DODGE := &"dodge"
 const SPRINT := &"sprint"
+const SNEAK := &"sneak"
 const INTERACT := &"interact"
 
 const AIM := &"aim"

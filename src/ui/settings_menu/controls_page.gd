@@ -24,6 +24,7 @@ const ENTRIES: Array[Array] = [
 	["Schild auffüllen", [InputActions.ABILITY_SECONDARY]],
 	["Ziel hervorheben", [InputActions.OBJECTIVES]],
 	["Pause", [InputActions.PAUSE]],
+	["Schleichen", [InputActions.SNEAK]],
 	["Waffe wählen", InputActions.WEAPON_SLOTS],
 ]
 

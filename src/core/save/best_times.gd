@@ -30,12 +30,12 @@ static func format_short(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60] if seconds >= 0.0 else "–"
 
 
-## Mit Zehnteln, zum Beispiel „1:23,4“. Ohne Zeit steht ein Strich.
+## Mit Tausendsteln für die Bosskämpfe, zum Beispiel „1:23,456“. Ohne Zeit steht ein Strich.
 static func format(seconds: float) -> String:
 	if seconds < 0.0:
 		return "–"
-	var tenths := int(seconds * 10.0)
-	return "%d:%02d,%d" % [tenths / 600, tenths / 10 % 60, tenths % 10]
+	var total := int(seconds * 1000.0 + 0.001)
+	return "%d:%02d,%03d" % [total / 60000, total / 1000 % 60, total % 1000]
 
 
 func to_dictionary() -> Dictionary:

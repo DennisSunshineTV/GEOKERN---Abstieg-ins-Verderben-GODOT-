@@ -44,6 +44,7 @@ func test_level_ends_with_its_boss() -> void:
 	for row: ResultRow in results.find_children("*", "ResultRow", true, false):
 		titles.append((row._layout.get_child(1) as Label).text)
 	check(titles.find("Kernsplitter") >= 0 and titles.find("Kernsplitter") + 1 == titles.find("Datenkerne"), "Kernsplitter über den Datenkernen: %s" % [titles])
+	check(titles.has("Tode"), "Die Tode stehen in der Auswertung")
 	check_equal(GameSession.progress.highest_unlocked_level, 2, "Das nächste Level ist frei")
 
 
@@ -51,6 +52,14 @@ func test_defeat_restarts_the_boss_fight() -> void:
 	await _enter_arena(1)
 	_level.player.health.hurt(100000.0)
 	await _wait(340)
+	check_equal(GameSession.level_deaths, 1, "Der Tod zählt")
+	GameSession.progress.set_checkpoint(1, 2)
+	GameSession._keep_time()
+	GameSession.progress = SaveData.from_dictionary(GameSession.progress.to_dictionary())
+	GameSession.begin_level(true)
+	check_equal(GameSession.level_deaths, 1, "Fortsetzen übernimmt den Stand")
+	GameSession.begin_level()
+	check_equal(GameSession.level_deaths, 0, "Ein Neustart beginnt ohne Tode")
 	check_equal(_director.stage, LevelDirector.Stage.EXPLORE, "Es geht am Rücksetzpunkt weiter")
 	check(_director.boss == null, "Der Boss ist verschwunden")
 

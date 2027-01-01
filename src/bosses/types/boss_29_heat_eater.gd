@@ -60,6 +60,11 @@ func _calm() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		await encircle(1)
+	elif phase == 2:
+		await encircle(1)
+		await spiral("Mouth", 4, 2.6)
 	if _count_towers() == 0 and _time >= _restore_at:
 		await _light_towers()
 	if _count_towers() > 0:

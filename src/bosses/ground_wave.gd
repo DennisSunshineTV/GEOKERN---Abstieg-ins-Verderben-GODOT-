@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 	_radius += _speed * delta * (-1.0 if _is_inward else 1.0)
 	_ring.scale = Vector3(_radius, HEIGHT * minf(1.0, (_reach - _radius) * 0.4 + 0.05), _radius)
 	_ring.position.y = _ring.scale.y * 0.5
-	if _radius > _reach or _radius < 0.6:
+	if _radius < 0.6 if _is_inward else _radius > _reach:
 		queue_free()
 		return
 	if _has_hit:

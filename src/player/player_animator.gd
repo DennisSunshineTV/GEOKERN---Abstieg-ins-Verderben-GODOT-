@@ -19,6 +19,8 @@ var _phase := 0.0
 var _gait_weight := 0.0
 var _air_weight := 0.0
 var _tuck := 0.0
+## Geduckte Haltung beim Schleichen, 0 bis 1.
+var _sneak := 0.0
 var _direction := Vector3.FORWARD
 var _speed := 0.0
 var _previous_velocity := Vector3.ZERO
@@ -109,7 +111,7 @@ func _update_motion(horizontal: Vector3, delta: float) -> void:
 		_phase = fposmod(_phase + horizontal.length() * delta / _get_stride(_speed), 1.0)
 		# Ein Fuß setzt am Anfang des Zyklus auf, der andere in der Mitte.
 		if horizontal.length() > 0.8 and (_phase < before or (before < 0.5 and _phase >= 0.5)):
-			Sound.play_ui(&"step", remap(clampf(_speed, 1.0, 7.0), 1.0, 7.0, -26.0, -15.0), 0.12)
+			Sound.play_ui(&"step", remap(clampf(_speed, 1.0, 7.0), 1.0, 7.0, -26.0, -15.0) - 9.0 * _sneak, 0.12)
 	var normal := Vector3.UP
 	if player.is_grounded() and player.is_on_floor():
 		normal = player.get_floor_normal().rotated(Vector3.UP, -player.get_visual_facing())
@@ -118,6 +120,7 @@ func _update_motion(horizontal: Vector3, delta: float) -> void:
 
 func _update_weights(delta: float) -> void:
 	var ground_rate := 1.0 - exp(-GROUND_BLEND * delta)
+	_sneak = lerpf(_sneak, 1.0 if player.is_sneaking and player.state == Player.State.GROUND else 0.0, 1.0 - exp(-9.0 * delta))
 	_gait_weight = lerpf(_gait_weight, smoothstep(0.15, 1.4, _speed), ground_rate)
 	var is_airborne := player.state == Player.State.AIR
 	_air_weight = lerpf(_air_weight, 1.0 if is_airborne else 0.0,
@@ -236,9 +239,9 @@ func _get_foot(phase: float, side: float, duty: float, run: float) -> Vector4:
 
 
 func _apply_lean() -> void:
-	_pose.hips_offset.y += _landing.value
+	_pose.hips_offset.y += _landing.value - 0.17 * _sneak
 	# Eintauchen beugt den Oberkörper mit, sonst wirkt die Landung steif.
-	var crouch := clampf(-_landing.value, -0.1, 0.3)
+	var crouch := clampf(-_landing.value + 0.26 * _sneak, -0.1, 0.3)
 	_pose.hips += Vector3(-_lean_forward.value * 0.4 - crouch * 0.6, 0.0, _lean_side.value * 0.5)
 	_pose.spine += Vector3(-_lean_forward.value * 0.6 - crouch * 0.9, 0.0, _lean_side.value * 0.5)
 	_pose.head.x += _lean_forward.value * 0.6 + crouch * 1.1

@@ -88,12 +88,12 @@ func _get_state() -> Array:
 	var health := player.health
 	var combat := player.combat
 	var is_low := health.get_ratio() <= 0.28
-	return [size, vitals, has_boss(), GameInput.device,
+	return [size, vitals, has_boss(), GameInput.device, player.is_sneaking,
 		ceili(health.health), health.max_health, roundi(_trail * 300.0), roundi(health.get_shield_ratio() * 300.0), roundi(_time * 30.0) if is_low else 0,
 		combat.get_ammo(), combat.weapon, combat.get_owned().size(), roundi(combat.reload_progress * 130.0),
 		roundi(combat.energy / combat.max_energy * 136.0), roundi(combat.shield_time * 20.0), roundi(combat.shield_wait * 5.0),
 		roundi(_shown_cores), roundi(_core_pulse * 6.0), GameSession.progress.data_cores.get(director.number, 0) if GameSession.progress else 0,
-		_count_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time),
+		_count_shards(), _objective, roundi(_news * 40.0), roundi(director.get_progress() * 300.0), int(director.fight_time * 1000.0) if director.is_boss_only else 0,
 		Settings.get_bool(Settings.SHOW_LEVEL), Settings.get_bool(Settings.SHOW_SHARDS),
 		int(GameSession.level_time) if Settings.get_bool(Settings.SHOW_TIME) else -1,
 		_get_best_time() if Settings.get_bool(Settings.SHOW_BEST_TIME) else -2.0]
@@ -136,6 +136,8 @@ func _draw_vitals() -> void:
 		_bar(at + Vector2(0, 12), Vector2(width, 4), 1.0, TRACK)
 		_bar(at + Vector2(0, 12), Vector2(width, 4), health.get_shield_ratio(), STEEL)
 	_text(at + Vector2(56, -12), str(ceili(health.health)), 42, color, _bold)
+	if director.level.player.is_sneaking:
+		_text(at + Vector2(150, -15), "SCHLEICHEN", 19, AMBER, _bold)
 
 
 func _draw_weapon() -> void:
@@ -306,7 +308,7 @@ func _draw_grade(box: Rect2, text: String, color: Color) -> void:
 ## Im einzelnen Bosskampf läuft dort, wo sonst die Kerne stehen, die Uhr.
 func _draw_fight_time(top: float) -> void:
 	var at := Vector2(size.x + CORNER.x, top)
-	_text_right(at, BestTimes.format_short(director.fight_time), 30, TEXT, _bold)
+	_text_right(at, BestTimes.format(director.fight_time), 30, TEXT, _bold)
 	var best := GameSession.boss_times.get_time(GameSession.progress.difficulty, director.number)
 	_text_right(at + Vector2(0, 28), "Bestzeit " + BestTimes.format(best), 19, MUTED)
 

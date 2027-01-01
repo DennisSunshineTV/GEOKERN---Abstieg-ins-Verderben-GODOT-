@@ -432,6 +432,7 @@ func _queue_tutorial() -> void:
 		[[[InputActions.AIM, "Zielen"], [InputActions.FIRE, "Schießen"], [InputActions.RELOAD, "Nachladen"]], 8.0, in_fight],
 		[[[InputActions.DODGE, "Rollen: Treffer gehen ins Leere"]], 5.0, in_fight],
 		[[[InputActions.ABILITY_PRIMARY, "Druckwelle"], [InputActions.ABILITY_SECONDARY, "Schild auffüllen"]], 7.0, after.call(70)],
+		[[[InputActions.SNEAK, "Schleichen: leise, aber langsam"]], 6.0, after.call(100)],
 		[[[InputActions.OBJECTIVES, "Ziel hervorheben"]], 5.0, after.call(130)],
 	]
 

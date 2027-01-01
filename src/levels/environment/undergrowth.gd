@@ -43,7 +43,7 @@ func _physics_process(delta: float) -> void:
 	_way += speed * delta
 	if _way >= STRIDE:
 		_way = 0.0
-		Sound.play_ui(&"rustle", remap(clampf(speed, 1.0, 7.0), 1.0, 7.0, -20.0, -10.0), 0.18)
+		Sound.play_ui(&"rustle", remap(clampf(speed, 1.0, 7.0), 1.0, 7.0, -20.0, -10.0) - (8.0 if _player.is_sneaking else 0.0), 0.18)
 		rustled.emit()
 
 

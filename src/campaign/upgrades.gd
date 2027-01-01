@@ -8,7 +8,7 @@ extends RefCounted
 const COSTS: Array[int] = [90, 180, 300, 460]
 
 ## Nicht mehr erhältlich: id -> höchste Stufe. Alte Spielstände bekommen den Preis zurück.
-const REMOVED: Dictionary[StringName, int] = {&"harvest": 3}
+const REMOVED: Dictionary[StringName, int] = {&"harvest": 3, &"lance_coil": 3}
 
 ## Reiter der Werkstatt in ihrer Reihenfolge.
 const GROUPS: Dictionary[StringName, String] = {
@@ -40,7 +40,6 @@ const ENTRIES: Dictionary[StringName, Dictionary] = {
 	&"scattergun": {"group": &"weapons", "title": "Streuer", "effect": "+15 % Schaden", "max": 4, "weapon": &"scattergun"},
 	&"scatter_load": {"group": &"weapons", "title": "Schrotladung", "effect": "+1 Kugel je Schuss", "max": 3, "weapon": &"scattergun"},
 	&"lance": {"group": &"weapons", "title": "Lanze", "effect": "+15 % Schaden", "max": 4, "weapon": &"lance"},
-	&"lance_coil": {"group": &"weapons", "title": "Speicherspule", "effect": "+4 Druckwellen-Energie je Treffer", "max": 3, "weapon": &"lance"},
 	&"plasma_thrower": {"group": &"weapons", "title": "Plasmawerfer", "effect": "+15 % Schaden", "max": 4, "weapon": &"plasma_thrower"},
 	&"plasma_chamber": {"group": &"weapons", "title": "Plasmakammer", "effect": "+12 % Explosionsradius", "max": 3, "weapon": &"plasma_thrower"},
 	&"arc_caster": {"group": &"weapons", "title": "Arkusstrahl", "effect": "+15 % Schaden", "max": 4, "weapon": &"arc_caster"},
@@ -150,7 +149,6 @@ static func _apply_weapons(combat: PlayerCombat, level: Callable) -> void:
 	combat.overload_interval = 10 - 2 * overload if overload > 0 else 0
 	combat.pump_scale = 1.0 - 0.1 * level.call(&"shotgun_pump")
 	combat.extra_pellets = level.call(&"scatter_load")
-	combat.lance_energy = 4.0 * level.call(&"lance_coil")
 	combat.blast_scale = 1.0 + 0.12 * level.call(&"plasma_chamber")
 	combat.arc_jumps = 3 + level.call(&"arc_link")
 	combat.reload_scale = 1.0 - 0.12 * level.call(&"loader")

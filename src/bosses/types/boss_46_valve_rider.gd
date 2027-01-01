@@ -72,6 +72,8 @@ func _enter_phase() -> void:
 func _fight() -> void:
 	if _is_brittle:
 		await _crack()
+	if phase == 2:
+		await spiral("Muzzle", 3, 2.6)
 	await _ride(_find_sector(get_player_position()))
 	await _attack()
 	if phase > 0:

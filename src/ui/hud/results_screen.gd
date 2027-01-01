@@ -51,6 +51,11 @@ func _fill(box: VBoxContainer) -> Control:
 	if progress:
 		var best := GameSession.best_times.get_time(progress.difficulty, _director.number)
 		rows.append(_create_best(BestTimes.format_short(best if best >= 0.0 else GameSession.level_time)))
+	var deaths := ResultRow.create(ResultRow.Mark.DEATH, "Tode", str(GameSession.level_deaths))
+	if GameSession.level_deaths == 0:
+		deaths.add_note("OHNE TOD GESCHAFFT", UiPalette.BETTER)
+		deaths.color_value(UiPalette.BETTER)
+	rows.append(deaths)
 	var cores := ResultRow.create(ResultRow.Mark.CORE, "Energiekerne gefunden", str(_director.cores_found))
 	cores.color_value(UiPalette.AMBER)
 	rows.append(cores)

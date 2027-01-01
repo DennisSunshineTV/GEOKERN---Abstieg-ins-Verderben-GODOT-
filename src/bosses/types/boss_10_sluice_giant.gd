@@ -54,6 +54,8 @@ func _calm() -> void:
 
 func _fight() -> void:
 	await approach(10.0, 1.8)
+	if phase == 2:
+		await shot_wall(3)
 	match randi() % 3:
 		0:
 			await _staff_sweep()

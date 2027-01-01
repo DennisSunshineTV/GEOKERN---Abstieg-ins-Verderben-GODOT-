@@ -2,7 +2,7 @@ class_name ResultRow
 extends PanelContainer
 ## Zeile der Auswertung: Zeichen, Bezeichnung und rechts der Wert, zum Beispiel „12 von 106“.
 
-enum Mark { NONE, TIME, BEST, CORE, SHARD, DATA, NEW }
+enum Mark { NONE, TIME, BEST, CORE, SHARD, DATA, NEW, DEATH }
 
 const GAP := 16
 const MARK_WIDTH := 30.0
@@ -90,7 +90,7 @@ static func _get_color(mark: Mark) -> Color:
 			return UiPalette.SHARD
 		Mark.DATA:
 			return HudDrawing.DATA
-		Mark.TIME:
+		Mark.TIME, Mark.DEATH:
 			return UiPalette.PAPER
 	return UiPalette.AMBER
 
@@ -110,6 +110,13 @@ func _draw_mark() -> void:
 			_icon.draw_colored_polygon(star, color)
 		Mark.CORE, Mark.DATA, Mark.SHARD:
 			Gem.draw(_icon, center, 13.0, color, UiPalette.SHARD_WIDTH if _mark == Mark.SHARD else Gem.WIDTH)
+		Mark.DEATH:
+			# Totenkopf: Schädel, Kiefer und zwei Augen.
+			_icon.draw_circle(center + Vector2(0, -2.5), 9.5, color, true, -1.0, true)
+			_icon.draw_rect(Rect2(center + Vector2(-5.5, 4), Vector2(11, 7)), color)
+			for side: float in [-1.0, 1.0]:
+				_icon.draw_circle(center + Vector2(side * 3.9, -2), 2.6, UiPalette.INK, true, -1.0, true)
+				_icon.draw_line(center + Vector2(side * 1.9, 7), center + Vector2(side * 1.9, 11), UiPalette.INK, 1.4)
 		Mark.NEW:
 			_icon.draw_line(center - Vector2(9, 0), center + Vector2(9, 0), color, 4.0)
 			_icon.draw_line(center - Vector2(0, 9), center + Vector2(0, 9), color, 4.0)

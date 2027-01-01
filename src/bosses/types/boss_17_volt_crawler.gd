@@ -101,6 +101,10 @@ func _enter_phase() -> void:
 func _fight() -> void:
 	if _count_masts() == 0 and _time >= _restore_at:
 		await _restore_masts()
+	if phase == 1:
+		await shot_wall(2)
+	elif phase == 2:
+		await spiral("Coil", 3, 2.4)
 	await _ground_attack()
 	if _count_masts() > 0:
 		await _climb()

@@ -103,7 +103,8 @@ func bush(position: Vector3, size := 2.0, autumn := false) -> void:
 		_card(kind, [foot - side, foot + side, foot + side + up, foot - side + up], n, _get_tone() * 0.55, _get_tone(), 0.30)
 
 
-## Junger Baum, der durch den Beton gebrochen ist.
+## Junger Baum, der durch den Beton gebrochen ist. Am Stamm kommt niemand vorbei, durch die
+## Zweige schon.
 func tree(position: Vector3, height := 7.0, autumn := false) -> void:
 	var lean := LevelGeometry.polar(random.randf_range(0.2, 0.9), random.randf() * TAU)
 	var trunk := PackedVector3Array()
@@ -112,6 +113,8 @@ func tree(position: Vector3, height := 7.0, autumn := false) -> void:
 		trunk.append(position + Vector3.UP * (height * 0.78 * t - 0.2) + lean * t * t + LevelGeometry.polar(0.10, k * 2.1) * t)
 	for k in 5:
 		g.tube(Surface.SOIL, [trunk[k], trunk[k + 1]], lerpf(height * 0.024, height * 0.007, k / 5.0), 8, BARK)
+	var width := height * 0.044
+	g.add_box_solid(position + Vector3.UP * 1.4 + lean * 0.06, Vector3(width, 3.2, width))
 	var crown := trunk[5]
 	for k in 14:
 		var t := random.randf_range(0.38, 1.0)

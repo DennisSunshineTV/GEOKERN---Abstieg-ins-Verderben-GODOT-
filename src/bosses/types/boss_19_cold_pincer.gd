@@ -53,6 +53,10 @@ func _calm() -> void:
 
 
 func _fight() -> void:
+	if phase == 1:
+		await shot_wall(2)
+	elif phase == 2:
+		await encircle(2)
 	await _freeze_sectors(2 + phase)
 	for k in 1 + mini(phase, 1):
 		await _strike_and_stick(k % 2 if randf() < 0.5 else 1 - k % 2)

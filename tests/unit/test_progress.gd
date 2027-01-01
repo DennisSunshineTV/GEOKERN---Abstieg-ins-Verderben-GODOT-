@@ -56,9 +56,9 @@ func test_new_fields_survive_saving() -> void:
 func test_removed_upgrade_is_refunded_once() -> void:
 	var old := SaveData.new().to_dictionary()
 	old["cores"] = 10
-	old["upgrades"] = {"harvest": 2, "armor": 1, "unbekannt": 3}
+	old["upgrades"] = {"harvest": 2, "lance_coil": 1, "armor": 1, "unbekannt": 3}
 	var loaded := SaveData.from_dictionary(JSON.parse_string(JSON.stringify(old)))
-	check_equal(loaded.cores, 10 + Upgrades.COSTS[0] + Upgrades.COSTS[1], "Preis der Energieernte zurück")
+	check_equal(loaded.cores, 10 + Upgrades.COSTS[0] * 2 + Upgrades.COSTS[1], "Preis von Energieernte und Speicherspule zurück")
 	check_equal(loaded.upgrades.keys(), [&"armor"], "Nur gültige Verbesserungen bleiben")
 	var again := SaveData.from_dictionary(JSON.parse_string(JSON.stringify(loaded.to_dictionary())))
 	check_equal(again.cores, loaded.cores, "Nur einmal erstattet")
