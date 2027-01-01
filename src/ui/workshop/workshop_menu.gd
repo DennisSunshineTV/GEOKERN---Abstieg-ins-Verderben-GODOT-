@@ -10,7 +10,7 @@ const COLUMNS := 2
 const ROWS := 6
 const GAP := 8
 ## Steht ganz unten im Fenster.
-const INFO := "Alle eingesammelten Kernsplitter werden über deinen getragenen Anzug verarbeitet und automatisch zu Energiekerne umgewandelt."
+const INFO := "Jeder Kernsplitter, den du einsammelst, wird zu Energiekernen. Damit bezahlst du hier. Die Energie der Druckwelle ist etwas anderes: Sie lädt sich mit der Zeit von selbst auf."
 const INFO_SIZE := 20
 
 var _cores := Label.new()
@@ -115,6 +115,7 @@ func _buy(id: StringName) -> void:
 	GameSession.save()
 	if Battle.current:
 		Upgrades.apply(Battle.current.player, GameSession.progress)
+	GameSession.upgrade_bought.emit()
 	_refresh()
 
 

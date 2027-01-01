@@ -32,7 +32,7 @@ const LEVELS: Dictionary[int, Array] = {
 	8: [
 		{"kind": Encounter.Kind.CLEAR, "way": "Durchquere den ersten Sicherheitsbereich", "done": "Sicherheitsbereich durchquert"},
 		{"kind": Encounter.Kind.RESTORE, "way": "Finde die Kontrollterminals", "goal": "Aktiviere die Kontrollterminals", "prompt": "Umschalten", "count": 3, "done": "Kontrollterminals aktiviert"},
-		{"kind": Encounter.Kind.HACK, "way": "Beschaffe die Zugangsdaten der Transportanlage", "goal": "Schütze die Übertragung der Zugangsdaten", "prompt": "Daten abrufen", "done": "Zugangsdaten beschafft"},
+		{"kind": Encounter.Kind.COLLECT, "way": "Dringe in die Wachstation ein", "goal": "Erbeute die Zugangskarten", "count": 3, "item": &"access_card", "done": "Zugang zur Transportanlage frei"},
 		{"kind": Encounter.Kind.SABOTAGE, "way": "Dringe zum zentralen Sicherheitssystem vor", "goal": "Überwinde das Sicherheitssystem", "done": "Sicherheitssystem überwunden"},
 	],
 	9: [

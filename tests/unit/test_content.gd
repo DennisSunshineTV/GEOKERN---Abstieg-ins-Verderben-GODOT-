@@ -127,11 +127,40 @@ func test_all_sounds_exist() -> void:
 
 
 func test_music_layers_fit_together() -> void:
+	var known: Dictionary[int, int] = {}
+	for level in range(1, SaveData.LEVEL_COUNT + 1):
+		var calm: AudioStreamWAV = load("res://src/audio/music/level_%02d_explore.res" % level)
+		var fight: AudioStreamWAV = load("res://src/audio/music/level_%02d_combat.res" % level)
+		check_close(calm.get_length(), fight.get_length(), "Level %d: gleiche Länge" % level)
+		check(calm.loop_mode == AudioStreamWAV.LOOP_FORWARD and fight.loop_mode == AudioStreamWAV.LOOP_FORWARD, "Level %d: läuft als Schleife" % level)
+		for stream: AudioStreamWAV in [calm, fight]:
+			var mark := hash(stream.data)
+			check(not known.has(mark), "Level %d klingt wie Level %d" % [level, known.get(mark, 0)])
+			known[mark] = level
+	check(ResourceLoader.exists("res://src/audio/music/level_50_boss.res"), "Level 50: eigene Bossmusik")
 	for chapter in range(1, 6):
-		var calm: AudioStream = load("res://src/audio/music/explore_%d.res" % chapter)
-		var fight: AudioStream = load("res://src/audio/music/combat_%d.res" % chapter)
-		check_close(calm.get_length(), fight.get_length(), "Kapitel %d: gleiche Länge" % chapter)
 		check(ResourceLoader.exists("res://src/audio/music/boss_%d.res" % chapter), "Kapitel %d: Bossmusik" % chapter)
+
+
+## Das Level bestimmt die Spur, nicht das Kapitel.
+func test_each_level_plays_its_own_music() -> void:
+	for level: int in [1, 17, 50]:
+		Sound.play_music(&"explore", level)
+		check(await _has_track("level_%02d_explore" % level), "Level %d: ruhige Spur" % level)
+		check(await _has_track("level_%02d_combat" % level), "Level %d: Kampfspur" % level)
+	for pair: Array in [[20, "boss_2"], [41, "boss_5"], [50, "level_50_boss"]]:
+		Sound.play_music(&"boss", pair[0])
+		check(await _has_track(pair[1]), "Level %d: Bossmusik %s" % pair)
+	Sound.play_music(&"")
+
+
+func _has_track(id: String) -> bool:
+	for k in 120:
+		for player: AudioStreamPlayer in Sound.find_children("*", "AudioStreamPlayer", true, false):
+			if player.stream and player.stream.resource_path.ends_with(id + ".res"):
+				return true
+		await get_tree().process_frame
+	return false
 
 
 func _list_built() -> Array[int]:

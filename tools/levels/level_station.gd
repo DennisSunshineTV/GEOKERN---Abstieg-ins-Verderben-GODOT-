@@ -214,11 +214,10 @@ func monitor(position: Vector3, yaw := 0.0, screen := TEAL, size := Vector2(1.1,
 	g.box(Surface.STEEL, Vector3(0, 0.2 + size.y * 0.5, 0), Vector3(size.x, size.y, 0.06), 0.01, false, DARK * 0.6)
 	var h := size * 0.46
 	var y := 0.2 + size.y * 0.5
-	g.quad(Surface.GLOW, Vector3(-h.x, y - h.y, 0.042), Vector3(h.x, y - h.y, 0.042), Vector3(h.x, y + h.y, 0.042), Vector3(-h.x, y + h.y, 0.042), Color(screen * 0.22, 1.0), 9.0)
+	g.screen(Vector3(-h.x, y - h.y, 0.042), Vector3(h.x, y - h.y, 0.042), Vector3(h.x, y + h.y, 0.042), Vector3(-h.x, y + h.y, 0.042), screen)
+	# Gleich viele Zufallszahlen wie früher, sonst verschiebt sich alles danach Gebaute.
 	for k in 4:
-		var from := g.random.randf_range(-0.9, 0.1) * h.x
-		var line := y - h.y * 0.75 + k * h.y * 0.48
-		g.quad(Surface.GLOW, Vector3(from, line, 0.054), Vector3(from + h.x * 0.8, line, 0.054), Vector3(from + h.x * 0.8, line + h.y * 0.14, 0.054), Vector3(from, line + h.y * 0.14, 0.054), Color(screen, 1.0), 9.0)
+		g.random.randf_range(-0.9, 0.1)
 	g.add_lamp(Vector3(0, y, 0.4), screen, 3.5, 6.0, Vector3.BACK)
 	g.pop()
 

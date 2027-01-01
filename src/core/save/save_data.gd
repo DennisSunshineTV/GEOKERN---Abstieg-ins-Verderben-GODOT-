@@ -217,6 +217,8 @@ static func from_dictionary(source: Dictionary) -> SaveData:
 			var id := StringName(str(key))
 			if Upgrades.ENTRIES.has(id):
 				data.upgrades[id] = clampi(_read_int(bought, key, 0), 0, Upgrades.ENTRIES[id].max)
+			else:
+				data.cores += Upgrades.get_refund(id, _read_int(bought, key, 0))
 	# Eine unbekannte Waffe übergeht [method PlayerCombat.setup].
 	data.weapon = StringName(str(source.get("weapon", "")))
 	var found: Variant = source.get("data_cores")

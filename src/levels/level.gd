@@ -95,6 +95,8 @@ func _ready() -> void:
 	if path and path.machine.w > 0.0:
 		_add_machine()
 	_spawn_player()
+	for environment: LevelEnvironment in find_children("*", "LevelEnvironment", false):
+		add_child(Undergrowth.create(player, environment.plants))
 	if with_gameplay and path and GameSession.current_level > 0:
 		_create_director()
 	add_child(PAUSE_MENU.instantiate())

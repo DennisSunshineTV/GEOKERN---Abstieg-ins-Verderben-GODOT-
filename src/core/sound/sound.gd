@@ -88,20 +88,22 @@ func play_ui(id: StringName, volume_db := 0.0, spread := 0.0, pitch := 1.0) -> v
 
 
 ## Musik je Stimmung: explore, combat, boss, victory, menu. Leer = ausblenden.
-## [param chapter] zählt ab 0.
+## Jedes Level hat eigene Spuren. Bossmusik gilt je Kapitel, außer das Level bringt eine mit.
 ## Erkunden und Kampf sind zwei gleich lange Spuren, die zusammen laufen. So setzt der
 ## Kampf im Takt ein, statt ein neues Stück zu beginnen.
-func play_music(mood: StringName, chapter := 0) -> void:
+func play_music(mood: StringName, level := 1) -> void:
 	_mood = mood
 	var is_level := mood == &"explore" or mood == &"combat"
 	_goals[&"explore"] = (MUSIC_LEVEL - 3.0 if mood == &"combat" else MUSIC_LEVEL) if is_level else SILENT
 	_goals[&"combat"] = MUSIC_LEVEL if mood == &"combat" else SILENT
 	_goals[&"solo"] = SILENT if is_level or mood.is_empty() else MUSIC_LEVEL
 	if is_level:
-		_request(&"explore", "explore_%d" % (chapter + 1))
-		_request(&"combat", "combat_%d" % (chapter + 1))
+		_request(&"explore", "level_%02d_explore" % level)
+		_request(&"combat", "level_%02d_combat" % level)
 	elif mood == &"boss":
-		_request(&"solo", "boss_%d" % (chapter + 1))
+		var own := "level_%02d_boss" % level
+		var has_own := ResourceLoader.exists(MUSIC_FOLDER + own + ".res")
+		_request(&"solo", own if has_own else "boss_%d" % ((level - 1) / 10 + 1))
 	elif not mood.is_empty():
 		_request(&"solo", mood)
 

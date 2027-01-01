@@ -53,6 +53,17 @@ func test_new_fields_survive_saving() -> void:
 	check_equal(loaded.checkpoint_index, 2, "Rücksetzpunkt")
 
 
+func test_removed_upgrade_is_refunded_once() -> void:
+	var old := SaveData.new().to_dictionary()
+	old["cores"] = 10
+	old["upgrades"] = {"harvest": 2, "armor": 1, "unbekannt": 3}
+	var loaded := SaveData.from_dictionary(JSON.parse_string(JSON.stringify(old)))
+	check_equal(loaded.cores, 10 + Upgrades.COSTS[0] + Upgrades.COSTS[1], "Preis der Energieernte zurück")
+	check_equal(loaded.upgrades.keys(), [&"armor"], "Nur gültige Verbesserungen bleiben")
+	var again := SaveData.from_dictionary(JSON.parse_string(JSON.stringify(loaded.to_dictionary())))
+	check_equal(again.cores, loaded.cores, "Nur einmal erstattet")
+
+
 func test_old_save_still_loads() -> void:
 	var old := SaveData.new().to_dictionary()
 	for key: String in ["cores", "upgrades", "data_cores", "checkpoint_level", "checkpoint_index", "is_campaign_finished"]:
@@ -76,3 +87,17 @@ func test_completing_a_level_clears_checkpoint() -> void:
 	check(progress.is_level_unlocked(2), "Nächstes Level offen")
 	progress.complete_level(SaveData.LEVEL_COUNT, 900.0)
 	check(progress.is_campaign_finished, "Kampagne geschafft")
+
+
+func test_workshop_texts_fit_on_the_card() -> void:
+	for id in Upgrades.ENTRIES:
+		var entry := Upgrades.ENTRIES[id]
+		var prices: Array = entry.get("costs", Upgrades.COSTS)
+		for cost: int in [prices[int(entry.max) - 1], -1]:
+			var card := UpgradeCard.new()
+			add_child(card)
+			card.show_state(entry, 0, cost, true)
+			var room := UpgradeCard.SIZE.x - 48.0 - card._cost.get_minimum_size().x - 12.0
+			var width := card._effect.get_minimum_size().x
+			check(width <= room, "%s: „%s“ ist %d px zu breit" % [id, entry.effect, width - room])
+			card.free()

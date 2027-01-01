@@ -86,10 +86,10 @@ func _hall() -> void:
 	g.box(Surface.STEEL, Vector3(0, 3.6, -12.2), Vector3(14, 7.4, 0.5), 0.05, true, DARK)
 	for x: float in [-3.8, 0.0, 3.8]:
 		kit.console(Vector3(x, 0, -10.8), 0.0, 3.0, TEAL)
-	g.quad(Surface.GLOW, Vector3(-2.6, 2.7, -11.9), Vector3(2.6, 2.7, -11.9), Vector3(2.6, 5.2, -11.9), Vector3(-2.6, 5.2, -11.9), Color(0.05, 0.30, 0.34), 9.0)
+	g.screen(Vector3(-2.6, 2.7, -11.9), Vector3(2.6, 2.7, -11.9), Vector3(2.6, 5.2, -11.9), Vector3(-2.6, 5.2, -11.9), TEAL)
+	# Gleich viele Zufallszahlen wie früher, sonst verschiebt sich alles danach Gebaute.
 	for k in 7:
-		var y := 2.95 + k * 0.3
-		g.quad(Surface.GLOW, Vector3(-2.3, y, -11.88), Vector3(-2.3 + g.random.randf_range(1.0, 4.4), y, -11.88), Vector3(-2.3 + 1.0, y + 0.07, -11.88), Vector3(-2.3, y + 0.07, -11.88), TEAL, 9.0)
+		g.random.randf_range(1.0, 4.4)
 	g.add_lamp(Vector3(0, 4, -10.8), TEAL, 30.0, 12.0, Vector3.BACK)
 	for x: float in [-7.4, 7.4]:
 		kit.light_strip(Vector3(x, 2.0, 1.82), Vector3(x, 4.2, 1.82), Vector3.BACK, AMBER, 13.0, 0.4, 15.0)

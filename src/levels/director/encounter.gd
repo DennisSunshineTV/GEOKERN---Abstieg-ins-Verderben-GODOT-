@@ -7,8 +7,8 @@ signal finished(encounter: Encounter)
 ## Beim Aussortieren wurde ein echtes Signal abgeschaltet.
 signal mistaken
 
-## CLEAR: alle besiegen. HACK: Terminal starten und schützen, das Kraftfeld schließt sich
-## schon beim Betreten, die Gegner kommen erst danach. SABOTAGE: Generatoren
+## CLEAR: alle besiegen. HACK: Terminal starten und schützen. Die erste Welle kommt beim
+## Betreten, die übrigen nach dem Start des Terminals. SABOTAGE: Generatoren
 ## zerstören. HOLD: eine Zeit lang durchhalten. RESTORE: mehrere Terminals aktivieren.
 ## COLLECT: Gegenstände einsammeln. IDENTIFY: falsche Funksignale unter echten finden.
 ## REPEL: alle Angreifer abwehren, die Anzeige zählt jeden Abschuss.
@@ -233,8 +233,7 @@ func start() -> void:
 		Kind.IDENTIFY:
 			_open.assign(_terminals.filter(func(terminal: Terminal) -> bool: return terminal.is_forged))
 	started.emit(self)
-	if kind != Kind.HACK:
-		_next_wave()
+	_next_wave()
 
 
 ## Zurück auf Anfang, wenn die Figur besiegt wurde.
@@ -356,6 +355,7 @@ func _physics_process(delta: float) -> void:
 			if kind == Kind.HACK:
 				_terminals[0].set_state(Terminal.DONE, false)
 				Sound.play_ui(&"hack_done", -3.0)
+	# Die nächste Welle wartet, bis das Terminal läuft.
 	if kind == Kind.HACK and not _is_hacking:
 		return
 	if _queue.is_empty() and _alive.size() <= _get_refill_limit():
@@ -474,7 +474,6 @@ func _on_terminal_used(terminal: Terminal) -> void:
 		_is_hacking = true
 		terminal.set_state(Terminal.BUSY, false)
 		Sound.play_ui(&"hack_start", -3.0)
-		_next_wave()
 
 
 func _on_task_done(task: Node3D) -> void:

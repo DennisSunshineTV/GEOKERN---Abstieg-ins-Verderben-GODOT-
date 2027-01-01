@@ -12,7 +12,7 @@ const MATERIALS: Dictionary[Surface, String] = {
 	Surface.CRYSTAL: "crystal", Surface.WATER: "water", Surface.PANE: "pane",
 	Surface.FALL: "fall", Surface.ARMOR: "armor", Surface.MAGMA: "magma",
 	Surface.LEAVES: "leaves", Surface.RUST: "rust", Surface.SOIL: "soil", Surface.SIGN: "sign",
-	Surface.SHAFT: "shaft",
+	Surface.SHAFT: "shaft", Surface.SCREEN: "screen",
 }
 ## Hier darf die Farbe bis 2 reichen. Gespeichert wird die Hälfte, im Alpha steht der
 ## Vorrang aus LevelOverlaps (siehe surface.gdshader).
@@ -23,10 +23,10 @@ const COVERED: Array[Surface] = [Surface.CONCRETE, Surface.PLATES, Surface.ROCK,
 		Surface.SOIL]
 const NO_SHADOW: Array[Surface] = [Surface.PAINT, Surface.FOLIAGE, Surface.GLOW,
 		Surface.BEAM, Surface.ENERGY, Surface.CRYSTAL, Surface.WATER, Surface.PANE,
-		Surface.FALL, Surface.LEAVES, Surface.SIGN, Surface.SHAFT]
+		Surface.FALL, Surface.LEAVES, Surface.SIGN, Surface.SHAFT, Surface.SCREEN]
 ## Leuchten selbst und brauchen kein vorberechnetes Licht.
 const UNLIT: Array[Surface] = [Surface.GLOW, Surface.BEAM, Surface.ENERGY,
-		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL, Surface.SHAFT]
+		Surface.CRYSTAL, Surface.WATER, Surface.PANE, Surface.FALL, Surface.SHAFT, Surface.SCREEN]
 ## Render-Ebene für alles Bewegliche. Echte Lampen wirken nur dort, weil ihr Licht in
 ## der Umgebung schon enthalten ist.
 const CHARACTER_LAYER := 2
@@ -98,6 +98,12 @@ func bake(geometry: LevelGeometry, host: Node3D) -> LevelEnvironment:
 	root.cover_map = ImageTexture.create_from_image(lighting.bake_cover(cover_area, LOWEST))
 	if not geometry.barriers.is_empty():
 		_add_solids(root, "Barriers", geometry.barriers)
+	if not geometry.player_barriers.is_empty():
+		_add_solids(root, "PlayerBarriers", geometry.player_barriers)
+		for body: StaticBody3D in root.get_node(^"PlayerBarriers").get_children():
+			body.collision_layer = HologramMap.BARRIER_LAYER
+			body.collision_mask = 0
+	root.plants.assign(geometry.plants.keys())
 	return root
 
 
@@ -114,7 +120,7 @@ func _add_mesh(root: Node, parent: Node, key: Vector3i, chunk: LevelGeometry.Chu
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = chunk.indices
 	var format := 0
-	if chunk.surface == Surface.SHAFT:
+	if chunk.surface in [Surface.SHAFT, Surface.SCREEN]:
 		arrays[Mesh.ARRAY_TEX_UV] = chunk.uvs
 	if chunk.surface not in UNLIT:
 		arrays[Mesh.ARRAY_TANGENT] = chunk.tangents

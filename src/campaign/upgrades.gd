@@ -7,6 +7,9 @@ extends RefCounted
 
 const COSTS: Array[int] = [90, 180, 300, 460]
 
+## Nicht mehr erhältlich: id -> höchste Stufe. Alte Spielstände bekommen den Preis zurück.
+const REMOVED: Dictionary[StringName, int] = {&"harvest": 3}
+
 ## Reiter der Werkstatt in ihrer Reihenfolge.
 const GROUPS: Dictionary[StringName, String] = {
 	&"suit": "Anzug",
@@ -16,30 +19,32 @@ const GROUPS: Dictionary[StringName, String] = {
 	&"salvage": "Bergung",
 }
 
+## Wirkungen nennen immer, was gemeint ist: Lebenspunkte, Schildpunkte, Energie der Druckwelle
+## (heilt nicht) oder Energiekerne (Währung). Kernsplitter werden beim Einsammeln zu Energiekernen.
 ## id -> Reiter, Titel, Wirkung je Stufe, höchste Stufe. Mit "weapon" erscheint der
 ## Eintrag erst, wenn die Figur die Waffe besitzt. "costs" ersetzt die üblichen Preise.
 const ENTRIES: Dictionary[StringName, Dictionary] = {
 	&"armor": {"group": &"suit", "title": "Keramikpanzer", "effect": "+20 Lebenspunkte", "max": 4},
-	&"shield": {"group": &"suit", "title": "Schildgenerator", "effect": "+15 Schild", "max": 4},
+	&"shield": {"group": &"suit", "title": "Schildgenerator", "effect": "+15 Schildpunkte", "max": 4},
 	&"plating": {"group": &"suit", "title": "Verbundplatten", "effect": "6 % weniger Schaden", "max": 4},
-	&"recharge": {"group": &"suit", "title": "Schildpuls", "effect": "Schild 10 s früher wieder bereit", "max": 3},
-	&"nanites": {"group": &"suit", "title": "Nanogel", "effect": "Heilt langsam bis zur Hälfte", "max": 3},
-	&"thrusters": {"group": &"suit", "title": "Schubdüsen", "effect": "Rolle 30 % früher wieder bereit", "max": 2},
-	&"dampers": {"group": &"suit", "title": "Falldämpfer", "effect": "Stürze kosten 25 % weniger", "max": 3},
-	&"last_stand": {"group": &"suit", "title": "Notfallkern", "effect": "Rettet einmal vor dem Tod", "max": 1, "costs": [650]},
+	&"recharge": {"group": &"suit", "title": "Schildpuls", "effect": "Schild 10 s früher wieder einsetzbar", "max": 3},
+	&"nanites": {"group": &"suit", "title": "Nanogel", "effect": "Heilt langsam bis 50 % Leben", "max": 3},
+	&"thrusters": {"group": &"suit", "title": "Schubdüsen", "effect": "Ausweichrolle 30 % früher bereit", "max": 2},
+	&"dampers": {"group": &"suit", "title": "Falldämpfer", "effect": "Stürze kosten 25 % weniger Leben", "max": 3},
+	&"last_stand": {"group": &"suit", "title": "Notfallkern", "effect": "Fängt 1 tödlichen Treffer je Leben ab", "max": 1, "costs": [650]},
 
 	&"pulse_rifle": {"group": &"weapons", "title": "Impulsgewehr", "effect": "+15 % Schaden", "max": 4, "weapon": &"pulse_rifle"},
-	&"pulse_overload": {"group": &"weapons", "title": "Überspannung", "effect": "Öfter ein Schuss mit doppeltem Schaden", "max": 3, "weapon": &"pulse_rifle"},
+	&"pulse_overload": {"group": &"weapons", "title": "Überspannung", "effect": "Öfter 1 Schuss mit Doppelschaden", "max": 3, "weapon": &"pulse_rifle"},
 	&"shotgun": {"group": &"weapons", "title": "Shotgun", "effect": "+15 % Schaden", "max": 4, "weapon": &"shotgun"},
 	&"shotgun_pump": {"group": &"weapons", "title": "Schnellrepetierer", "effect": "Nächster Schuss 10 % früher", "max": 3, "weapon": &"shotgun"},
 	&"scattergun": {"group": &"weapons", "title": "Streuer", "effect": "+15 % Schaden", "max": 4, "weapon": &"scattergun"},
 	&"scatter_load": {"group": &"weapons", "title": "Schrotladung", "effect": "+1 Kugel je Schuss", "max": 3, "weapon": &"scattergun"},
 	&"lance": {"group": &"weapons", "title": "Lanze", "effect": "+15 % Schaden", "max": 4, "weapon": &"lance"},
-	&"lance_coil": {"group": &"weapons", "title": "Speicherspule", "effect": "Treffer geben 4 Energie", "max": 3, "weapon": &"lance"},
+	&"lance_coil": {"group": &"weapons", "title": "Speicherspule", "effect": "+4 Druckwellen-Energie je Treffer", "max": 3, "weapon": &"lance"},
 	&"plasma_thrower": {"group": &"weapons", "title": "Plasmawerfer", "effect": "+15 % Schaden", "max": 4, "weapon": &"plasma_thrower"},
 	&"plasma_chamber": {"group": &"weapons", "title": "Plasmakammer", "effect": "+12 % Explosionsradius", "max": 3, "weapon": &"plasma_thrower"},
 	&"arc_caster": {"group": &"weapons", "title": "Arkusstrahl", "effect": "+15 % Schaden", "max": 4, "weapon": &"arc_caster"},
-	&"arc_link": {"group": &"weapons", "title": "Kettenglied", "effect": "Springt auf ein Ziel mehr über", "max": 2, "weapon": &"arc_caster"},
+	&"arc_link": {"group": &"weapons", "title": "Kettenglied", "effect": "Blitz trifft 1 Gegner mehr", "max": 2, "weapon": &"arc_caster"},
 
 	&"loader": {"group": &"tuning", "title": "Schnelllader", "effect": "Nachladen 12 % kürzer", "max": 3},
 	&"magazine": {"group": &"tuning", "title": "Großmagazin", "effect": "+15 % Munition je Magazin", "max": 4},
@@ -48,19 +53,18 @@ const ENTRIES: Dictionary[StringName, Dictionary] = {
 	&"analysis": {"group": &"tuning", "title": "Schwachstellenanalyse", "effect": "+12 % Schaden an Schwachstellen", "max": 4},
 	&"holster": {"group": &"tuning", "title": "Magnethalfter", "effect": "Waffenwechsel 25 % schneller", "max": 2},
 
-	&"reactor": {"group": &"abilities", "title": "Reaktor", "effect": "Energie lädt 30 % schneller", "max": 3},
-	&"capacitor": {"group": &"abilities", "title": "Speicherzelle", "effect": "+15 Energie", "max": 4},
-	&"efficiency": {"group": &"abilities", "title": "Sparschaltung", "effect": "Druckwelle kostet 8 % weniger", "max": 3},
-	&"harvest": {"group": &"abilities", "title": "Energieernte", "effect": "+3 Energie je besiegtem Gegner", "max": 3},
+	&"reactor": {"group": &"abilities", "title": "Reaktor", "effect": "Druckwelle lädt 30 % schneller auf", "max": 3},
+	&"capacitor": {"group": &"abilities", "title": "Speicherzelle", "effect": "+15 Energiespeicher für Druckwellen", "max": 4},
+	&"efficiency": {"group": &"abilities", "title": "Sparschaltung", "effect": "Druckwelle: 8 % weniger Energie", "max": 3},
 	&"shockwave": {"group": &"abilities", "title": "Druckwelle", "effect": "+20 % Schaden, größerer Radius", "max": 3},
-	&"shield_field": {"group": &"abilities", "title": "Langzeitfeld", "effect": "Energieschild hält 0,8 s länger", "max": 3},
-	&"shield_burst": {"group": &"abilities", "title": "Entladung", "effect": "Energieschild endet mit einem Schlag", "max": 3},
+	&"shield_field": {"group": &"abilities", "title": "Langzeitfeld", "effect": "Schild schützt 0,8 s länger voll", "max": 3},
+	&"shield_burst": {"group": &"abilities", "title": "Entladung", "effect": "Schild trifft am Ende Gegner ringsum", "max": 3},
 
 	&"magnet": {"group": &"salvage", "title": "Kernmagnet", "effect": "Zieht Kerne aus 1,5 m mehr an", "max": 3},
-	&"collector": {"group": &"salvage", "title": "Kernsammler", "effect": "+8 % Energiekerne", "max": 4},
-	&"crates": {"group": &"salvage", "title": "Kistenspürer", "effect": "+1 Kern je Kiste", "max": 3},
-	&"medic": {"group": &"salvage", "title": "Feldmedizin", "effect": "Heilung wirkt 20 % stärker", "max": 3},
-	&"scavenger": {"group": &"salvage", "title": "Bergungsglück", "effect": "Gegner lassen öfter Heilung fallen", "max": 3},
+	&"collector": {"group": &"salvage", "title": "Kernsammler", "effect": "+8 % Energiekerne beim Einsammeln", "max": 4},
+	&"crates": {"group": &"salvage", "title": "Kistenspürer", "effect": "+1 Energiekern je zerstörter Kiste", "max": 3},
+	&"medic": {"group": &"salvage", "title": "Feldmedizin", "effect": "Heilkapseln heilen 20 % mehr", "max": 3},
+	&"scavenger": {"group": &"salvage", "title": "Bergungsglück", "effect": "Gegner verlieren öfter Heilkapseln", "max": 3},
 }
 
 
@@ -74,6 +78,14 @@ static func get_cost(progress: SaveData, id: StringName) -> int:
 	if level >= int(ENTRIES[id].max):
 		return -1
 	return ENTRIES[id].get("costs", COSTS)[level]
+
+
+## Energiekerne, die eine entfernte Verbesserung bis zu dieser Stufe gekostet hat.
+static func get_refund(id: StringName, level: int) -> int:
+	var total := 0
+	for k in clampi(level, 0, REMOVED.get(id, 0)):
+		total += COSTS[k]
+	return total
 
 
 static func can_buy(progress: SaveData, id: StringName) -> bool:
@@ -154,7 +166,6 @@ static func _apply_abilities(combat: PlayerCombat, level: Callable) -> void:
 	combat.set_max_energy(100.0 + 15.0 * level.call(&"capacitor"))
 	combat.ability_cost_scale = 1.0 - 0.08 * level.call(&"efficiency")
 	combat.set_shield_cooldown(40.0 - 10.0 * level.call(&"recharge"))
-	combat.kill_energy = 9.0 + 3.0 * level.call(&"harvest")
 	combat.shockwave_scale = 1.0 + 0.2 * level.call(&"shockwave")
 	combat.shield_duration = 4.0 + 0.8 * level.call(&"shield_field")
 	combat.shield_burst = 40.0 * level.call(&"shield_burst")

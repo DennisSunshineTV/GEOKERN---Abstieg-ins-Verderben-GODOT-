@@ -138,7 +138,7 @@ const LEVELS: Dictionary[int, Dictionary] = {
 	8: {
 		"objective": "Überwinde den Sicherheitsring",
 		"intro": [["KORA", "Achtung. Das Sicherheitssystem hat uns gerade als Eindringling eingestuft."], ["TAVEN", "Womit es recht hat."], ["KORA", "Neues Modul bereit: die Lanze. Sie durchschlägt alles bis zur nächsten Wand."]],
-		"fights": [["KORA", "Rammböcke. Weiche seitlich aus, dann prallen sie gegen die Wand."], ["MIRA", "Die Kontrollterminals steuern die Schranken. Schalte sie um, sonst wird es eng."], ["KORA", "Ich ziehe die Zugangsdaten für die Transportanlage. Halte mir den Rücken frei."], ["TAVEN", "Das Herz der Anlage. Generatoren, Alarm, rotes Licht. Fühlt sich fast wie ein Willkommen an."]],
+		"fights": [["KORA", "Rammböcke. Weiche seitlich aus, dann prallen sie gegen die Wand."], ["MIRA", "Die Kontrollterminals steuern die Schranken. Schalte sie um, sonst wird es eng."], ["KORA", "Drei Zugangskarten öffnen die Transportanlage. Die Wachen geben sie nicht freiwillig her."], ["TAVEN", "Das Herz der Anlage. Generatoren, Alarm, rotes Licht. Fühlt sich fast wie ein Willkommen an."]],
 		"boss": ["KORA", "Die Sperrkrone. Ihr Panzer ist lückenlos, bis er sich zum Feuern öffnet. Dann triff den Kern!"],
 		"win": [["TAVEN", "Krone abgesetzt."], ["MIRA", "Die Panzertore fahren auf. Taven, dahinter steht ein Zug. Und er hat Strom!"]],
 		"data": [["Tag 125 – Ilva Brandt", "Der Sicherheitsring sollte Fremde draußen halten. Seit heute prüft er auch, wer hinauswill."], ["Tag 127 – Ilva Brandt", "Mein Ausweis öffnet noch zwei von elf Toren. Der Rest fragt nach einem Grund."], ["Tag 128 – Ilva Brandt", "Ich habe als Grund „Heimweh“ angegeben. Das Tor hat sehr lange darüber nachgedacht."]],

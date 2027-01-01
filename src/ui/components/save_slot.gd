@@ -1,9 +1,9 @@
 class_name SaveSlot
 extends Button
 ## Ein Speicherplatz als Zeile: Levelbild, Name, Schwierigkeitsgrad, Kapitel, Stand, Zeitpunkt,
-## Spielzeit und Gesamtfortschritt.
+## Spielzeit, gefundene Datenkerne und Kernsplitter und Gesamtfortschritt.
 
-const SIZE := Vector2(1060, 126)
+const SIZE := Vector2(1200, 130)
 const PICTURE_WIDTH := 178.0
 const TEXT_LEFT := PICTURE_WIDTH + 24.0
 const BAR_SIZE := Vector2(260, 7)
@@ -18,6 +18,8 @@ var _chapter := Label.new()
 var _info := Label.new()
 var _date := Label.new()
 var _play_time := Label.new()
+## Datenkerne und Kernsplitter der ganzen Kampagne.
+var _finds := Label.new()
 var _total := Label.new()
 var _total_bar := ProgressBar.new()
 var _percent := Label.new()
@@ -35,22 +37,23 @@ func _init() -> void:
 	add_child(_picture)
 	_picture.position = Vector2(5, 0)
 	_picture.size = Vector2(PICTURE_WIDTH - 5.0, SIZE.y)
-	_add_label(_title, &"", 12.0)
-	_add_label(_difficulty, &"HintLabel", 14.0)
+	_add_label(_title, &"", 2.0)
+	_add_label(_difficulty, &"HintLabel", 4.0)
 	# Steht immer direkt hinter dem Levelnamen.
 	_title.resized.connect(func() -> void: _difficulty.position.x = TEXT_LEFT + _title.size.x + 22.0)
-	_add_label(_chapter, &"HintLabel", 50.0)
+	_add_label(_chapter, &"HintLabel", 35.0)
 	_chapter.add_theme_color_override(&"font_color", UiPalette.AMBER)
-	_add_label(_info, &"HintLabel", 50.0)
+	_add_label(_info, &"HintLabel", 35.0)
 	_chapter.resized.connect(_place_info)
-	_add_right_label(_date, 14.0)
-	_add_right_label(_play_time, 50.0)
-	_add_label(_total, &"HintLabel", 84.0)
-	_add_right_label(_percent, 84.0)
+	_add_right_label(_date, 4.0)
+	_add_right_label(_play_time, 35.0)
+	_add_label(_finds, &"HintLabel", 64.0)
+	_add_label(_total, &"HintLabel", 93.0)
+	_add_right_label(_percent, 93.0)
 	_total_bar.show_percentage = false
 	_total_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_total_bar)
-	_total_bar.position = Vector2(SIZE.x - 22.0 - PERCENT_WIDTH - BAR_SIZE.x, 97.0)
+	_total_bar.position = Vector2(SIZE.x - 22.0 - PERCENT_WIDTH - BAR_SIZE.x, 106.0)
 	_total_bar.size = BAR_SIZE
 
 
@@ -64,7 +67,7 @@ func _ready() -> void:
 ## [param data] null = freier Platz.
 func show_save(slot: int, data: SaveData) -> void:
 	_picture.visible = data != null
-	for part: Control in [_difficulty, _total, _total_bar, _percent]:
+	for part: Control in [_difficulty, _finds, _total, _total_bar, _percent]:
 		part.visible = data != null
 	if data == null:
 		_title.text = "Platz %d" % slot
@@ -85,9 +88,13 @@ func show_save(slot: int, data: SaveData) -> void:
 		_play_time.text = "Spielzeit " + format_play_time(data.play_time_seconds)
 		_chapter.text = "Kapitel " + chapter.numeral
 		_chapter.reset_size()
-		_normal_info = "   ·   " + _name_place(data.checkpoint_index)
+		_normal_info = "   ·   " + chapter.region + _name_place(data.checkpoint_index)
+		var levels := campaign.get_all_levels()
+		_finds.text = "Datenkerne (%d von %d)   ·   Kernsplitter (%d von %d)" % [
+				data.count_data_cores(), levels.size() * LevelData.DATA_CORES,
+				data.count_shards_in(levels), CampaignData.count_shards(levels)]
 		_total.text = "Gesamtfortschritt   ·   %d von %d Leveln" % [data.best_times.size(), SaveData.LEVEL_COUNT]
-		var percent := data.get_percent(campaign.get_all_levels())
+		var percent := data.get_percent(levels)
 		_total_bar.value = percent
 		_percent.text = PercentRing.format(percent)
 	accessibility_name = "Platz %d: %s %s" % [slot, _title.text, _difficulty.text if data else "Leer"]
@@ -107,17 +114,23 @@ func _place_info() -> void:
 	_info.position.x = TEXT_LEFT + (_chapter.size.x if _chapter.visible else 0.0)
 
 
+## Ab einer Stunde abgekürzt, sonst stößt die Zeit an den Namen des Kapitels.
 static func format_play_time(seconds: float) -> String:
-	var minutes := int(seconds) / 60
-	if minutes < 60:
-		return "%d Min." % minutes
-	return "%d Std. %02d Min." % [minutes / 60, minutes % 60]
+	var total := int(seconds)
+	if total >= 3600:
+		return "%d Std. %d Min. %d Sek." % [total / 3600, total / 60 % 60, total % 60]
+	return "%s und %s" % [_count(total / 60, "Minute"), _count(total % 60, "Sekunde")]
 
 
+static func _count(number: int, unit: String) -> String:
+	return "%d %s" % [number, unit if number == 1 else unit + "n"]
+
+
+## Steht hinter dem Kapitelnamen. Am Anfang des Levels leer.
 static func _name_place(checkpoint: int) -> String:
 	if checkpoint < 0:
-		return "Levelanfang"
-	return "Steuerstand" if checkpoint >= FinalRepair.SAVE_INDEX else "Checkpoint %d" % (checkpoint + 1)
+		return ""
+	return "   ·   " + ("Steuerstand" if checkpoint >= FinalRepair.SAVE_INDEX else "Checkpoint %d" % (checkpoint + 1))
 
 
 ## Unixzeit in die Zeitzone des Rechners umgerechnet.

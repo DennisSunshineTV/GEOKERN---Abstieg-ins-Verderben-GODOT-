@@ -977,6 +977,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 3d_physics/layer_6="interactable"
 3d_physics/layer_7="pickup"
 3d_physics/layer_8="trigger"
+3d_physics/layer_9="player_barrier"
 
 [physics]
 
@@ -991,3 +992,10 @@ textures/vram_compression/compress_with_gpu=false
 lights_and_shadows/directional_shadow/size=2048
 anti_aliasing/quality/use_debanding=true
 occlusion_culling/use_occlusion_culling=true
+
+[shader_globals]
+
+walker={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, 0)
+}

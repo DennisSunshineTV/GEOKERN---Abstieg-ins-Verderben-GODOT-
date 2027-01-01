@@ -9,11 +9,19 @@ extends Node3D
 @export var cover_area := Rect2()
 ## Hier geht es nach einem Sturz weiter, in der Reihenfolge des Weges.
 @export var checkpoints: Array[Transform3D] = []
+## Rasterfelder mit Pflanzen am Boden, siehe [Undergrowth].
+@export var plants: Array[Vector3i] = []
 
+## Kantenlänge eines Rasterfelds in [member plants].
+const PLANT_CELL := 0.6
 ## Godot verteilt jede Aufnahme auf mehrere Bilder: sechs Seiten, dann das Weichzeichnen.
 const FRAMES_PER_REFLECTION := 9
 ## Eigene Ebene, damit die Hilfsansicht nur die Spiegelungsbereiche sieht.
 const REFLECTION_LAYER := 1 << 19
+
+
+static func get_plant_cell(point: Vector3) -> Vector3i:
+	return Vector3i(floori(point.x / PLANT_CELL), roundi(point.y), floori(point.z / PLANT_CELL))
 
 
 ## Nimmt alle Spiegelungen auf und wartet, bis sie fertig sind. Ohne diesen Schritt

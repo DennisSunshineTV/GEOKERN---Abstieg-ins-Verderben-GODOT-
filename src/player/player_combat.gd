@@ -52,8 +52,6 @@ var max_energy := 100.0
 var ability_cost_scale := 1.0
 ## Sekunden zwischen zwei Aufladungen des Schilds.
 var shield_cooldown := 40.0
-## Energie für jeden besiegten Gegner.
-var kill_energy := 9.0
 var shield_duration := 4.0
 ## Schaden, mit dem sich der Energieschild am Ende entlädt.
 var shield_burst := 0.0

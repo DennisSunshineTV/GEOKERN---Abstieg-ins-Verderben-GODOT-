@@ -9,6 +9,7 @@ const MODELS: Dictionary[StringName, PackedScene] = {
 	&"repair_module": preload("res://src/world/models/repair_module.scn"),
 	&"signal_fragment": preload("res://src/world/models/signal_fragment.scn"),
 	&"blueprint": preload("res://src/world/models/blueprint.scn"),
+	&"access_card": preload("res://src/world/models/access_card.scn"),
 	&"heat_module": preload("res://src/world/models/heat_module.scn"),
 	&"pressure_module": preload("res://src/world/models/pressure_module.scn"),
 	&"record": preload("res://src/world/models/record.scn"),

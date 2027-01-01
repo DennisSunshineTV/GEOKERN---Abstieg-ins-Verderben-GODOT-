@@ -48,6 +48,7 @@ func _ready() -> void:
 	add_child(pulse)
 	# Auch im Pausenmenü sofort, dort läuft _process nicht.
 	Settings.changed.connect(_refresh.unbind(1))
+	GameSession.upgrade_bought.connect(_on_upgrade_bought)
 
 
 func _process(delta: float) -> void:
@@ -64,6 +65,12 @@ func _process(delta: float) -> void:
 	if objective != _objective:
 		_objective = objective
 		_news = 1.0
+	_refresh()
+
+
+## Der neue Kontostand steht sofort da, auch während das Spiel pausiert.
+func _on_upgrade_bought() -> void:
+	_shown_cores = _get_cores()
 	_refresh()
 
 

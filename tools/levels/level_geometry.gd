@@ -7,7 +7,7 @@ extends RefCounted
 ## (siehe [method push]), Texturen liegen ebenfalls in Metern an.
 
 enum Surface { CONCRETE, STEEL, PLATES, GRATE, ROCK, ASPHALT, PAINT, FOLIAGE, GLOW, GLASS,
-		BEAM, ENERGY, CRYSTAL, WATER, PANE, FALL, ARMOR, MAGMA, LEAVES, RUST, SOIL, SIGN, SHAFT }
+		BEAM, ENERGY, CRYSTAL, WATER, PANE, FALL, ARMOR, MAGMA, LEAVES, RUST, SOIL, SIGN, SHAFT, SCREEN }
 
 ## Kantenlänge der Teilstücke. Was außerhalb des Bildes liegt, wird nicht gezeichnet.
 const CHUNK := 28.0
@@ -66,6 +66,10 @@ var chunks: Dictionary[Vector3i, Chunk] = {}
 var faces: Array[Face] = []
 var lamps: Array[Lamp] = []
 var solids: Array[Solid] = []
+## Halten nur die Spielfigur auf, nicht Kamera, Gegner und Schüsse.
+var player_barriers: Array[Solid] = []
+## Rasterfelder mit Pflanzen am Boden, siehe [Undergrowth].
+var plants: Dictionary[Vector3i, bool] = {}
 ## Unsichtbare Sperren. Sie kommen erst nach der Lichtberechnung dazu und werfen keinen Schatten.
 var barriers: Array[Solid] = []
 var tint := Color.WHITE
@@ -146,6 +150,28 @@ func quad_smooth(surface: Surface, p: Array[Vector3], n: Array[Vector3], nu: int
 		for i in nu:
 			var k := start + j * (nu + 1) + i
 			chunk.indices.append_array([k, k + nu + 1, k + nu + 2, k, k + nu + 2, k + 1])
+
+
+## Bildschirm mit laufenden Daten, Ecken wie bei [method quad]. Ausgeschaltet zeigt er dunkles
+## Glas mit einem Riss. Inhalt und Riss ergeben sich aus dem Ort (siehe screen.gdshader).
+func screen(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, is_on := true) -> void:
+	var chunk := _get_chunk(Surface.SCREEN, (a + c) * 0.5)
+	var normal := (_transform.basis * (c - a).cross(d - b)).normalized()
+	var right := (_transform.basis * (b - a)).normalized()
+	var number := absi(hash(Vector3i((_transform * ((a + c) * 0.5) * 10.0).round()))) % 64
+	var shift := Vector2(number, roundi(a.distance_to(b) / a.distance_to(d) * 10.0))
+	var start := chunk.positions.size()
+	var corners: Array[Vector3] = [a, b, c, d]
+	var places: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for k in 4:
+		chunk.positions.append(_transform * corners[k])
+		chunk.normals.append(normal)
+		chunk.tangents.append_array([right.x, right.y, right.z, 1.0])
+		chunk.colors.append(Color(color, 1.0 if is_on else 0.0))
+		# Knapp unter 0,5, damit der ganzzahlige Teil am Rand eindeutig bleibt.
+		chunk.uvs.append(places[k] * 0.4999 + shift)
+	_add_face(chunk, start, corners)
+	chunk.indices.append_array([start, start + 3, start + 2, start, start + 2, start + 1])
 
 
 ## Dreieck, von außen gegen den Uhrzeigersinn.
@@ -683,6 +709,22 @@ func add_box_solid(center: Vector3, size: Vector3) -> void:
 func add_barrier(center: Vector3, size: Vector3) -> void:
 	add_box_solid(center, size)
 	barriers.append(solids.pop_back())
+
+
+func add_player_barrier(center: Vector3, size: Vector3) -> void:
+	add_box_solid(center, size)
+	player_barriers.append(solids.pop_back())
+
+
+## Merkt sich eine Pflanze, durch die man laufen kann.
+func add_plant(position: Vector3, radius := 0.0) -> void:
+	var middle := _transform * position
+	var reach := ceili(radius / LevelEnvironment.PLANT_CELL)
+	for x in range(-reach, reach + 1):
+		for z in range(-reach, reach + 1):
+			var shift := Vector3(x, 0, z) * LevelEnvironment.PLANT_CELL
+			if shift.length() <= radius:
+				plants[LevelEnvironment.get_plant_cell(middle + shift)] = true
 
 
 func add_convex_solid(points: PackedVector3Array) -> void:

@@ -112,7 +112,7 @@ func _outer_wall(half: float, side := 1.0, lamp := AMBER) -> void:
 	for k in 4:
 		var x := -6.0 + k * 4.0
 		g.box(Surface.STEEL, Vector3(x, 2.5, -0.28), Vector3(2.9, 1.9, 0.2), 0.08, false, DARK * 0.5)
-		g.quad(Surface.GLOW, Vector3(x - 1.25, 1.75, -0.16), Vector3(x + 1.25, 1.75, -0.16), Vector3(x + 1.25, 3.25, -0.16), Vector3(x - 1.25, 3.25, -0.16), Color(lamp * (0.05 if k == 2 else 0.30), 1.0), 9.0)
+		g.screen(Vector3(x - 1.25, 1.75, -0.16), Vector3(x + 1.25, 1.75, -0.16), Vector3(x + 1.25, 3.25, -0.16), Vector3(x - 1.25, 3.25, -0.16), lamp, k != 2)
 		if k != 2:
 			g.add_lamp(Vector3(x, 2.5, 0.6), lamp, 34.0, 11.0, Vector3.BACK)
 	kit.pipe([Vector3(-8.0, 0.5, 0.1), Vector3(8.0, 0.5, 0.1)], 0.2, YELLOW * 0.8)

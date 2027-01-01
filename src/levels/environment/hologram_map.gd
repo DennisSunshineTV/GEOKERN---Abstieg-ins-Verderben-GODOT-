@@ -2,6 +2,10 @@ class_name HologramMap
 extends MeshInstance3D
 ## Drahtgitter eines Bergmassivs mit Leuchtring, wie es über dem Kartentisch schwebt.
 
+## Ebene „player_barrier“: hält nur die Spielfigur auf, nicht Kamera und Schüsse.
+const BARRIER_LAYER := 1 << 8
+## So hoch, dass auch ein Sprung von der Galerie nicht darüber führt.
+const BARRIER_HEIGHT := 12.0
 const SHADER := preload("res://src/levels/environment/shaders/hologram.gdshader")
 
 @export var radius := 3.6
@@ -16,10 +20,28 @@ func _ready() -> void:
 	material.shader = SHADER
 	material.set_shader_parameter("strength", 0.5)
 	material_override = material
+	_add_barrier()
 
 
 func _process(delta: float) -> void:
 	rotate_y(turn_speed * delta)
+
+
+## Das Netz selbst ist nur Licht. Eine unsichtbare Säule hält die Figur davon ab, hineinzulaufen.
+func _add_barrier() -> void:
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = BARRIER_HEIGHT
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	var body := StaticBody3D.new()
+	body.collision_layer = BARRIER_LAYER
+	body.collision_mask = 0
+	# Dreht sich nicht mit.
+	body.top_level = true
+	body.add_child(collision)
+	add_child(body)
+	body.global_position = global_position + Vector3.UP * (BARRIER_HEIGHT * 0.5 - 1.0)
 
 
 func _build_mesh() -> ArrayMesh:

@@ -212,9 +212,13 @@ func facade(position: Vector3, yaw: float, width: float, height: float, columns:
 	for r in rows + 1:
 		var y := clampf(r * cell.y, 0.28, height - 0.28)
 		g.box(Surface.CONCRETE, Vector3(0, y, -depth * 0.5), Vector3(width, 0.56, depth), 0.05, false)
+		if r == 0:
+			# Erst nach der Lichtberechnung fest, sonst versinkt die Figur im Sockel.
+			g.add_barrier(Vector3(0, y, -depth * 0.5), Vector3(width, 0.56, depth))
 	for c in columns + 1:
 		var x := clampf(c * cell.x, 0.25, width - 0.25) - width * 0.5
 		g.box(Surface.CONCRETE, Vector3(x, height * 0.5, -depth * 0.5 + 0.04), Vector3(0.5, height, depth + 0.08), 0.05, false, LIGHT)
+		g.add_barrier(Vector3(x, height * 0.5, -depth * 0.5 + 0.04), Vector3(0.5, height, depth + 0.08))
 	for r in rows:
 		for c in columns:
 			var low := Vector2(c * cell.x - width * 0.5 + 0.25, r * cell.y + 0.28)
@@ -280,14 +284,11 @@ func console(position: Vector3, yaw := 0.0, width := 2.0, screen := AMBER, is_on
 		var a := -w + width * k / count + 0.07
 		var b := -w + width * (k + 1) / count - 0.07
 		var on := is_on and g.random.randf() < 0.75
-		g.quad(Surface.GLOW if on else Surface.GLASS, Vector3(a, 0.12, 0.084), Vector3(b, 0.12, 0.084), Vector3(b, 0.86, 0.084), Vector3(a, 0.86, 0.084),
-				Color(screen * 0.42, 1.0) if on else Color(0.5, 0.5, 0.5), 4.0)
+		g.screen(Vector3(a, 0.12, 0.084), Vector3(b, 0.12, 0.084), Vector3(b, 0.86, 0.084), Vector3(a, 0.86, 0.084), screen, on)
 		if on:
-			# Anzeigen: helle Zeilen auf dem Bildschirm
+			# Gleich viele Zufallszahlen wie früher, sonst verschiebt sich alles danach Gebaute.
 			for line in 4:
-				var y := 0.24 + line * 0.15
-				var end := lerpf(a + 0.1, b - 0.06, g.random.randf_range(0.3, 1.0))
-				g.quad(Surface.GLOW, Vector3(a + 0.06, y, 0.096), Vector3(end, y, 0.096), Vector3(end, y + 0.045, 0.096), Vector3(a + 0.06, y + 0.045, 0.096), Color(screen, 1.0), 4.0)
+				g.random.randf_range(0.3, 1.0)
 			g.add_lamp(Vector3((a + b) * 0.5, 0.5, 0.35), screen, 3.0, 6.0, Vector3.BACK)
 	g.pop()
 	for k in 9:

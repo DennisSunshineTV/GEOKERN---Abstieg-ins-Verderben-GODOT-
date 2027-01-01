@@ -135,12 +135,12 @@ func begin() -> void:
 	if level.start_index < 0 and DisplayServer.get_name() != "headless":
 		await _play_intro()
 	if stage == Stage.FINALE:
-		Sound.play_music(&"boss", chapter)
+		Sound.play_music(&"boss", number)
 		Sound.play_ambience(chapter)
 		hud.radio(Story.FINALE.resumed)
 		return
 	stage = Stage.EXPLORE
-	Sound.play_music(&"explore", chapter)
+	Sound.play_music(&"explore", number)
 	Sound.play_ambience(chapter)
 	hud.radio(_story.intro if level.start_index < 0 else [["KORA", "Alle Systeme wieder bereit. Weiter geht es."]])
 
@@ -232,7 +232,7 @@ func _start_boss() -> void:
 	_gate.set_closed(true)
 	_spawn_boss()
 	level.battle.projectiles.clear_enemy_shots()
-	Sound.play_music(&"boss", chapter)
+	Sound.play_music(&"boss", number)
 	if DisplayServer.get_name() == "headless" or _has_seen_boss:
 		await get_tree().create_timer(1.0, false).timeout
 	else:
@@ -306,14 +306,14 @@ func _on_boss_defeated(_enemy: Enemy) -> void:
 ## Belohnung, Jubel und Auswertung. [param pause] lässt die letzte Explosion ausklingen.
 func _win(at: Vector3, pause: float) -> void:
 	stage = Stage.VICTORY
-	Sound.play_music(&"", chapter)
+	Sound.play_music(&"", number)
 	level.player.health.heal(1000.0)
 	# Beim Einsammeln soll keine Falle den Sieg verderben.
 	level.player.is_protected = true
 	if is_boss_only:
 		is_record = GameSession.complete_boss_fight(fight_time)
 	await get_tree().create_timer(pause, false).timeout
-	Sound.play_music(&"victory", chapter)
+	Sound.play_music(&"victory", number)
 	if not is_boss_only:
 		_pay_boss(at)
 		hud.radio([_story.win] if _story.win[0] is String else _story.win, true)
@@ -357,13 +357,13 @@ func _place_finale() -> void:
 ## Nach dem Sieg über ASTRAVORN: Belohnung, dann ist der Weg zur Steuerung frei.
 func _open_finale(at: Vector3) -> void:
 	stage = Stage.FINALE
-	Sound.play_music(&"", chapter)
+	Sound.play_music(&"", number)
 	level.player.health.heal(1000.0)
 	await get_tree().create_timer(2.8, false).timeout
 	_pay_boss(at)
 	hud.radio(_story.win, true)
 	await get_tree().create_timer(1.6, false).timeout
-	Sound.play_music(&"boss", chapter)
+	Sound.play_music(&"boss", number)
 	finale.open()
 
 
@@ -405,7 +405,7 @@ func _on_finale_failed() -> void:
 
 func _on_finale_finished() -> void:
 	stage = Stage.VICTORY
-	Sound.play_music(&"", chapter)
+	Sound.play_music(&"", number)
 	level.player.health.heal(1000.0)
 	GameSession.complete_level()
 	level_finished.emit()
@@ -588,7 +588,7 @@ func _reset() -> void:
 		return
 	stage = Stage.EXPLORE
 	if not is_boss_only:
-		Sound.play_music(&"explore", chapter)
+		Sound.play_music(&"explore", number)
 	level.respawn_player()
 
 
@@ -720,7 +720,8 @@ func _place_encounters() -> void:
 		var encounter := Encounter.new()
 		encounter.number = k
 		var step := Missions.get_step(number, k)
-		encounter.setup(spot, step.kind if step else _choose_kind(k, spot), _create_waves(k, spot), color, step)
+		var kind: Encounter.Kind = step.kind if step else _choose_kind(k, spot)
+		encounter.setup(spot, kind, _create_waves(k, spot, kind), color, step)
 		encounter.started.connect(_on_encounter_started)
 		encounter.finished.connect(_on_encounter_finished)
 		encounter.mistaken.connect(_on_signal_mistaken)
@@ -742,11 +743,14 @@ func _choose_kind(index: int, spot: EncounterSpot) -> Encounter.Kind:
 	return Encounter.Kind.CLEAR
 
 
-func _create_waves(index: int, spot: EncounterSpot) -> Array[Array]:
+func _create_waves(index: int, spot: EncounterSpot, kind: Encounter.Kind) -> Array[Array]:
 	var is_small := spot.radius < 5.5
 	var is_airborne: bool = Missions.get_step(number, index).get("airborne", false)
 	var budget := (3.4 + threat * 0.24 + index * 0.45) * (0.7 if is_small else 1.0)
 	var count := 1 if number == 1 and index == 0 else (2 if threat < 9.0 or is_small else 3)
+	if kind == Encounter.Kind.HACK:
+		# Die erste kommt schon vor dem Hacken.
+		count += 1
 	var waves: Array[Array] = []
 	for wave in count:
 		var group := _pick_group(budget * (0.85 + wave * 0.25), is_small, is_airborne)
@@ -816,7 +820,7 @@ func _skip_to_start() -> void:
 
 func _on_encounter_started(encounter: Encounter) -> void:
 	active = encounter
-	Sound.play_music(&"combat", chapter)
+	Sound.play_music(&"combat", number)
 	var lines: Array = _story.fights
 	if _lines_used < lines.size() and encounter.number >= _lines_used:
 		hud.radio([lines[_lines_used]])
@@ -825,12 +829,11 @@ func _on_encounter_started(encounter: Encounter) -> void:
 
 func _on_encounter_finished(encounter: Encounter) -> void:
 	active = null
-	Sound.play_music(&"explore", chapter)
+	Sound.play_music(&"explore", number)
 	Sound.play_ui(&"zone_clear", -3.0)
 	var reward := _get_reward() if _claim("zone_%d" % encounter.number) else 0
 	hud.toast(encounter.step.get("done", "Bereich gesichert"), "+%d Energiekerne" % reward if reward > 0 else "")
 	_add_cores(reward)
-	level.player.combat.add_energy(50.0)
 	_drop_healing(level.player.global_position + Vector3(0, 1.5, 0), 1)
 	if encounter.number == encounters.size() - 1:
 		_is_warned = true
@@ -858,7 +861,6 @@ func _on_enemy_defeated(enemy: Node3D) -> void:
 	var fallen := enemy as Enemy
 	if fallen.cores > 0 and not is_boss_only and fallen.loot_id and _claim(fallen.loot_id):
 		pickups.scatter(Pickups.Kind.CORE, fallen.get_aim_position(), fallen.cores)
-	level.player.combat.add_energy(level.player.combat.kill_energy)
 	var ratio := level.player.health.get_ratio()
 	if randf() < (0.22 if ratio < 0.4 else 0.09) * level.player.healing_luck * level.battle.difficulty.healing:
 		pickups.scatter(Pickups.Kind.HEALTH, fallen.get_aim_position(), 1)

@@ -43,7 +43,9 @@ func _bake(arguments: PackedStringArray) -> void:
 	if &"TARGET" in script.get_script_constant_map():
 		# Reine Kulisse ohne Spieler braucht keine Kollision.
 		path = script.TARGET
-		environment.get_node(^"Collision").free()
+		for group: String in ["Collision", "Barriers", "PlayerBarriers"]:
+			if environment.has_node(group):
+				environment.get_node(group).free()
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var scene := PackedScene.new()
 	scene.pack(environment)

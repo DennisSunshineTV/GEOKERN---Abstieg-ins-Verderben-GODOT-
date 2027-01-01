@@ -21,8 +21,11 @@ const MAPS: Array[String] = ["albedo", "normal", "orm"]
 ## Gezeichnete Bildertafeln: Farbe und Deckkraft, doppelt so groß gezeichnet wie gespeichert.
 const ATLASES: Dictionary[String, String] = {
 	"leaves": "res://tools/textures/leaf_atlas.gd", "signs": "res://tools/textures/sign_atlas.gd",
+	"screens": "res://tools/textures/screen_atlas.gd",
 }
 const ATLAS_SIZE := 2048
+## Nur Helligkeit, ohne eigene Deckkraft.
+const GRAY_ATLASES: Array[String] = ["screens"]
 
 var _viewport := SubViewport.new()
 var _material := ShaderMaterial.new()
@@ -77,6 +80,10 @@ func _draw_atlas(file: String) -> void:
 		images.append(image)
 		backdrop.free()
 		drawing.free()
+	if file in GRAY_ATLASES:
+		images[0].convert(Image.FORMAT_L8)
+		print("%s: %s" % [file, error_string(images[0].save_png(OUTPUT + file + ".png"))])
+		return
 	var colors := images[0].get_data()
 	var cover := images[1].get_data()
 	var pixels := PackedByteArray()

@@ -93,5 +93,61 @@ func _is_inside(point: Vector3) -> bool:
 	return (x < 8.6 and point.z > -292.0) or Vector2(x, point.z + 322.0).length() < 35.3
 
 
+func test_hologram_blocks_the_player() -> void:
+	var map: HologramMap = _level.get_node("Hologram")
+	var middle := Vector2(map.position.x, map.position.z)
+	for side: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2(0.7, -0.7)]:
+		var start := middle + side * (map.radius + 0.9)
+		_player.teleport(Transform3D(Basis.IDENTITY, Vector3(start.x, 1.45, start.y)))
+		_level.camera.snap_to_target()
+		await _frames(20)
+		Input.action_press(InputActions.MOVE_FORWARD)
+		var closest := INF
+		for k in 90:
+			var way := middle - _flat()
+			_level.camera._yaw = atan2(-way.x, -way.y)
+			closest = minf(closest, way.length())
+			await get_tree().process_frame
+		Input.action_release(InputActions.MOVE_FORWARD)
+		check(closest > map.radius, "Im Netz: %.2f m vor der Mitte" % closest)
+		check(closest < map.radius + 0.6, "Kam nicht bis ans Netz: %.2f m" % closest)
+
+
+## Sockel und Efeu der Fassaden halten die Figur auf, statt sie zu verschlucken.
+func test_player_does_not_sink_into_walls() -> void:
+	for z: float in [-40.0, -48.5, -56.0, -65.0]:
+		var end := await _press_against(Vector3(-23.4, 0.1, z))
+		check(end.x > -25.75, "Westfassade bei z %.0f: Figur steht bei x %.2f" % [z, end.x])
+	for z: float in [-11.0, -14.5]:
+		var end := await _press_against(Vector3(-11.9, 0.1, z))
+		check(end.x > -12.75, "Arkaden bei z %.0f: Figur steht bei x %.2f" % [z, end.x])
+
+
+## Läuft von dort eine Weile nach Westen. Liefert, wie weit die Figur kam.
+func _press_against(from: Vector3) -> Vector3:
+	_player.teleport(Transform3D(Basis.IDENTITY, from))
+	_level.camera.snap_to_target()
+	await _frames(10)
+	Input.action_press(InputActions.MOVE_FORWARD)
+	for k in 70:
+		_level.camera._yaw = PI * 0.5
+		await get_tree().process_frame
+	Input.action_release(InputActions.MOVE_FORWARD)
+	await _frames(5)
+	return _player.global_position
+
+
+func test_plants_rustle() -> void:
+	var undergrowth: Undergrowth = _level.find_children("*", "Undergrowth", true, false)[0]
+	var count := [0]
+	undergrowth.rustled.connect(func() -> void: count[0] += 1)
+	check(undergrowth._cells.size() > 500, "Pflanzen sind eingetragen: %d" % undergrowth._cells.size())
+	await _press_against(Vector3(-17.0, 0.1, -60.0))
+	check(count[0] >= 2, "Im Gestrüpp raschelt es: %d-mal" % count[0])
+	count[0] = 0
+	await _press_against(Vector3(6.0, 0.1, -106.0))
+	check_equal(count[0], 0, "In der Halle raschelt nichts")
+
+
 func test_checkpoints_are_safe() -> void:
 	await _check_checkpoints(3)

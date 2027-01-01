@@ -111,8 +111,9 @@ func test_play_time_runs_inside_levels_only() -> void:
 	GameSession._process(90.0)
 	check_close(GameSession.progress.play_time_seconds, 90.0, "Testgelände zählt nicht")
 	GameSession.progress = null
-	check_equal(SaveSlot.format_play_time(3599.0), "59 Min.", "Unter einer Stunde")
-	check_equal(SaveSlot.format_play_time(45300.0), "12 Std. 35 Min.", "Mit Stunden")
+	check_equal(SaveSlot.format_play_time(3599.0), "59 Minuten und 59 Sekunden", "Unter einer Stunde")
+	check_equal(SaveSlot.format_play_time(45310.0), "12 Std. 35 Min. 10 Sek.", "Mit Stunden")
+	check_equal(SaveSlot.format_play_time(61.0), "1 Minute und 1 Sekunde", "Einzahl")
 
 
 func test_shards_count_once_per_place() -> void:
@@ -145,14 +146,17 @@ func test_slot_shows_chapter() -> void:
 	var row := SaveSlot.new()
 	add_child(row)
 	var data := SaveData.new()
-	for pair: Array in [[1, "Kapitel I"], [23, "Kapitel III"]]:
+	for pair: Array in [[1, "Kapitel I", "Erdoberfläche"], [23, "Kapitel III", "Oberer Erdmantel"]]:
 		data.checkpoint_level = pair[0]
 		row.show_save(1, data)
 		check(row._chapter.visible, "Das Kapitel steht da")
 		check_equal(row._chapter.text, pair[1], "Kapitel")
 		check_equal(row._chapter.get_theme_color(&"font_color"), UiPalette.AMBER, "Orange")
-		check_equal(row._info.text, "   ·   Levelanfang", "Ohne Dateinamen")
+		check_equal(row._info.text, "   ·   " + pair[2], "Name des Kapitels")
 		check_close(row._info.position.x, row._chapter.position.x + row._chapter.get_minimum_size().x, "Der Stand folgt direkt")
+	data.checkpoint_index = 3
+	row.show_save(1, data)
+	check_equal(row._info.text, "   ·   Oberer Erdmantel   ·   Checkpoint 4", "Mit Checkpoint")
 	row.show_message("Gespeichert")
 	check(not row._chapter.visible and row._info.position.x == SaveSlot.TEXT_LEFT, "Die Meldung steht allein")
 	row.show_save(1, null)
@@ -175,6 +179,22 @@ func test_slot_shows_total_progress() -> void:
 	check_close(row._total_bar.value, 24.2, "Balken")
 	row.show_save(1, null)
 	check(not row._total.visible and not row._total_bar.visible, "Ein leerer Platz zeigt keinen Fortschritt")
+	row.queue_free()
+
+
+func test_slot_shows_finds() -> void:
+	var row := SaveSlot.new()
+	add_child(row)
+	var data := SaveData.new()
+	data.add_data_core(1, 0)
+	data.add_data_core(12, 2)
+	for index in 3:
+		data.add_shard(2, index)
+	row.show_save(1, data)
+	var total := CampaignData.count_shards(GameSession.CAMPAIGN.get_all_levels())
+	check_equal(row._finds.text, "Datenkerne (2 von 150)   ·   Kernsplitter (3 von %d)" % total, "Anzahl")
+	row.show_save(1, null)
+	check(not row._finds.visible, "Ein leerer Platz zeigt keine Funde")
 	row.queue_free()
 
 

@@ -1,6 +1,9 @@
 extends Node
 ## Autoload "GameSession": der laufende Durchgang, vom Kampagnenstart bis zum Levelende.
 
+## In der Werkstatt wurde etwas gekauft.
+signal upgrade_bought
+
 const CAMPAIGN: CampaignData = preload("res://src/campaign/campaign.tres")
 const MAIN_MENU := "res://src/ui/main_menu/main_menu.tscn"
 const SANDBOX := "res://src/levels/sandbox/sandbox.tscn"

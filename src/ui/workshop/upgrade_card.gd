@@ -37,7 +37,7 @@ func show_state(entry: Dictionary, level: int, cost: int, affordable: bool) -> v
 	_effect.text = entry.effect
 	_level = level
 	_max = entry.max
-	_cost.text = "Voll ausgebaut" if cost < 0 else "%d Kerne" % cost
+	_cost.text = "Voll ausgebaut" if cost < 0 else "%d Energiekerne" % cost
 	_cost.add_theme_color_override(&"font_color", UiPalette.PAPER if cost < 0 else (UiPalette.AMBER if affordable else UiPalette.MUTED))
 	_title.modulate.a = 1.0 if affordable or cost < 0 else 0.6
 	queue_redraw()

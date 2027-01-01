@@ -28,12 +28,24 @@ func test_field_closes_before_hacking() -> void:
 	check(_zone._barrier.is_closed, "Beim Betreten schließt sich die Sperrwand")
 	check_equal(_level.director.active, _zone, "Die Zone läuft")
 	check_close(_level.director.get_marker().distance_to(_zone._terminals[0].global_position), 2.2, "Die Zielmarke zeigt aufs Terminal")
-	await _wait(600)
-	check(_zone._barrier.is_closed and _zone._alive.is_empty(), "Sie bleibt zu, und ohne Hacken kommt niemand")
-	_zone._terminals[0].used.emit()
 	await _wait(240)
-	check(_zone._is_hacking and not _zone._alive.is_empty(), "Nach dem Hacken kommen die Gegner")
+	check(not _zone._alive.is_empty(), "Die erste Welle kommt sofort, auch ohne Hacken")
+	await _defeat_all()
+	await _wait(600)
+	check(_zone._barrier.is_closed and _zone._alive.is_empty(), "Die Sperrwand bleibt zu, die nächste Welle wartet aufs Terminal")
+	_zone._terminals[0].used.emit()
+	await _wait(300)
+	check(_zone._is_hacking and not _zone._alive.is_empty(), "Beim Hacken kommt die nächste Welle")
+	check(_zone._wave >= 1 and _zone.waves.size() >= 3, "Mindestens drei Wellen")
 	check(_zone._barrier.is_closed, "Die Sperrwand steht weiter")
+
+
+func _defeat_all() -> void:
+	while not _zone._queue.is_empty():
+		await _wait(10)
+	for enemy in _zone._alive.duplicate():
+		enemy.health.hurt(100000.0)
+	await _wait(5)
 
 
 func _wait(ticks: int) -> void:

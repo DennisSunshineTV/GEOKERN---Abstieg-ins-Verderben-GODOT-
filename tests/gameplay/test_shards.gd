@@ -92,8 +92,10 @@ func _plunder(level: Level) -> int:
 	var zone := director.encounters[0]
 	zone._spawned = 0
 	zone._spawn(DroneEnemy)
+	director.level.player.combat.energy = 0.0
 	director._on_enemy_defeated(zone._alive.back())
 	director._on_encounter_finished(zone)
+	check_equal(director.level.player.combat.energy, 0.0, "Gegner und Bereiche laden die Druckwelle nicht auf")
 	director._pay_boss(level.player.global_position)
 	var loot := director.pickups._items.filter(func(item: Pickups.Item) -> bool: return item.is_loot())
 	return loot.size() + GameSession.progress.cores - before

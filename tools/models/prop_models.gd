@@ -21,6 +21,7 @@ func bake() -> void:
 	_repair_module()
 	_signal_fragment()
 	_blueprint()
+	_access_card()
 	_heat_module()
 	_projector()
 	_rubble_block()
@@ -141,6 +142,22 @@ func _blueprint() -> void:
 			m.box(Vector3(side * 0.27, 0.02, f * 0.035), Vector3(0.13, 0.014, 0.01), k.glow, Vector3.ZERO, Vector2.ONE, 0.0)
 			m.box(Vector3(side * 0.14, -0.22, f * 0.035), Vector3(0.2, 0.014, 0.01), k.glow, Vector3.ZERO, Vector2.ONE, 0.0)
 	m.save(FOLDER + "blueprint.scn")
+
+
+## Auftragsgegenstand: Zugangskarte der Wachen mit Chip, Foto und Leuchtstreifen.
+func _access_card() -> void:
+	var m := ModelBuilder.new("AccessCard")
+	var k := MachineKit.new(m, Color(0.72, 0.74, 0.78), DARK, BRONZE, AMBER)
+	m.part("Body")
+	m.box(Vector3.ZERO, Vector3(0.5, 0.74, 0.05), k.shell, Vector3.ZERO, Vector2.ONE, 0.03)
+	m.box(Vector3(0, 0.42, 0), Vector3(0.2, 0.1, 0.07), k.trim, Vector3.ZERO, Vector2.ONE, 0.02)
+	for f: float in [-1.0, 1.0]:
+		m.box(Vector3(-0.1, 0.12, f * 0.028), Vector3(0.2, 0.26, 0.012), k.frame, Vector3.ZERO, Vector2.ONE, 0.0)
+		m.box(Vector3(0.13, 0.15, f * 0.03), Vector3(0.13, 0.12, 0.014), k.trim, Vector3.ZERO, Vector2.ONE, 0.0)
+		for j in 3:
+			m.box(Vector3(0, -0.1 - j * 0.055, f * 0.03), Vector3(0.4 - j * 0.07, 0.018, 0.01), k.frame, Vector3.ZERO, Vector2.ONE, 0.0)
+		m.box(Vector3(0, -0.3, f * 0.03), Vector3(0.5, 0.06, 0.012), k.glow, Vector3.ZERO, Vector2.ONE, 0.0)
+	m.save(FOLDER + "access_card.scn")
 
 
 ## Auftragsgegenstand: experimentelles Hitzeschutzmodul, Kühlkern in goldenem Käfig.

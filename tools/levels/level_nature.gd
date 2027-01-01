@@ -1,7 +1,7 @@
 class_name LevelNature
 extends RefCounted
 ## Bewuchs aus der gezeichneten Blättertafel (tools/textures/leaf_atlas.gd): Gras, Büsche,
-## Efeu, Ranken, Bäume. Nichts davon hat eine Kollision.
+## Efeu, Ranken, Bäume. Nur Efeu an Wänden hält die Spielfigur auf.
 
 const Surface := LevelGeometry.Surface
 
@@ -10,6 +10,8 @@ enum Plant { GRASS, TALL_GRASS, FLOWERS, FERN, IVY, IVY_LOOSE, STRANDS, STRANDS_
 		AUTUMN_BUSH, TWIGS, BRANCH, DRY_GRASS, LITTER, NETTLES, CREEPER }
 
 const COLUMNS := 4
+## So weit hält Efeu die Figur von der Wand fern.
+const IVY_DEPTH := 0.3
 const BARK := Color(0.62, 0.52, 0.42)
 
 var g: LevelGeometry
@@ -30,6 +32,7 @@ func _init(geometry: LevelGeometry) -> void:
 ## Büschel aus gekreuzten Karten, steht auf [param position].
 func plant(kind: Plant, position: Vector3, size: Vector2, cards := 2, tone := Color.WHITE,
 		wind := 0.6) -> void:
+	g.add_plant(position)
 	var yaw := random.randf() * TAU
 	for k in cards:
 		var side := LevelGeometry.polar(size.x * 0.5, yaw + PI * k / cards)
@@ -84,6 +87,7 @@ func tuft(position: Vector3, radius := 0.6, count := 5, scale := 1.0) -> void:
 
 func bush(position: Vector3, size := 2.0, autumn := false) -> void:
 	var kind := Plant.AUTUMN_BUSH if autumn else Plant.BUSH
+	g.add_plant(position, size * 0.5)
 	for k in 7:
 		var offset := LevelGeometry.polar(size * random.randf_range(0.05, 0.42), k * 2.4)
 		var part := size * random.randf_range(0.62, 0.95)
@@ -150,10 +154,12 @@ func ivy(from: Vector3, to: Vector3, height: float, outward: Vector3, density :=
 	outward = outward.normalized()
 	var columns := maxi(1, roundi(length / 0.85))
 	var shift := random.randf() * 90.0
+	var tops := PackedFloat32Array()
 	for c in columns:
 		var x := (c + random.randf()) / columns * length
 		var reach := height * clampf(_clumps.get_noise_2d(x * 1.6 + shift, shift) * 1.7 + 0.42 + density * 0.12, 0.0, 1.0)
 		var rows := roundi(reach / 0.75)
+		tops.append(rows * 0.75 + 0.3 if rows > 0 else 0.0)
 		for r in rows:
 			var t := float(r) / maxi(rows, 1)
 			if random.randf() > density * (1.05 - t * 0.55):
@@ -167,6 +173,26 @@ func ivy(from: Vector3, to: Vector3, height: float, outward: Vector3, density :=
 			_card(Plant.IVY if t < 0.55 or random.randf() < 0.4 else Plant.IVY_LOOSE,
 					[center - side - up, center + side - up, center + side + up, center - side + up],
 					(outward + Vector3.UP * 0.35).normalized(), _get_tone() * 0.9, _get_tone(), 0.10)
+
+	_add_ivy_barriers(from, along, outward, length / columns, tops)
+
+
+## Ohne Sperre würde die Figur in den Blättern verschwinden. Benachbarte Spalten teilen sich eine.
+func _add_ivy_barriers(from: Vector3, along: Vector3, outward: Vector3, step: float, tops: PackedFloat32Array) -> void:
+	if absf(along.y) > 0.1 or absf(outward.y) > 0.1:
+		return
+	var first := 0
+	while first < tops.size():
+		var last := first
+		var top := tops[first]
+		while top > 0.0 and last + 1 < tops.size() and tops[last + 1] > 0.0:
+			last += 1
+			top = maxf(top, tops[last])
+		if top > 0.0:
+			g.push(from + along * step * (first + last + 1) * 0.5, atan2(outward.x, outward.z))
+			g.add_player_barrier(Vector3(0, top * 0.5, IVY_DEPTH * 0.5 - 0.15), Vector3(step * (last - first + 1), top, IVY_DEPTH + 0.3))
+			g.pop()
+		first = last + 1
 
 
 ## Ranken, die von einer Kante herabhängen, oben mit einem dichten Polster.

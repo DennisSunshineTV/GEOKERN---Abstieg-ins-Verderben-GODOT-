@@ -63,4 +63,16 @@ func test_hud_reacts_while_paused() -> void:
 
 	pause._close_settings()
 	check_close(pause._dim.color.a, PauseMenu.DIM, "Danach wieder abgedunkelt")
+
+	# Ein Kauf in der Werkstatt zieht die Energiekerne auch im HUD sofort ab.
+	GameSession.progress.cores = 200
+	corners._on_upgrade_bought()
+	var workshop := WorkshopMenu.new()
+	pause.add_child(workshop)
+	var state := corners._state
+	workshop._buy(&"armor")
+	check(get_tree().paused, "Das Spiel steht beim Kauf")
+	check_equal(roundi(corners._shown_cores), 110, "Energiekerne im HUD nach dem Kauf")
+	check(corners._state != state, "Energiekerne werden sofort neu gezeichnet")
+	workshop.free()
 	pause.close()

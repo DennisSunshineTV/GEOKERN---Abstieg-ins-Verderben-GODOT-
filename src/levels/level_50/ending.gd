@@ -85,7 +85,7 @@ func _calm_down() -> void:
 	await _cinematic.wait(3.4)
 	clock.custom_step(10.0)
 	Sound.play_ui(&"hack_done", 3.0)
-	Sound.play_music(&"victory", director.chapter)
+	Sound.play_music(&"victory")
 	_hud.radio(Story.FINALE.stopped, true)
 	var calm := create_tween().set_parallel()
 	calm.tween_property(machine, ^"calm", 1.0, 6.0).set_trans(Tween.TRANS_SINE)

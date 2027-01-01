@@ -315,7 +315,8 @@ func _rotunda() -> void:
 	var door := 0.21
 	for part: Array in [[PI * 0.5 + door, PI * 1.5 - 0.12], [PI * 1.5 + 0.12, PI * 2.5 - door]]:
 		g.ring(Surface.CONCRETE, wall, wall + 1.2, 0.0, 6.4, part[0], part[1], 22, true)
-	g.ring(Surface.CONCRETE, wall, wall + 1.2, 5.2, 6.4, PI * 0.5 - door, PI * 0.5 + door, 4, true, LIGHT)
+	# Reicht bis unter den Galerieboden, sonst bleibt darüber ein Spalt zum Vorraum offen.
+	g.ring(Surface.CONCRETE, wall, wall + 1.2, GALLERY - 0.4, 6.4, PI * 0.5 - door, PI * 0.5 + door, 4, true, LIGHT)
 	g.ring(Surface.CONCRETE, wall, wall + 1.2, 0.0, GALLERY - 0.02, PI * 1.5 - 0.12, PI * 1.5 + 0.12, 3, true)
 	g.ring(Surface.CONCRETE, wall, wall + 1.2, 11.2, 12.6, 0, TAU, 48, true)
 	var columns := 16
@@ -339,23 +340,19 @@ func _rotunda() -> void:
 		g.pop()
 		kit.light_strip(LevelGeometry.polar(23.4, next - 0.07, GALLERY - 0.42), LevelGeometry.polar(23.4, next + 0.07, GALLERY - 0.42), Vector3.DOWN, AMBER, 9.0, 0.16, 9.0, k == 11)
 
-	# Galerie mit Lücken für die beiden Treppen
+	# Galerie mit einer Lücke für die Treppe
 	var gap := 0.115
-	var stair_a := PI * 0.86
-	var stair_b := PI * 0.14
+	var stair := PI * 0.14
 	g.ring(Surface.PLATES, 21.2, wall + 0.1, GALLERY - 0.4, GALLERY, 0, TAU, 48, true)
 	g.ring(Surface.CONCRETE, 20.5, 21.25, GALLERY - 0.9, GALLERY + 0.02, 0, TAU, 48, true, LIGHT)
-	for part: Array in [[stair_a + gap, stair_b + TAU - gap], [stair_b + gap, stair_a - gap]]:
-		var points := PackedVector3Array()
-		var steps := roundi((part[1] - part[0]) * 20.0 / 3.2)
-		for k in steps + 1:
-			points.append(LevelGeometry.polar(20.75, lerpf(part[0], part[1], float(k) / steps), GALLERY))
-		kit.railing(points, DARK, false)
-	for a: float in [stair_a, stair_b]:
-		var run := 0.34
-		var reach := roundi(GALLERY / 0.19) * run
-		var foot := LevelGeometry.polar(20.5 - reach, a)
-		kit.stairs(foot, atan2(-foot.x, -foot.z), 3.6, GALLERY, run)
+	var points := PackedVector3Array()
+	var posts := roundi((TAU - gap * 2.0) * 20.0 / 3.2)
+	for k in posts + 1:
+		points.append(LevelGeometry.polar(20.75, lerpf(stair + gap, stair + TAU - gap, float(k) / posts), GALLERY))
+	kit.railing(points, DARK, false)
+	var run := 0.34
+	var foot := LevelGeometry.polar(20.5 - roundi(GALLERY / 0.19) * run, stair)
+	kit.stairs(foot, atan2(-foot.x, -foot.z), 3.6, GALLERY, run)
 
 	# Dachkranz mit offener Mitte, darüber die zerbrochene Kuppel
 	g.ring(Surface.CONCRETE, 18.4, wall + 1.2, 12.4, 13.4, 0, TAU, 48, true, DARK)
@@ -374,10 +371,9 @@ func _rotunda() -> void:
 	kit.paint_ring(Vector3.ZERO, 13.6, 0.22, 3.5, 5.6)
 
 	# Arbeitsplätze, Kisten und Trümmer
-	kit.console(Vector3(-9.5, 0, 17.0), PI * 0.82, 3.0)
-	kit.console(Vector3(-12.6, 0, 14.6), PI * 0.73, 3.0)
-	kit.console(Vector3(10.5, 0, 16.2), -PI * 0.8, 3.0)
-	for a: float in [3.5, 4.1, 5.3, 5.9]:
+	# Freie Plätze zwischen Eingang, Treppen und dem abgestürzten Kuppelteil. Weiter außen
+	# würden die Pulte in den Säulen stecken.
+	for a: float in [1.92, 2.12, 1.2, 3.5, 4.1, 5.3, 5.9]:
 		var spot := LevelGeometry.polar(18.2, a)
 		kit.console(spot, atan2(-spot.x, -spot.z), 3.0, AMBER, a != 4.1)
 	kit.crate_stack(Vector3(8.7, 0, 12.4), 0.7)
@@ -425,7 +421,9 @@ func _hologram_table() -> void:
 		if k % 2 == 0:
 			g.push(Vector3(0, 1.36, -0.75), PI if k % 4 == 0 else 0.0, 0.0)
 			g.box(Surface.STEEL, Vector3(0, 0.32, 0), Vector3(1.1, 0.62, 0.08), 0.02, false, DARK)
-			g.quad(Surface.GLOW, Vector3(-0.48, 0.07, 0.054), Vector3(0.48, 0.07, 0.054), Vector3(0.48, 0.57, 0.054), Vector3(-0.48, 0.57, 0.054), Color(AMBER * 0.4, 1.0), 9.0)
+			g.screen(Vector3(-0.48, 0.07, 0.054), Vector3(0.48, 0.07, 0.054), Vector3(0.48, 0.57, 0.054), Vector3(-0.48, 0.57, 0.054), AMBER)
+			# Die Rückseite ist ein zweiter, ausgefallener Schirm.
+			g.screen(Vector3(0.48, 0.07, -0.054), Vector3(-0.48, 0.07, -0.054), Vector3(-0.48, 0.57, -0.054), Vector3(0.48, 0.57, -0.054), AMBER, false)
 			g.pop()
 		g.pop()
 	g.add_lamp(Vector3(0, 3.6, 0), AMBER, 40.0, 17.0)
@@ -714,7 +712,7 @@ func _wilderness() -> void:
 		var z := nature.random.randf_range(-90.0, 10.0)
 		nature.carpet(Vector3(_road_x(z) + nature.random.randf_range(-7.0, 7.0), 0, z), nature.random.randf_range(1.2, 2.2), LevelNature.Plant.LITTER if k % 3 else LevelNature.Plant.CREEPER)
 	# Efeu an Mauern, Pfeilern und Fassaden
-	nature.ivy(Vector3(-24.9, 0, -30), Vector3(-24.9, 0, -84), 12.0, Vector3.RIGHT, 0.75)
+	nature.ivy(Vector3(-25.9, 0, -30), Vector3(-25.9, 0, -84), 12.0, Vector3.RIGHT, 0.75)
 	nature.ivy(Vector3(-10.0, 5.4, -0.5), Vector3(-10.0, 5.4, -25.5), 1.4, Vector3.RIGHT, 0.7)
 	nature.ivy(Vector3(29.5, 0, -88), Vector3(29.5, 0, 8), 4.6, Vector3.LEFT, 0.95)
 	nature.ivy(Vector3(9.2, 0, -91.9), Vector3(35, 0, -91.9), 7.0, Vector3.BACK, 0.42)
